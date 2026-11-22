@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import BuscarAmigo from "@/app/components/amigos/buscarAmigo";
 
 export default function Home() {

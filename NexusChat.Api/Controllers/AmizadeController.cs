@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NexusChat.DTOs.Request;
 using NexusChat.DTOs.Response;
@@ -7,6 +9,7 @@ namespace NexusChat.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class AmizadeController : ControllerBase
 {
     private readonly AmizadeService _amizadeService;
@@ -24,7 +27,15 @@ public class AmizadeController : ControllerBase
     [ProducesResponseType(typeof(SolicitacaoAmizadeResponse), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> EnviarPedido([FromBody] EnviarPedidoAmizadeRequest request)
     {
-        var resposta = await _amizadeService.EnviarPedido(request.SolicitanteId, request.DestinatarioId);
+        var solicitanteId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                                 ?? User.FindFirst("sub")?.Value;
+        
+        if (string.IsNullOrEmpty(solicitanteId))
+        {
+            return Unauthorized(new { mensagem = "Usuário não autenticado ou token inválido." });
+        }
+        
+        var resposta = await _amizadeService.EnviarPedido(solicitanteId, request.DestinatarioId);
 
         if (!resposta.Sucesso)
         {

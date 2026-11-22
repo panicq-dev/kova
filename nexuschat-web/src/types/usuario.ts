@@ -1,5 +1,5 @@
 export interface UsuarioResponse {
-    id: number;
+    id: string;
     nomeDeUsuario: string;
     email: string;
 }
