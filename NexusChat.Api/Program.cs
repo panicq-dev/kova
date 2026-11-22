@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using NexusChat.Api.Models;
 using NexusChat.Data;
+using NexusChat.Hubs;
 using NexusChat.Repositorio;
 using NexusChat.Services;
 
@@ -90,7 +91,8 @@ app.UseHttpsRedirection();
 app.UseCors("NextJsPolicy");
 app.UseAuthentication();
 app.UseAuthorization();
-
+// Endpoint do SignalR
+app.MapHub<ChatHub>("/chat");
 app.MapControllers();
 
 app.Run();
