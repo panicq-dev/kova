@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "@microsoft/signalr": "^11.0.0",
     "lucide-react": "^1.73.0"
   }
 }
