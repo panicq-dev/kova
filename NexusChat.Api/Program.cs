@@ -11,12 +11,12 @@ using NexusChat.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Banco de Dados (SQL Server / LocalDB conforme DefaultConnection)
+
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
 
-// 2. ASP.NET Core Identity
+
 builder.Services.AddIdentity<Usuario, IdentityRole>(options =>
     {
         options.Password.RequireDigit = true;
@@ -29,7 +29,7 @@ builder.Services.AddIdentity<Usuario, IdentityRole>(options =>
     .AddEntityFrameworkStores<AppDbContext>()
     .AddDefaultTokenProviders();
 
-// 3. Autenticação JWT 
+
 var jwtKey = builder.Configuration["JWTKey:Key"]
     ?? throw new InvalidOperationException("Chave JWT (JWTKey:Key) não configurada no appsettings.json.");
 
@@ -51,18 +51,35 @@ builder.Services.AddAuthentication(options =>
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
             ClockSkew = TimeSpan.Zero
         };
+
+        
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var accessToken = context.Request.Query["access_token"];
+                var path = context.HttpContext.Request.Path;
+
+                if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/chat"))
+                {
+                    context.Token = accessToken;
+                }
+                return Task.CompletedTask;
+            }
+        };
     });
 
 builder.Services.AddAuthorization();
 
-// 4. Injeção de Dependência (Repositórios e Serviços)
+
 builder.Services.AddScoped<IUsuarioRepositorio, UsuarioRepositorio>();
 builder.Services.AddScoped<IAmizadeRepositorio, AmizadeRepositorio>();
 builder.Services.AddScoped<UsuarioService>();
 builder.Services.AddScoped<AmizadeService>();
 builder.Services.AddScoped<AutenticacaoService>();
 
-// 5. Controllers e Swagger
+
+builder.Services.AddSignalR();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -77,10 +94,9 @@ builder.Services.AddCors(options =>
     });
 });
 
-
 var app = builder.Build();
 
-// 6. Pipeline HTTP
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -91,7 +107,8 @@ app.UseHttpsRedirection();
 app.UseCors("NextJsPolicy");
 app.UseAuthentication();
 app.UseAuthorization();
-// Endpoint do SignalR
+
+
 app.MapHub<ChatHub>("/chat");
 app.MapControllers();
 
