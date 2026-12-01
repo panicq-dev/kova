@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { chatService } from "@/services/chatService";
+import { chatService } from "@/services/chatGeralService";
 
 interface Mensagem {
     usuario: string;
