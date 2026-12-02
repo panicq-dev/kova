@@ -4,3 +4,8 @@ export interface UsuarioResponse {
     email: string;
 }
 
+export interface AmigoResponse {
+    id: string;
+    nome: string;
+}
+

@@ -53,7 +53,7 @@ public class UsuarioController : ControllerBase
     public async Task<IActionResult> BuscarPorNome(string nomeDeUsuario)
     {
         var usuario = await _usuarioService.BuscarPorNome(nomeDeUsuario);
-        if (usuario is null) return NotFound("Usuário não encontrado.");
+        if (usuario is null) return NotFound(new { mensagem = "Usuário não encontrado." });
         return Ok(usuario);
     }
 }

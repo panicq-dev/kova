@@ -22,7 +22,6 @@ export default function ChatGeral() {
 
     useEffect(() => {
         const username = localStorage.getItem("nexus_username") || "Usuário";
-        const token = localStorage.getItem("token") || "";
         setUsuarioAtual(username);
 
         const iniciarChat = async () => {
@@ -30,7 +29,7 @@ export default function ChatGeral() {
             setErroConexao("");
 
             try {
-                await chatService.connect("https://localhost:5000/chat", token);
+                await chatService.connect("https://localhost:7117/chat");
                 setConectado(true);
 
                 chatService.onMessage((usuario, textoRecebido) => {
@@ -92,7 +91,7 @@ export default function ChatGeral() {
                     </p>
                 </div>
 
-                {/* Badge de status da conexão */}
+                {/* Status da conexão */}
                 {conectando ? (
                     <div className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-[#15121f] px-3 py-1.5 text-xs text-[#9891a9]">
                         <span className="h-3 w-3 animate-spin rounded-full border-2 border-[#8b6cf0]/30 border-t-[#8b6cf0]" />
@@ -143,7 +142,7 @@ export default function ChatGeral() {
                                 key={index}
                                 className="flex items-start gap-3 rounded-xl border border-white/[0.05] bg-[#1d1929]/70 p-3 transition hover:border-white/[0.1]"
                             >
-                                {/* Avatar circular igual ao BuscarAmigo */}
+                                {/* Avatar circular  */}
                                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#8b6cf0] to-[#5a3ab8] text-xs font-bold text-white shadow-md">
                                     {msg.usuario.charAt(0).toUpperCase()}
                                 </div>

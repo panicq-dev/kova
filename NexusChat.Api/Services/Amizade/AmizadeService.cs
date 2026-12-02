@@ -246,4 +246,52 @@ public class AmizadeService : IAmizadeService
             Mensagem = "O pedido de amizade foi recusado com sucesso."
         };
     }
+
+    public async Task<List<AmigosResponse>> ListarAmigos(string usuarioId)
+    {
+        var amizades = await _amizadeRepositorio.ObterAmizadesAceitasPorUsuario(usuarioId);
+        var amigos = new List<AmigosResponse>();
+
+        foreach (var amizade in amizades)
+        {
+            var amigoId = amizade.SolicitanteId == usuarioId ? amizade.DestinatarioId : amizade.SolicitanteId;
+            var usuario = await _usuarioRepositorio.ObterPorId(amigoId);
+
+            if (usuario is not null)
+            {
+                amigos.Add(new AmigosResponse()
+                {
+                    Id = usuario.Id,
+                    Nome = usuario.UserName ?? string.Empty
+                });
+            }
+        }
+
+        return amigos;
+    }
+
+    public async Task<List<PedidoAmizadeResponse>> ListarPedidosRecebidos(string usuarioId)
+    {
+        var amizades = await _amizadeRepositorio.ObterPedidosRecebidos(usuarioId);
+        var pedidos = new List<PedidoAmizadeResponse>();
+
+        foreach (var amizade in amizades)
+        {
+            var solicitante = await _usuarioRepositorio.ObterPorId(amizade.SolicitanteId);
+
+            if (solicitante is not null)
+            {
+                pedidos.Add(new PedidoAmizadeResponse
+                {
+                    AmizadeId = amizade.Id,
+                    SolicitanteId = solicitante.Id,
+                    SolicitanteNome = solicitante.UserName ?? string.Empty,
+                    SolicitanteEmail = solicitante.Email ?? string.Empty,
+                    CriadoEm = amizade.CriadoEm
+                });
+            }
+        }
+
+        return pedidos;
+    }
 }

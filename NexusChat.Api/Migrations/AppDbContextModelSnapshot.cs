@@ -224,6 +224,38 @@ namespace NexusChat.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("NexusChat.Models.Amizade", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DestinatarioId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SolicitanteId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SolicitanteId");
+
+                    b.HasIndex("DestinatarioId", "SolicitanteId")
+                        .IsUnique();
+
+                    b.ToTable("Amizades");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -273,6 +305,32 @@ namespace NexusChat.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("NexusChat.Models.Amizade", b =>
+                {
+                    b.HasOne("NexusChat.Api.Models.Usuario", "Destinatario")
+                        .WithMany("PedidosRecebidos")
+                        .HasForeignKey("DestinatarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("NexusChat.Api.Models.Usuario", "Solicitante")
+                        .WithMany("PedidosEnviados")
+                        .HasForeignKey("SolicitanteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Destinatario");
+
+                    b.Navigation("Solicitante");
+                });
+
+            modelBuilder.Entity("NexusChat.Api.Models.Usuario", b =>
+                {
+                    b.Navigation("PedidosEnviados");
+
+                    b.Navigation("PedidosRecebidos");
                 });
 #pragma warning restore 612, 618
         }

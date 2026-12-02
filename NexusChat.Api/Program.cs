@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using NexusChat.Api.Models;
 using NexusChat.Data;
+using Microsoft.AspNetCore.SignalR;
 using NexusChat.Hubs;
 using NexusChat.Repositorio;
 using NexusChat.Services;
@@ -77,7 +78,6 @@ builder.Services.AddScoped<IAmizadeRepositorio, AmizadeRepositorio>();
 builder.Services.AddScoped<UsuarioService>();
 builder.Services.AddScoped<AmizadeService>();
 builder.Services.AddScoped<AutenticacaoService>();
-
 
 builder.Services.AddSignalR();
 builder.Services.AddControllers();

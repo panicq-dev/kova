@@ -101,4 +101,36 @@ public class AmizadeController : ControllerBase
 
         return Ok(resposta);
     }
+
+    [HttpGet("listar")]
+    [ProducesResponseType(typeof(List<UsuarioResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ListarAmigos()
+    {
+        var usuarioId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                            ?? User.FindFirst("sub")?.Value;
+
+        if (string.IsNullOrEmpty(usuarioId))
+        {
+            return Unauthorized(new { mensagem = "Usuário não autenticado." });
+        }
+
+        var amigos = await _amizadeService.ListarAmigos(usuarioId);
+        return Ok(amigos);
+    }
+
+    [HttpGet("pedidos-recebidos")]
+    [ProducesResponseType(typeof(List<PedidoAmizadeResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ListarPedidosRecebidos()
+    {
+        var usuarioId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                            ?? User.FindFirst("sub")?.Value;
+
+        if (string.IsNullOrEmpty(usuarioId))
+        {
+            return Unauthorized(new { mensagem = "Usuário não autenticado." });
+        }
+
+        var pedidos = await _amizadeService.ListarPedidosRecebidos(usuarioId);
+        return Ok(pedidos);
+    }
 }

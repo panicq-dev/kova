@@ -27,6 +27,21 @@ public class AmizadeRepositorio : IAmizadeRepositorio
                 (a.SolicitanteId == usuarioId2 && a.DestinatarioId == usuarioId1));
     }
 
+    public async Task<List<Amizade>> ObterAmizadesAceitasPorUsuario(string usuarioId)
+    {
+        return await _db.Amizades
+            .Where(a => (a.SolicitanteId == usuarioId || a.DestinatarioId == usuarioId) &&
+                        a.Status == NexusChat.Enums.AmizadeStatus.Aceito)
+            .ToListAsync();
+    }
+
+    public async Task<List<Amizade>> ObterPedidosRecebidos(string usuarioId)
+    {
+        return await _db.Amizades
+            .Where(a => a.DestinatarioId == usuarioId && a.Status == NexusChat.Enums.AmizadeStatus.Pendente)
+            .ToListAsync();
+    }
+
     public async Task CriarPedido(Amizade amizade)
     {
         await _db.Amizades.AddAsync(amizade);

@@ -4,11 +4,11 @@ let connection: signalR.HubConnection | null = null;
 
 export const chatService = {
     // conexão
-    async connect(hubUrl: string, token = "") {
+    async connect(hubUrl: string) {
         if (connection) return; // se houver conexão, retorna sem fazer nada e deixando a conexão continuar rodando.
 
         connection = new signalR.HubConnectionBuilder() // se não houver, cria uma nova.
-            .withUrl(hubUrl, { accessTokenFactory: () => token }) // usa o hubUrl e o JWT token.
+            .withUrl(hubUrl, { accessTokenFactory: () => localStorage.getItem("nexus_token") || "" }) // usa o hubUrl e o JWT token.
             .withAutomaticReconnect() // reconnect.
             .build(); // constroi a conexão
 
