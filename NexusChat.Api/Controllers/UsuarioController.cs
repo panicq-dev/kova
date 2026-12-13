@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NexusChat.DTOs;
 using NexusChat.DTOs.Request;
@@ -53,6 +54,15 @@ public class UsuarioController : ControllerBase
     public async Task<IActionResult> BuscarPorNome(string nomeDeUsuario)
     {
         var usuario = await _usuarioService.BuscarPorNome(nomeDeUsuario);
+        if (usuario is null) return NotFound(new { mensagem = "Usuário não encontrado." });
+        return Ok(usuario);
+    }
+
+    [Authorize]
+    [HttpGet("{id}")]
+    public async Task<IActionResult> BuscarPorId(string id)
+    {
+        var usuario = await _usuarioService.BuscarPorId(id);
         if (usuario is null) return NotFound(new { mensagem = "Usuário não encontrado." });
         return Ok(usuario);
     }

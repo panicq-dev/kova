@@ -86,13 +86,19 @@ public class UsuarioService : IUsuarioService
     public async Task<UsuarioResponse?> BuscarPorNome(string nomeDeUsuario)
     {
         var usuario = await _usuarioRepositorio.ObterPorNomeDeUsuario(nomeDeUsuario);
-        if (usuario is null) return null;
-        
-        return new UsuarioResponse()
-        {
-            Id =  usuario.Id,
-            NomeDeUsuario = usuario.UserName,
-            Email = usuario.Email
-        };
+        return usuario is null ? null : ParaResponse(usuario);
     }
+
+    public async Task<UsuarioResponse?> BuscarPorId(string id)
+    {
+        var usuario = await _usuarioRepositorio.ObterPorId(id);
+        return usuario is null ? null : ParaResponse(usuario);
+    }
+
+    private static UsuarioResponse ParaResponse(Usuario usuario) => new()
+    {
+        Id = usuario.Id,
+        NomeDeUsuario = usuario.UserName ?? string.Empty,
+        Email = usuario.Email ?? string.Empty
+    };
 }
