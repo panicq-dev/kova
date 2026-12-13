@@ -5,15 +5,20 @@ import { obterTokenValido } from "@/services/authService";
 let connection: signalR.HubConnection | null = null;
 export const chatService = {
     // conexão
-    async connect(hubUrl: string) {
-        if (connection) return; // se houver conexão, retorna sem fazer nada e deixando a conexão continuar rodando.
+    async connect(hubUrl: string, onStatus: (status: "conectando" | "conectado" | "offline") => void) {
+        if (connection) return;
 
-        connection = new signalR.HubConnectionBuilder() // se não houver, cria uma nova.
+        connection = new signalR.HubConnectionBuilder()
             .withUrl(hubUrl, { accessTokenFactory: obterTokenValido }) // renova o JWT ou manda pro login.
-            .withAutomaticReconnect() // reconnect.
-            .build(); // constroi a conexão
+            .configureLogging(signalR.LogLevel.None) // em dev o React monta duas vezes e isso gerava um erro falso
+            .withAutomaticReconnect()
+            .build();
 
-        await connection.start(); // inicia a conexão.
+        connection.onreconnecting(() => onStatus("conectando"));
+        connection.onreconnected(() => onStatus("conectado"));
+        connection.onclose(() => onStatus("offline"));
+
+        await connection.start();
     },
 
     // escutando mensagem
@@ -29,7 +34,9 @@ export const chatService = {
 
     // desconexão
     async disconnect() {
-        await connection?.stop();
+        // Zera antes de parar: assim um novo connect() não reaproveita a conexão que está fechando.
+        const atual = connection;
         connection = null;
+        await atual?.stop().catch(() => {});
     },
 };

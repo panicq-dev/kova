@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { listarAmigos } from "@/services/amigoService";
 import { AmigoResponse } from "@/types/usuario";
 import ChatPrivado from "./components/chat/ChatPrivado";
+import ChatGeral from "./components/chat/ChatGeral";
 import Avatar from "./components/Avatar";
 import PreviaConversa from "./components/PreviaConversa";
 import ListaServidores from "./components/servidores/ListaServidores";
 import BuscarAmigo from "./components/amigos/BuscarAmigo";
 import PedidosRecebidos from "./components/amigos/PedidosRecebidos";
-import { MessageCircle, Mic, Headphones, Settings, Search, Users, X } from "lucide-react";
+import { MessageCircle, Mic, Headphones, Settings, Search, Users, Hash, X } from "lucide-react";
 
 // ─── Tela vazia ──────────────────────────────────────────────────────────────
 
@@ -93,7 +94,7 @@ export default function Home() {
     const [amigos, setAmigos] = useState<AmigoResponse[]>([]);
     const [selecionado, setSelecionado] = useState<AmigoResponse | null>(null);
     const [carregando, setCarregando] = useState(true);
-    const [verAmigos, setVerAmigos] = useState(false);
+    const [tela, setTela] = useState<"amigos" | "geral" | null>(null);
 
     function carregarAmigos() {
         listarAmigos()
@@ -148,13 +149,22 @@ export default function Home() {
 
                 <div className="px-2 pt-2">
                     <button
-                        onClick={() => { setVerAmigos(true); setSelecionado(null); }}
+                        onClick={() => { setTela("amigos"); setSelecionado(null); }}
                         className={`flex h-10 w-full items-center gap-3 rounded-md px-2 text-sm font-medium transition-colors ${
-                            verAmigos ? "bg-elevado text-texto" : "text-texto-2 hover:bg-superficie hover:text-texto"
+                            tela === "amigos" ? "bg-elevado text-texto" : "text-texto-2 hover:bg-superficie hover:text-texto"
                         }`}
                     >
                         <Users size={18} strokeWidth={1.5} />
                         Amigos
+                    </button>
+                    <button
+                        onClick={() => { setTela("geral"); setSelecionado(null); }}
+                        className={`mt-0.5 flex h-10 w-full items-center gap-3 rounded-md px-2 text-sm font-medium transition-colors ${
+                            tela === "geral" ? "bg-elevado text-texto" : "text-texto-2 hover:bg-superficie hover:text-texto"
+                        }`}
+                    >
+                        <Hash size={18} strokeWidth={1.5} />
+                        Chat Geral
                     </button>
                 </div>
 
@@ -172,7 +182,7 @@ export default function Home() {
                                 return (
                                     <button
                                         key={amigo.id}
-                                        onClick={() => { setSelecionado(amigo); setVerAmigos(false); }}
+                                        onClick={() => { setSelecionado(amigo); setTela(null); }}
                                         className={`group flex h-11 w-full items-center gap-3 rounded-md px-2 text-left transition-colors ${
                                             ativo
                                                 ? "bg-elevado text-texto"
@@ -207,7 +217,9 @@ export default function Home() {
             <main className="flex flex-1 flex-col overflow-hidden">
                 {selecionado ? (
                     <ChatPrivado amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} />
-                ) : verAmigos ? (
+                ) : tela === "geral" ? (
+                    <ChatGeral />
+                ) : tela === "amigos" ? (
                     <TelaAmigos aoAceitar={carregarAmigos} />
                 ) : (
                     <TelaVazia />
