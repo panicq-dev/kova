@@ -13,6 +13,7 @@ public class AppDbContext :  IdentityDbContext<Usuario>
     }
     
     public DbSet<Amizade> Amizades { get; set; }
+    public DbSet<Mensagem> Mensagens { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -35,6 +36,24 @@ public class AppDbContext :  IdentityDbContext<Usuario>
             
             entity.HasIndex(f => new { f.DestinatarioId, f.SolicitanteId })
                 .IsUnique();
+        });
+
+        builder.Entity<Mensagem>(entity =>
+        {
+            entity.Property(m => m.Texto).HasMaxLength(2000);
+
+            entity.HasOne(m => m.Remetente)
+                .WithMany()
+                .HasForeignKey(m => m.RemetenteId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(m => m.Destinatario)
+                .WithMany()
+                .HasForeignKey(m => m.DestinatarioId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Histórico de uma conversa é sempre buscado por par + data
+            entity.HasIndex(m => new { m.RemetenteId, m.DestinatarioId, m.EnviadaEm });
         });
     }
 }

@@ -1,3 +1,4 @@
+import { fetchAutenticado } from "@/services/authService";
 
 import { UsuarioResponse } from "@/types/usuario";
 
@@ -36,4 +37,12 @@ export async function buscarUsuario(nome: string): Promise<UsuarioResponse> {
     console.log("Usuário encontrado:", resultado);
 
     return resultado;
+}
+// A rota exige login, por isso usa o fetchAutenticado.
+export async function buscarUsuarioPorId(id: string): Promise<UsuarioResponse> {
+    const response = await fetchAutenticado(`/api/usuario/${encodeURIComponent(id)}`);
+    if (!response.ok) {
+        throw new Error(`Erro ao buscar usuário: HTTP ${response.status}`);
+    }
+    return response.json();
 }

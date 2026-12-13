@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { chatPrivado } from "@/services/chatPrivadoService";
+import { chatPrivado, MensagemSalva } from "@/services/chatPrivadoService";
 import Avatar, { corDoNome } from "../Avatar";
 import {
     Phone,
@@ -26,6 +26,16 @@ export interface Mensagem {
     hora: string;
 }
 
+function paraTela(m: MensagemSalva): Mensagem {
+    return {
+        id: m.id,
+        remetenteId: m.remetenteId,
+        remetenteNome: m.remetenteNome,
+        texto: m.texto,
+        hora: new Date(m.enviadaEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+    };
+}
+
 export interface ChatPrivadoProps {
     amigo: { id: string; nomeDeUsuario: string };
 }
@@ -42,8 +52,6 @@ export default function ChatPrivado({ amigo }: ChatPrivadoProps) {
 
     useEffect(() => {
         let cancelado = false;
-
-        // Lido aqui e não na renderização: sem sessão, o getTokenInfo já redireciona pro login.
         let meuId: string;
         try {
             meuId = chatPrivado.getTokenInfo().userId;
@@ -63,29 +71,30 @@ export default function ChatPrivado({ amigo }: ChatPrivadoProps) {
 
                 if (cancelado) return;
 
+                // Verifica o historico
+                chatPrivado.onMessage((m) => {
+                    if (cancelado) return;
+                    const dessaConversa =
+                        m.remetenteId === amigo.id ||
+                        (m.remetenteId === meuId && m.destinatarioId === amigo.id);
+                    if (!dessaConversa) return;
+
+                    setMensagens((prev) =>
+                        prev.some((x) => x.id === m.id) ? prev : [...prev, paraTela(m)]
+                    );
+                });
+
+                const historico = await chatPrivado.getHistorico(amigo.id);
+                if (cancelado) return;
+
+                // historico primeiro
+                setMensagens((aoVivo) => {
+                    const ids = new Set(historico.map((m) => m.id));
+                    return [...historico.map(paraTela), ...aoVivo.filter((m) => !ids.has(m.id))];
+                });
+
                 setConectado(true);
                 setConectando(false);
-
-                chatPrivado.onMessage((remetenteId, remetenteNome, mensagem) => {
-                    if (cancelado) return;
-                    if (remetenteId !== amigo.id && remetenteId !== meuId) return;
-
-                    const horaAtual = new Date().toLocaleTimeString("pt-BR", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                    });
-
-                    setMensagens((prev) => [
-                        ...prev,
-                        {
-                            id: crypto.randomUUID(),
-                            remetenteId,
-                            remetenteNome,
-                            texto: mensagem,
-                            hora: horaAtual,
-                        },
-                    ]);
-                });
 
             } catch {
                 if (cancelado) return;

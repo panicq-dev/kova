@@ -1,20 +1,23 @@
 import * as signalR from "@microsoft/signalr";
 import { jwtDecode } from "jwt-decode";
-import { expulsar, obterTokenValido } from "@/services/authService";
+import { expulsar, fetchAutenticado, obterTokenValido } from "@/services/authService";
 
-export interface MensagemLayout {
-    usuario: string,
-    mensagem: string,
+// Mesmo formato que a API salva no banco e manda pelo SignalR.
+export interface MensagemSalva {
+    id: string;
+    remetenteId: string;
+    destinatarioId: string;
+    remetenteNome: string;
+    texto: string;
+    enviadaEm: string; // ISO, UTC
 }
 
 let connection: signalR.HubConnection | null = null;
-let mensagens: MensagemLayout[] | null = null;
 interface TokenPayload {
     sub?: string;
     nameid?: string;
     jti?: string;
 }
-
 function getDadosToken() {
     const token = localStorage.getItem("nexus_token");
     if (!token) expulsar();
@@ -32,7 +35,15 @@ function getDadosToken() {
     return { token, userId, tokenId: decoded.jti };
 }
 
+
 export const chatPrivado = {
+    
+    // Últimas mensagens da conversa, já salvas no banco.
+    async getHistorico(amigoId: string): Promise<MensagemSalva[]> {
+        const response = await fetchAutenticado(`/api/mensagem/${encodeURIComponent(amigoId)}`);
+        if (!response.ok) throw new Error("Não foi possível carregar o histórico.");
+        return response.json();
+    },
 
     getTokenInfo() {
         return getDadosToken();
@@ -56,18 +67,14 @@ export const chatPrivado = {
         await connection.start();
     },
 
-    onMessage(callback: (remetenteId: string, remetenteNome: string, mensagem: string) => void) {
+    onMessage(callback: (mensagem: MensagemSalva) => void) {
         connection?.off("ReceberMensagem");
         connection?.on("ReceberMensagem", callback);
     },
 
     async sendMessage(destinatarioId: string, mensagem: string) {
+        // A API salva no banco e devolve a mensagem pelo "ReceberMensagem".
         await connection?.invoke("EnviarMensagemPrivada", destinatarioId, mensagem);
-        let usuarioQueEnvia = getDadosToken().userId;
-        const objetoMensagem: MensagemLayout = {
-            usuario: usuarioQueEnvia,
-            mensagem: mensagem
-        };
     },
 
     async disconnect() {

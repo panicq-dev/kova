@@ -1,12 +1,26 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using NexusChat.Data;
+using NexusChat.DTOs.Response;
+using NexusChat.Enums;
+using NexusChat.Models;
+using NexusChat.Repositorio;
 
 namespace NexusChat.Hubs;
 
 public class ChatHub : Hub
 {
     private const int TamanhoMaximo = 2000;
+
+    private readonly AppDbContext _db;
+    private readonly IAmizadeRepositorio _amizadeRepositorio;
+
+    public ChatHub(AppDbContext db, IAmizadeRepositorio amizadeRepositorio)
+    {
+        _db = db;
+        _amizadeRepositorio = amizadeRepositorio;
+    }
 
     // O nome vem do token, nunca do cliente, para ninguém se passar por outra pessoa.
     private string NomeDoUsuario =>
@@ -34,7 +48,25 @@ public class ChatHub : Hub
     public async Task EnviarMensagemPrivada(string destinatarioId, string mensagem)
     {
         var remetenteId = Context.UserIdentifier!;
-        await Clients.Users(destinatarioId, remetenteId)
-            .SendAsync("ReceberMensagem", remetenteId, NomeDoUsuario, Validar(mensagem));
+        var texto = Validar(mensagem);
+
+        var amizade = await _amizadeRepositorio.ObterAmizadeEntreUsuarios(remetenteId, destinatarioId);
+        if (amizade?.Status != AmizadeStatus.Aceito)
+            throw new HubException("Vocês precisam ser amigos para conversar.");
+
+        // Salva antes de entregar: se o banco falhar, ninguém vê uma mensagem que não existe.
+        var nova = new Mensagem { RemetenteId = remetenteId, DestinatarioId = destinatarioId, Texto = texto };
+        _db.Mensagens.Add(nova);
+        await _db.SaveChangesAsync();
+
+        await Clients.Users(destinatarioId, remetenteId).SendAsync("ReceberMensagem", new MensagemResponse
+        {
+            Id = nova.Id,
+            RemetenteId = remetenteId,
+            DestinatarioId = destinatarioId,
+            RemetenteNome = NomeDoUsuario,
+            Texto = texto,
+            EnviadaEm = nova.EnviadaEm
+        });
     }
 }
