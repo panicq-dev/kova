@@ -16,7 +16,13 @@ function IconeServidor({ nome, className }: { nome: string; className: string })
     );
 }
 
-export default function ListaServidores() {
+export default function ListaServidores({
+    ativoId,
+    onSelecionar,
+}: {
+    ativoId?: string;
+    onSelecionar: (servidor: Servidor) => void;
+}) {
     const [servidores, setServidores] = useState<Servidor[]>([]);
     const [nome, setNome] = useState("");
     const [criando, setCriando] = useState(false);
@@ -39,6 +45,7 @@ export default function ListaServidores() {
         try {
             const novo = await criarServidor(nome.trim());
             setServidores((atuais) => [...atuais, novo]);
+            onSelecionar(novo);
             dialogo.current?.close();
         } catch (err) {
             setErro(err instanceof Error ? err.message : "Não foi possível criar o servidor.");
@@ -51,7 +58,15 @@ export default function ListaServidores() {
         <>
             <div className="flex min-h-0 flex-col items-center gap-2 overflow-y-auto">
                 {servidores.map((s) => (
-                    <button key={s.id} type="button" aria-label={s.nome} title={s.nome}>
+                    <button
+                        key={s.id}
+                        type="button"
+                        aria-label={s.nome}
+                        title={s.nome}
+                        aria-current={ativoId === s.id}
+                        onClick={() => onSelecionar(s)}
+                        className="rounded-2xl border-2 border-transparent aria-[current=true]:border-texto"
+                    >
                         <IconeServidor nome={s.nome} className="h-12 w-12 text-lg" />
                     </button>
                 ))}

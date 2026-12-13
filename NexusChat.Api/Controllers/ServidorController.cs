@@ -48,6 +48,8 @@ public class ServidorController : ControllerBase
         var servidor = new Servidor { Nome = request.Nome.Trim(), DonoId = usuario.Id };
         servidor.Membros.Add(usuario);
         _db.Servidores.Add(servidor);
+        // Todo servidor nasce com o chat geral; salvo junto, na mesma transação.
+        _db.Chats.Add(new Chat { Nome = "geral", Servidor = servidor });
         await _db.SaveChangesAsync();
 
         return Ok(new ServidorResponse { Id = servidor.Id, Nome = servidor.Nome });

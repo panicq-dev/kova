@@ -12,7 +12,7 @@ const STATUS = {
     offline: { texto: "Offline", ponto: "bg-erro" },
 };
 
-export default function ChatGeral() {
+export default function ChatServidor({ nome }: { nome: string }) {
     const [status, setStatus] = useState<Status>("conectando");
 
     useEffect(() => {
@@ -37,7 +37,7 @@ export default function ChatGeral() {
             <header className="flex h-12 shrink-0 items-center justify-between border-b border-linha px-4">
                 <div className="flex items-center gap-2">
                     <Hash size={18} strokeWidth={1.5} className="text-texto-3" />
-                    <span className="text-sm font-medium">geral</span>
+                    <span className="text-sm font-medium">{nome}</span>
                 </div>
                 <p role="status" className="flex items-center gap-2 text-xs text-texto-3">
                     <span className={`h-2 w-2 rounded-full ${STATUS[status].ponto}`} />
@@ -52,7 +52,7 @@ export default function ChatGeral() {
             )}
 
             <div className="flex flex-1 flex-col justify-end overflow-y-auto px-4 py-4">
-                <h2 className="font-titulo text-2xl font-medium">Chat Geral</h2>
+                <h2 className="font-titulo text-2xl font-medium">#{nome}</h2>
                 <p className="mt-1 text-sm text-texto-3">Nenhuma mensagem ainda</p>
             </div>
 
@@ -62,7 +62,7 @@ export default function ChatGeral() {
                     <input
                         type="text"
                         aria-label="Mensagem"
-                        placeholder="Conversar em #geral"
+                        placeholder={`Conversar em #${nome}`}
                         disabled={status !== "conectado"}
                         autoComplete="off"
                         className="min-w-0 flex-1 bg-transparent text-sm text-texto outline-none placeholder:text-texto-3 disabled:cursor-not-allowed disabled:opacity-50"

@@ -13,7 +13,17 @@ public class ChatService : IChatService
         _chatRepositorio = chatRepositorio;
     }
 
-    // Devolve null se o usuário não faz parte do servidor.
+    // null se não fizer parte do servidor
+    public async Task<List<ChatResponse>?> ListarChats(string usuarioId, string servidorId)
+    {
+        if (!await _chatRepositorio.EhMembroDoServidor(usuarioId, servidorId))
+            return null;
+
+        var chats = await _chatRepositorio.ListarPorServidor(servidorId);
+        return chats.Select(c => new ChatResponse { Id = c.Id, Nome = c.Nome, ServidorId = c.ServidorId }).ToList();
+    }
+
+    // null se não fizer parte do servidor
     public async Task<ChatResponse?> CriarChat(string usuarioId, CriarChatRequest request)
     {
         if (!await _chatRepositorio.EhMembroDoServidor(usuarioId, request.ServidorId))

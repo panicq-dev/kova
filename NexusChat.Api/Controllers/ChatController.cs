@@ -19,6 +19,18 @@ public class ChatController : ControllerBase
         _chatService = chatService;
     }
 
+    [HttpGet]
+    public async Task<IActionResult> ListarChats([FromQuery] string servidorId)
+    {
+        var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        if (usuarioId is null) return Unauthorized();
+
+        var chats = await _chatService.ListarChats(usuarioId, servidorId);
+        if (chats is null) return Forbid();
+
+        return Ok(chats);
+    }
+
     [HttpPost]
     public async Task<IActionResult> CriarChat(CriarChatRequest request)
     {

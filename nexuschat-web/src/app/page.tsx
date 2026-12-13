@@ -5,13 +5,15 @@ import { useRouter } from "next/navigation";
 import { listarAmigos } from "@/services/amigoService";
 import { AmigoResponse } from "@/types/usuario";
 import ChatPrivado from "./components/chat/ChatPrivado";
-import ChatGeral from "./components/chat/ChatGeral";
+import ChatServidor from "./components/chat/ChatServidor";
+import PainelChats from "./components/servidores/PainelChats";
+import { Chat, Servidor } from "@/services/servidorService";
 import Avatar from "./components/Avatar";
 import PreviaConversa from "./components/PreviaConversa";
 import ListaServidores from "./components/servidores/ListaServidores";
 import BuscarAmigo from "./components/amigos/BuscarAmigo";
 import PedidosRecebidos from "./components/amigos/PedidosRecebidos";
-import { MessageCircle, Mic, Headphones, Settings, Search, Users, Hash, X } from "lucide-react";
+import { MessageCircle, Mic, Headphones, Settings, Search, Users, X } from "lucide-react";
 
 // ─── Tela vazia ──────────────────────────────────────────────────────────────
 
@@ -94,7 +96,17 @@ export default function Home() {
     const [amigos, setAmigos] = useState<AmigoResponse[]>([]);
     const [selecionado, setSelecionado] = useState<AmigoResponse | null>(null);
     const [carregando, setCarregando] = useState(true);
-    const [tela, setTela] = useState<"amigos" | "geral" | null>(null);
+    const [tela, setTela] = useState<"amigos" | null>(null);
+    const [servidor, setServidor] = useState<Servidor | null>(null);
+    const [chat, setChat] = useState<Chat | null>(null);
+
+    function abrirServidor(novo: Servidor) {
+        if (novo.id === servidor?.id) return;
+        setServidor(novo);
+        setChat(null);
+        setSelecionado(null);
+        setTela(null);
+    }
 
     function carregarAmigos() {
         listarAmigos()
@@ -127,19 +139,26 @@ export default function Home() {
                 <button
                     aria-label="Mensagens diretas"
                     title="Mensagens diretas"
-                    className="flex h-12 w-12 items-center justify-center rounded-xl bg-elevado text-texto transition-colors hover:bg-destaque hover:text-white"
+                    onClick={() => { setServidor(null); setChat(null); }}
+                    className={`flex h-12 w-12 items-center justify-center rounded-xl transition-colors hover:bg-destaque hover:text-white ${
+                        servidor ? "bg-superficie text-texto-2" : "bg-elevado text-texto"
+                    }`}
                 >
                     <MessageCircle size={20} strokeWidth={1.5} />
                 </button>
 
                 <div className="h-px w-8 bg-linha" />
 
-                <ListaServidores />
+                <ListaServidores ativoId={servidor?.id} onSelecionar={abrirServidor} />
             </nav>
 
             {/* ── Painel de DMs ── */}
             <aside className="flex w-60 shrink-0 flex-col bg-painel">
 
+                {servidor ? (
+                    <PainelChats key={servidor.id} servidor={servidor} chatAtivo={chat} onSelecionar={setChat} />
+                ) : (
+                    <>
                 <div className="shrink-0 border-b border-linha p-3">
                     <button className="flex h-8 w-full cursor-text items-center gap-2 rounded-md bg-fundo px-2 text-sm text-texto-3 transition-colors hover:text-texto-2">
                         <Search size={16} strokeWidth={1.5} />
@@ -156,15 +175,6 @@ export default function Home() {
                     >
                         <Users size={18} strokeWidth={1.5} />
                         Amigos
-                    </button>
-                    <button
-                        onClick={() => { setTela("geral"); setSelecionado(null); }}
-                        className={`mt-0.5 flex h-10 w-full items-center gap-3 rounded-md px-2 text-sm font-medium transition-colors ${
-                            tela === "geral" ? "bg-elevado text-texto" : "text-texto-2 hover:bg-superficie hover:text-texto"
-                        }`}
-                    >
-                        <Hash size={18} strokeWidth={1.5} />
-                        Chat Geral
                     </button>
                 </div>
 
@@ -209,16 +219,18 @@ export default function Home() {
                         </div>
                     )}
                 </div>
+                    </>
+                )}
 
                 <BarraUsuario />
             </aside>
 
             {/* ── Área principal ── */}
             <main className="flex flex-1 flex-col overflow-hidden">
-                {selecionado ? (
+                {servidor ? (
+                    chat && <ChatServidor key={chat.id} nome={chat.nome} />
+                ) : selecionado ? (
                     <ChatPrivado amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} />
-                ) : tela === "geral" ? (
-                    <ChatGeral />
                 ) : tela === "amigos" ? (
                     <TelaAmigos aoAceitar={carregarAmigos} />
                 ) : (
