@@ -7,6 +7,7 @@ import { AmigoResponse } from "@/types/usuario";
 import ChatPrivado from "./components/chat/ChatPrivado";
 import Avatar from "./components/Avatar";
 import PreviaConversa from "./components/PreviaConversa";
+import ListaServidores from "./components/servidores/ListaServidores";
 import BuscarAmigo from "./components/amigos/BuscarAmigo";
 import PedidosRecebidos from "./components/amigos/PedidosRecebidos";
 import { MessageCircle, Mic, Headphones, Settings, Search, Users, X } from "lucide-react";
@@ -129,6 +130,10 @@ export default function Home() {
                 >
                     <MessageCircle size={20} strokeWidth={1.5} />
                 </button>
+
+                <div className="h-px w-8 bg-linha" />
+
+                <ListaServidores />
             </nav>
 
             {/* ── Painel de DMs ── */}

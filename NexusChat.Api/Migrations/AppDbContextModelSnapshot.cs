@@ -286,6 +286,39 @@ namespace NexusChat.Migrations
                     b.ToTable("Mensagens");
                 });
 
+            modelBuilder.Entity("NexusChat.Models.Servidor", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Servidores");
+                });
+
+            modelBuilder.Entity("ServidorUsuario", b =>
+                {
+                    b.Property<string>("MembrosId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ServidoresId")
+                        .HasColumnType("text");
+
+                    b.HasKey("MembrosId", "ServidoresId");
+
+                    b.HasIndex("ServidoresId");
+
+                    b.ToTable("ServidorUsuario");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -373,6 +406,21 @@ namespace NexusChat.Migrations
                     b.Navigation("Destinatario");
 
                     b.Navigation("Remetente");
+                });
+
+            modelBuilder.Entity("ServidorUsuario", b =>
+                {
+                    b.HasOne("NexusChat.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("MembrosId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NexusChat.Models.Servidor", null)
+                        .WithMany()
+                        .HasForeignKey("ServidoresId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("NexusChat.Api.Models.Usuario", b =>

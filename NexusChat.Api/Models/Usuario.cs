@@ -9,4 +9,5 @@ public class Usuario : IdentityUser
     public DateTime? RefreshTokenTempoExpiracao { get; set; }
     public ICollection<Amizade> PedidosEnviados { get; set; } = new List<Amizade>();
     public ICollection<Amizade> PedidosRecebidos { get; set; } = new List<Amizade>();
+    public ICollection<Servidor> Servidores { get; set; } = new List<Servidor>();
 }

@@ -14,6 +14,7 @@ public class AppDbContext :  IdentityDbContext<Usuario>
     
     public DbSet<Amizade> Amizades { get; set; }
     public DbSet<Mensagem> Mensagens { get; set; }
+    public DbSet<Servidor> Servidores { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -36,6 +37,12 @@ public class AppDbContext :  IdentityDbContext<Usuario>
             
             entity.HasIndex(f => new { f.DestinatarioId, f.SolicitanteId })
                 .IsUnique();
+        });
+
+        builder.Entity<Servidor>(entity =>
+        {
+            entity.Property(s => s.Nome).HasMaxLength(50);
+            entity.HasMany(s => s.Membros).WithMany(u => u.Servidores);
         });
 
         builder.Entity<Mensagem>(entity =>
