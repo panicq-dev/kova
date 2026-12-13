@@ -1,3 +1,4 @@
+import { chatPrivado } from "@/services/chatPrivadoService";
 import {fetchAutenticado} from "@/services/authService";
 import {AmigoResponse, UsuarioResponse} from "@/types/usuario";
 
@@ -76,7 +77,10 @@ export async function aceitarPedido(amizadeId: string): Promise<SolicitacaoAmiza
 }
 
 export async function recusarPedido(amizadeId: string): Promise<SolicitacaoAmizadeResponse> {
-    const response = await fetchAutenticado("/api/amizade/recusar-pedido/" + amizadeId, {
+    // shortcut: a API recebe o destinatário pela query; o certo é ela ler do token.
+    const destinatarioId = chatPrivado.getTokenInfo().userId;
+    const response = await fetchAutenticado(
+        `/api/amizade/recusar-pedido/${amizadeId}?destinatarioId=${encodeURIComponent(destinatarioId)}`, {
         method: "DELETE",
     });
 

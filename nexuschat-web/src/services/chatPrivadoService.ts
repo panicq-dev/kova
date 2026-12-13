@@ -1,8 +1,14 @@
 import * as signalR from "@microsoft/signalr";
 import { jwtDecode } from "jwt-decode";
+import { expulsar, obterTokenValido } from "@/services/authService";
+
+export interface MensagemLayout {
+    usuario: string,
+    mensagem: string,
+}
 
 let connection: signalR.HubConnection | null = null;
-
+let mensagens: MensagemLayout[] | null = null;
 interface TokenPayload {
     sub?: string;
     nameid?: string;
@@ -10,15 +16,20 @@ interface TokenPayload {
 }
 
 function getDadosToken() {
-    const token = localStorage.getItem("nexus_token") || "";
-    if (!token) return { token: "", userId: undefined, tokenId: undefined };
+    const token = localStorage.getItem("nexus_token");
+    if (!token) expulsar();
 
-    const decoded = jwtDecode<TokenPayload>(token);
-    return {
-        token,
-        userId: decoded.nameid || decoded.sub,
-        tokenId: decoded.jti,
-    };
+    let decoded: TokenPayload;
+    try {
+        decoded = jwtDecode<TokenPayload>(token);
+    } catch {
+        expulsar(); // token corrompido
+    }
+
+    const userId = decoded.nameid || decoded.sub;
+    if (!userId) expulsar();
+
+    return { token, userId, tokenId: decoded.jti };
 }
 
 export const chatPrivado = {
@@ -37,7 +48,7 @@ export const chatPrivado = {
         }
 
         connection = new signalR.HubConnectionBuilder()
-            .withUrl(hubUrl, { accessTokenFactory: () => localStorage.getItem("nexus_token") || "" })
+            .withUrl(hubUrl, { accessTokenFactory: obterTokenValido })
             .configureLogging(signalR.LogLevel.None)
             .withAutomaticReconnect()
             .build();
@@ -52,15 +63,19 @@ export const chatPrivado = {
 
     async sendMessage(destinatarioId: string, mensagem: string) {
         await connection?.invoke("EnviarMensagemPrivada", destinatarioId, mensagem);
+        let usuarioQueEnvia = getDadosToken().userId;
+        const objetoMensagem: MensagemLayout = {
+            usuario: usuarioQueEnvia,
+            mensagem: mensagem
+        };
     },
 
     async disconnect() {
         const conn = connection;
-        connection = null; // Limpa antes de parar para evitar re-uso
+        connection = null; 
         try {
             await conn?.stop();
         } catch {
-            // Ignora erro de stop durante negociação (React StrictMode)
         }
     },
 };

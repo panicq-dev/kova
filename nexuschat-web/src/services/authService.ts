@@ -1,3 +1,5 @@
+import { jwtDecode } from "jwt-decode";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export interface UsuarioSignRequest {
@@ -140,6 +142,33 @@ export function logoutUsuario(): void {
     localStorage.removeItem("nexus_username");
 }
 
+// Sem sessão válida não há o que fazer: limpa tudo e manda pro login.
+export function expulsar(): never {
+    logoutUsuario();
+    window.location.replace("/auth/login");
+    throw new Error("Sessão expirada. Faça login novamente.");
+}
+
+// Considera vencido 30s antes, para não mandar um token que expira no caminho.
+function tokenExpirado(token: string): boolean {
+    try {
+        const { exp } = jwtDecode<{ exp?: number }>(token);
+        return !!exp && exp * 1000 - 30_000 < Date.now();
+    } catch {
+        return true;
+    }
+}
+
+// Devolve um access token utilizável: o atual, um renovado, ou expulsa.
+export async function obterTokenValido(): Promise<string> {
+    const token = localStorage.getItem("nexus_token");
+    if (token && !tokenExpirado(token)) return token;
+
+    const renovado = await renovarSessao();
+    if (!renovado) expulsar();
+    return renovado.token;
+}
+
 export async function fetchAutenticado(
     endpoint: string,
     options: RequestInit = {}
@@ -148,7 +177,7 @@ export async function fetchAutenticado(
         throw new Error("NEXT_PUBLIC_API_URL não está definida no .env.local.");
     }
 
-    const token = localStorage.getItem("nexus_token");
+    const token = await obterTokenValido();
 
     const fazerRequisicao = (accessToken: string | null) =>
         fetch(`${API_URL}${endpoint}`, {
@@ -164,9 +193,8 @@ export async function fetchAutenticado(
 
     if (response.status === 401) {
         const renovado = await renovarSessao();
-        if (renovado) {
-            response = await fazerRequisicao(renovado.token);
-        }
+        if (!renovado) expulsar();
+        response = await fazerRequisicao(renovado.token);
     }
 
     return response;

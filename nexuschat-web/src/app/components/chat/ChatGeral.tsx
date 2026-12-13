@@ -29,7 +29,7 @@ export default function ChatGeral() {
             setErroConexao("");
 
             try {
-                await chatService.connect("https://localhost:7117/chat");
+                await chatService.connect(`${process.env.NEXT_PUBLIC_API_URL}/chat`);
                 setConectado(true);
 
                 chatService.onMessage((usuario, textoRecebido) => {

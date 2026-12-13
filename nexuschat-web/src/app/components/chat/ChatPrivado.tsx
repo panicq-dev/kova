@@ -2,8 +2,8 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { chatPrivado } from "@/services/chatPrivadoService";
+import Avatar, { corDoNome } from "../Avatar";
 import {
-    AtSign,
     Phone,
     Video,
     Pin,
@@ -34,8 +34,6 @@ export interface ChatPrivadoProps {
 
 export default function ChatPrivado({ amigo }: ChatPrivadoProps) {
 
-    const tokenInfo = chatPrivado.getTokenInfo();
-
     const [texto, setTexto] = useState("");
     const [mensagens, setMensagens] = useState<Mensagem[]>([]);
     const [conectando, setConectando] = useState(false);
@@ -45,6 +43,14 @@ export default function ChatPrivado({ amigo }: ChatPrivadoProps) {
     useEffect(() => {
         let cancelado = false;
 
+        // Lido aqui e não na renderização: sem sessão, o getTokenInfo já redireciona pro login.
+        let meuId: string;
+        try {
+            meuId = chatPrivado.getTokenInfo().userId;
+        } catch {
+            return;
+        }
+
         setMensagens([]);
         setConectado(false);
         setErroConexao("");
@@ -53,7 +59,7 @@ export default function ChatPrivado({ amigo }: ChatPrivadoProps) {
             setConectando(true);
 
             try {
-                await chatPrivado.connect("https://localhost:7117/chat");
+                await chatPrivado.connect(`${process.env.NEXT_PUBLIC_API_URL}/chat`);
 
                 if (cancelado) return;
 
@@ -62,7 +68,7 @@ export default function ChatPrivado({ amigo }: ChatPrivadoProps) {
 
                 chatPrivado.onMessage((remetenteId, remetenteNome, mensagem) => {
                     if (cancelado) return;
-                    if (remetenteId !== amigo.id && remetenteId !== tokenInfo.userId) return;
+                    if (remetenteId !== amigo.id && remetenteId !== meuId) return;
 
                     const horaAtual = new Date().toLocaleTimeString("pt-BR", {
                         hour: "2-digit",
@@ -114,79 +120,75 @@ export default function ChatPrivado({ amigo }: ChatPrivadoProps) {
         return mensagens[index].remetenteId !== mensagens[index - 1].remetenteId;
     }
 
-    return (
-        <div className="flex h-full flex-col bg-[#0f0d17]">
+    const acoesTopo = [
+        { Icon: Phone, rotulo: "Ligar" },
+        { Icon: Video, rotulo: "Chamada de vídeo" },
+        { Icon: Pin, rotulo: "Mensagens fixadas" },
+        { Icon: Search, rotulo: "Buscar" },
+        { Icon: Inbox, rotulo: "Caixa de entrada" },
+    ];
+    const acoesCampo = [
+        { Icon: Gift, rotulo: "Presente" },
+        { Icon: ImagePlus, rotulo: "Imagem" },
+        { Icon: Sticker, rotulo: "Figurinha" },
+        { Icon: SmilePlus, rotulo: "Emoji" },
+    ];
+    const icone = "flex h-8 w-8 items-center justify-center rounded-md text-texto-3 transition-colors hover:bg-elevado hover:text-texto";
 
-            {/* ── Header ── */}
-            <header className="flex h-12 shrink-0 items-center justify-between border-b border-white/[0.06] px-4 shadow-sm">
+    return (
+        <div className="flex h-full flex-col bg-fundo">
+
+            {/* ── Topo ── */}
+            <header className="flex h-12 shrink-0 items-center justify-between border-b border-linha px-4">
                 <div className="flex items-center gap-2">
-                    <AtSign size={18} className="text-[#6b6480]" />
-                    <span className="text-sm font-semibold text-[#e2dff0]">
-                        {amigo.nomeDeUsuario}
-                    </span>
+                    <Avatar nome={amigo.nomeDeUsuario} tamanho={24} online borda="var(--color-fundo)" />
+                    <span className="text-sm font-medium text-texto">{amigo.nomeDeUsuario}</span>
                 </div>
 
                 <div className="flex items-center gap-1">
-                    {[Phone, Video, Pin, Search, Inbox].map((Icon, i) => (
-                        <button
-                            key={i}
-                            type="button"
-                            className="flex h-8 w-8 items-center justify-center rounded text-[#6b6480] transition hover:bg-white/[0.06] hover:text-[#c4bedd]"
-                        >
-                            <Icon size={18} />
+                    {acoesTopo.map(({ Icon, rotulo }) => (
+                        <button key={rotulo} type="button" aria-label={rotulo} title={rotulo} className={icone}>
+                            <Icon size={18} strokeWidth={1.5} />
                         </button>
                     ))}
                 </div>
             </header>
 
-            {/* ── Área de mensagens ── */}
-            <div className="flex-1 overflow-y-auto px-0 py-4">
+            {/* ── Mensagens ── */}
+            <div className="flex-1 overflow-y-auto py-4">
 
                 <div className="mb-6 px-4">
-                    <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[#7c5cbf] to-[#3b1f7a] text-2xl font-bold text-white shadow-lg">
-                        {amigo.nomeDeUsuario.charAt(0).toUpperCase()}
-                    </div>
-                    <h2 className="text-2xl font-bold text-[#e2dff0]">
-                        {amigo.nomeDeUsuario}
-                    </h2>
+                    <Avatar nome={amigo.nomeDeUsuario} tamanho={64} />
+                    <h2 className="mt-4 font-titulo text-2xl font-medium text-texto">{amigo.nomeDeUsuario}</h2>
+                    <p className="mt-1 text-sm text-texto-3">
+                        Começo da sua conversa com @{amigo.nomeDeUsuario}
+                    </p>
                 </div>
 
-                {/* Erro de conexão */}
                 {erroConexao && (
-                    <p className="mb-4 px-4 text-xs text-red-400">{erroConexao}</p>
+                    <p role="alert" className="mx-4 mb-4 rounded-lg border border-erro/30 bg-erro/10 px-3 py-2 text-sm text-erro">
+                        {erroConexao}
+                    </p>
                 )}
 
                 <div className="flex flex-col">
                     {mensagens.length === 0 && !conectando && (
-                        <p className="px-4 text-sm text-[#4a4460]">
-                            Nenhuma mensagem ainda. Diga oi!
-                        </p>
+                        <p className="px-4 text-sm text-texto-3">Nenhuma mensagem ainda</p>
                     )}
 
                     {mensagens.map((msg, index) => {
-                        const ehMeu = msg.remetenteId === tokenInfo.userId;
                         const grupo = iniciaGrupo(index);
 
                         return (
                             <div
                                 key={msg.id}
-                                className={`group relative flex px-4 py-0.5 transition hover:bg-white/[0.03] ${
-                                    grupo ? "mt-4" : ""
-                                }`}
+                                className={`group flex gap-4 px-4 py-0.5 transition-colors hover:bg-painel ${grupo ? "mt-4" : ""}`}
                             >
-                                <div className="mr-4 w-10 shrink-0">
+                                <div className="w-10 shrink-0">
                                     {grupo ? (
-                                        <div
-                                            className={`mt-0.5 flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold text-white shadow ${
-                                                ehMeu
-                                                    ? "bg-gradient-to-br from-[#5a4a9b] to-[#2e1f63]"
-                                                    : "bg-gradient-to-br from-[#7c5cbf] to-[#3b1f7a]"
-                                            }`}
-                                        >
-                                            {msg.remetenteNome.charAt(0).toUpperCase()}
-                                        </div>
+                                        <Avatar nome={msg.remetenteNome} tamanho={40} />
                                     ) : (
-                                        <span className="flex h-5 items-center justify-end text-[10px] text-[#4a4460] opacity-0 transition group-hover:opacity-100">
+                                        <span className="flex h-6 items-center justify-end text-[11px] tabular-nums text-texto-3 opacity-0 transition-opacity group-hover:opacity-100">
                                             {msg.hora}
                                         </span>
                                     )}
@@ -194,22 +196,14 @@ export default function ChatPrivado({ amigo }: ChatPrivadoProps) {
 
                                 <div className="min-w-0 flex-1">
                                     {grupo && (
-                                        <div className="mb-0.5 flex items-baseline gap-2">
-                                            <span
-                                                className={`text-sm font-semibold ${
-                                                    ehMeu ? "text-[#b4a9e0]" : "text-[#c8bef0]"
-                                                }`}
-                                            >
+                                        <div className="flex items-baseline gap-2">
+                                            <span className="text-sm font-medium" style={{ color: corDoNome(msg.remetenteNome) }}>
                                                 {msg.remetenteNome}
                                             </span>
-                                            <span className="text-[11px] text-[#4a4460]">
-                                                {msg.hora}
-                                            </span>
+                                            <span className="text-xs tabular-nums text-texto-3">{msg.hora}</span>
                                         </div>
                                     )}
-                                    <p className="text-sm leading-relaxed text-[#c4bedd]">
-                                        {msg.texto}
-                                    </p>
+                                    <p className="break-words text-sm leading-6 text-texto">{msg.texto}</p>
                                 </div>
                             </div>
                         );
@@ -217,39 +211,28 @@ export default function ChatPrivado({ amigo }: ChatPrivadoProps) {
                 </div>
             </div>
 
-            {/* ── Input ── */}
+            {/* ── Campo de mensagem ── */}
             <div className="shrink-0 px-4 pb-6">
                 <form onSubmit={handleEnviarMensagem}>
-                    <div className="flex items-center gap-2 rounded-lg bg-[#1a1626] px-2">
-                        <button
-                            type="button"
-                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded text-[#6b6480] transition hover:text-[#9d87d4]"
-                        >
-                            <Plus size={20} />
+                    <div className="flex h-12 items-center gap-2 rounded-lg border border-linha bg-superficie px-2 transition-colors focus-within:border-destaque">
+                        <button type="button" aria-label="Anexar" className={icone}>
+                            <Plus size={18} strokeWidth={1.5} />
                         </button>
 
                         <input
                             type="text"
                             value={texto}
                             onChange={(e) => setTexto(e.target.value)}
-                            placeholder={
-                                conectando
-                                    ? "Conectando..."
-                                    : `Conversar com @${amigo.nomeDeUsuario}`
-                            }
+                            placeholder={conectando ? "Conectando…" : `Conversar com @${amigo.nomeDeUsuario}`}
                             disabled={!conectado}
                             autoComplete="off"
-                            className="flex-1 bg-transparent py-2.5 text-sm text-[#e2dff0] outline-none placeholder:text-[#4a4460] disabled:cursor-not-allowed disabled:opacity-50"
+                            className="min-w-0 flex-1 bg-transparent text-sm text-texto outline-none placeholder:text-texto-3 disabled:cursor-not-allowed disabled:opacity-50"
                         />
 
                         <div className="flex items-center gap-1">
-                            {[Gift, ImagePlus, Sticker, SmilePlus].map((Icon, i) => (
-                                <button
-                                    key={i}
-                                    type="button"
-                                    className="flex h-8 w-8 items-center justify-center rounded text-[#6b6480] transition hover:text-[#9d87d4]"
-                                >
-                                    <Icon size={18} />
+                            {acoesCampo.map(({ Icon, rotulo }) => (
+                                <button key={rotulo} type="button" aria-label={rotulo} title={rotulo} className={icone}>
+                                    <Icon size={18} strokeWidth={1.5} />
                                 </button>
                             ))}
                         </div>
