@@ -6,31 +6,35 @@ namespace NexusChat.Hubs;
 
 public class ChatHub : Hub
 {
-    [Authorize]
-    public async Task EnviarMensagem(string usuario, string mensagem)
+    private const int TamanhoMaximo = 2000;
+
+    // O nome vem do token, nunca do cliente, para ninguém se passar por outra pessoa.
+    private string NomeDoUsuario =>
+        Context.User?.FindFirst(ClaimTypes.Name)?.Value
+        ?? Context.User?.FindFirst("name")?.Value
+        ?? Context.User?.Identity?.Name
+        ?? "Usuário";
+
+    private static string Validar(string mensagem)
     {
-        await Clients.All.SendAsync("ReceberMensagem", usuario, mensagem);
+        var texto = mensagem?.Trim() ?? "";
+        if (texto.Length == 0) throw new HubException("Mensagem vazia.");
+        if (texto.Length > TamanhoMaximo) throw new HubException($"Mensagem passa de {TamanhoMaximo} caracteres.");
+        return texto;
     }
+
+    [Authorize]
+    public async Task EnviarMensagem(string mensagem)
+    {
+        // Evento próprio: o privado usa "ReceberMensagem" e cairia no chat geral também.
+        await Clients.All.SendAsync("ReceberMensagemGeral", NomeDoUsuario, Validar(mensagem));
+    }
+
     [Authorize]
     public async Task EnviarMensagemPrivada(string destinatarioId, string mensagem)
     {
         var remetenteId = Context.UserIdentifier!;
-        var remetenteNome = Context.User?.FindFirst(ClaimTypes.Name)?.Value
-            ?? Context.User?.FindFirst("name")?.Value
-            ?? Context.User?.Identity?.Name
-            ?? "Usuário";
-
-        Console.WriteLine($"[CHAT] Recebido: destinatarioId={destinatarioId}, remetenteId={remetenteId}, remetenteNome={remetenteNome}, mensagem={mensagem}");
-
-        try
-        {
-            await Clients.Users(destinatarioId, remetenteId).SendAsync("ReceberMensagem", remetenteId, remetenteNome, mensagem);
-            Console.WriteLine($"[CHAT] Enviado com sucesso para {destinatarioId} e {remetenteId}");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"[CHAT] ERRO ao enviar: {ex.Message}");
-            throw;
-        }
+        await Clients.Users(destinatarioId, remetenteId)
+            .SendAsync("ReceberMensagem", remetenteId, NomeDoUsuario, Validar(mensagem));
     }
 }

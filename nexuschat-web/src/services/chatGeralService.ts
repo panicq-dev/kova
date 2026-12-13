@@ -17,13 +17,13 @@ export const chatService = {
 
     // escutando mensagem
     onMessage(callback: (usuario: string, texto: string) => void) {
-        connection?.off("ReceberMensagem");
-        connection?.on("ReceberMensagem", callback);
+        connection?.off("ReceberMensagemGeral");
+        connection?.on("ReceberMensagemGeral", callback);
     },
 
     // enviando mensagem
-    async sendMessage(usuario: string, texto: string) {
-        await connection?.invoke("EnviarMensagem", usuario, texto);
+    async sendMessage(texto: string) {
+        await connection?.invoke("EnviarMensagem", texto);
     },
 
     // desconexão

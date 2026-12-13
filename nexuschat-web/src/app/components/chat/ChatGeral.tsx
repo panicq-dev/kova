@@ -69,7 +69,7 @@ export default function ChatGeral() {
 
         setEnviando(true);
         try {
-            await chatService.sendMessage(usuarioAtual, texto.trim());
+            await chatService.sendMessage(texto.trim());
             setTexto("");
         } catch {
             setErroConexao("Falha ao enviar a mensagem.");
