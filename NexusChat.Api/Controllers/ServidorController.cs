@@ -45,7 +45,7 @@ public class ServidorController : ControllerBase
         var usuario = MeuId is { } meuId ? await _db.Users.FindAsync(meuId) : null;
         if (usuario is null) return Unauthorized();
 
-        var servidor = new Servidor { Nome = request.Nome.Trim() };
+        var servidor = new Servidor { Nome = request.Nome.Trim(), DonoId = usuario.Id };
         servidor.Membros.Add(usuario);
         _db.Servidores.Add(servidor);
         await _db.SaveChangesAsync();

@@ -43,6 +43,10 @@ public class AppDbContext :  IdentityDbContext<Usuario>
         {
             entity.Property(s => s.Nome).HasMaxLength(50);
             entity.HasMany(s => s.Membros).WithMany(u => u.Servidores);
+            entity.HasOne(s => s.Dono)
+                .WithMany()
+                .HasForeignKey(s => s.DonoId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<Mensagem>(entity =>

@@ -294,12 +294,18 @@ namespace NexusChat.Migrations
                     b.Property<DateTime>("CriadoEm")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("DonoId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DonoId");
 
                     b.ToTable("Servidores");
                 });
@@ -406,6 +412,17 @@ namespace NexusChat.Migrations
                     b.Navigation("Destinatario");
 
                     b.Navigation("Remetente");
+                });
+
+            modelBuilder.Entity("NexusChat.Models.Servidor", b =>
+                {
+                    b.HasOne("NexusChat.Api.Models.Usuario", "Dono")
+                        .WithMany()
+                        .HasForeignKey("DonoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Dono");
                 });
 
             modelBuilder.Entity("ServidorUsuario", b =>
