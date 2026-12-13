@@ -256,10 +256,36 @@ namespace NexusChat.Migrations
                     b.ToTable("Amizades");
                 });
 
+            modelBuilder.Entity("NexusChat.Models.Chat", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("ServidorId")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServidorId");
+
+                    b.ToTable("Chats");
+                });
+
             modelBuilder.Entity("NexusChat.Models.Mensagem", b =>
                 {
                     b.Property<string>("Id")
                         .HasColumnType("text");
+
+                    b.Property<string>("ChatId")
+                        .HasColumnType("character varying(300)");
 
                     b.Property<string>("DestinatarioId")
                         .IsRequired()
@@ -278,6 +304,8 @@ namespace NexusChat.Migrations
                         .HasColumnType("character varying(2000)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ChatId");
 
                     b.HasIndex("DestinatarioId");
 
@@ -395,8 +423,23 @@ namespace NexusChat.Migrations
                     b.Navigation("Solicitante");
                 });
 
+            modelBuilder.Entity("NexusChat.Models.Chat", b =>
+                {
+                    b.HasOne("NexusChat.Models.Servidor", "Servidor")
+                        .WithMany()
+                        .HasForeignKey("ServidorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Servidor");
+                });
+
             modelBuilder.Entity("NexusChat.Models.Mensagem", b =>
                 {
+                    b.HasOne("NexusChat.Models.Chat", null)
+                        .WithMany("Mensagens")
+                        .HasForeignKey("ChatId");
+
                     b.HasOne("NexusChat.Api.Models.Usuario", "Destinatario")
                         .WithMany()
                         .HasForeignKey("DestinatarioId")
@@ -445,6 +488,11 @@ namespace NexusChat.Migrations
                     b.Navigation("PedidosEnviados");
 
                     b.Navigation("PedidosRecebidos");
+                });
+
+            modelBuilder.Entity("NexusChat.Models.Chat", b =>
+                {
+                    b.Navigation("Mensagens");
                 });
 #pragma warning restore 612, 618
         }

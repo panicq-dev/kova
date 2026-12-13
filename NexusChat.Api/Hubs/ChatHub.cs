@@ -40,7 +40,6 @@ public class ChatHub : Hub
     [Authorize]
     public async Task EnviarMensagem(string mensagem)
     {
-        // Evento próprio: o privado usa "ReceberMensagem" e cairia no chat geral também.
         await Clients.All.SendAsync("ReceberMensagemGeral", NomeDoUsuario, Validar(mensagem));
     }
 
@@ -54,7 +53,7 @@ public class ChatHub : Hub
         if (amizade?.Status != AmizadeStatus.Aceito)
             throw new HubException("Vocês precisam ser amigos para conversar.");
 
-        // Salva antes de entregar: se o banco falhar, ninguém vê uma mensagem que não existe.
+        // Salva no database antes de enviar mensagem.
         var nova = new Mensagem { RemetenteId = remetenteId, DestinatarioId = destinatarioId, Texto = texto };
         _db.Mensagens.Add(nova);
         await _db.SaveChangesAsync();

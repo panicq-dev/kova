@@ -1,0 +1,33 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using NexusChat.DTOs.Request;
+using NexusChat.Services;
+
+namespace NexusChat.Controllers;
+
+// "api/" evita colidir com o hub do SignalR, que já usa /chat.
+[ApiController]
+[Authorize]
+[Route("api/[controller]")]
+public class ChatController : ControllerBase
+{
+    private readonly ChatService _chatService;
+
+    public ChatController(ChatService chatService)
+    {
+        _chatService = chatService;
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CriarChat(CriarChatRequest request)
+    {
+        var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        if (usuarioId is null) return Unauthorized();
+
+        var chat = await _chatService.CriarChat(usuarioId, request);
+        if (chat is null) return Forbid();
+
+        return Ok(chat);
+    }
+}

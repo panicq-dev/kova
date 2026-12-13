@@ -15,6 +15,7 @@ public class AppDbContext :  IdentityDbContext<Usuario>
     public DbSet<Amizade> Amizades { get; set; }
     public DbSet<Mensagem> Mensagens { get; set; }
     public DbSet<Servidor> Servidores { get; set; }
+    public DbSet<Chat> Chats { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

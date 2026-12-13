@@ -21,7 +21,7 @@ public class ServidorController : ControllerBase
         _db = db;
     }
 
-    // O usuário vem sempre do token, nunca do cliente.
+    // Usuário vem do token.
     private string? MeuId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
 
     [HttpGet]

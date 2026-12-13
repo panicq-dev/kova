@@ -8,6 +8,7 @@ using NexusChat.Data;
 using Microsoft.AspNetCore.SignalR;
 using NexusChat.Hubs;
 using NexusChat.Repositorio;
+using NexusChat.Repositorio.Chats;
 using NexusChat.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -78,6 +79,8 @@ builder.Services.AddScoped<IAmizadeRepositorio, AmizadeRepositorio>();
 builder.Services.AddScoped<UsuarioService>();
 builder.Services.AddScoped<AmizadeService>();
 builder.Services.AddScoped<AutenticacaoService>();
+builder.Services.AddScoped<IChatRepositorio, ChatRepositorio>();
+builder.Services.AddScoped<ChatService>();
 
 builder.Services.AddSignalR();
 builder.Services.AddControllers();
