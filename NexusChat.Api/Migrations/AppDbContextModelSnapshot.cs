@@ -322,6 +322,9 @@ namespace NexusChat.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("text");
 
+                    b.Property<string>("CodigoConvite")
+                        .HasColumnType("text");
+
                     b.Property<DateTime>("CriadoEm")
                         .HasColumnType("timestamp with time zone");
 
@@ -335,6 +338,9 @@ namespace NexusChat.Migrations
                         .HasColumnType("character varying(50)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CodigoConvite")
+                        .IsUnique();
 
                     b.HasIndex("DonoId");
 

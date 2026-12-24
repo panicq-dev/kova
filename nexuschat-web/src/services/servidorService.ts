@@ -3,6 +3,7 @@ import { fetchAutenticado } from "@/services/authService";
 export interface Servidor {
     id: string;
     nome: string;
+    codigoConvite: string | null;
 }
 
 export async function listarServidores(): Promise<Servidor[]> {
@@ -17,6 +18,22 @@ export async function criarServidor(nome: string): Promise<Servidor> {
         body: JSON.stringify({ nome }),
     });
     if (!response.ok) throw new Error("Não foi possível criar o servidor.");
+    return response.json();
+}
+
+export async function entrarNoServidor(codigo: string): Promise<Servidor> {
+    const response = await fetchAutenticado(`/api/servidor/entrar/${encodeURIComponent(codigo)}`, {
+        method: "POST",
+    });
+    if (response.status === 404) throw new Error("Este convite não é válido.");
+    if (!response.ok) throw new Error("Não foi possível entrar no servidor.");
+    return response.json();
+}
+
+// Nomes de usuário dos membros.
+export async function listarMembros(codigoConvite: string): Promise<string[]> {
+    const response = await fetchAutenticado(`/api/servidor/${encodeURIComponent(codigoConvite)}`);
+    if (!response.ok) throw new Error("Não foi possível carregar os membros.");
     return response.json();
 }
 

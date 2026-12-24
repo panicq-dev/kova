@@ -43,6 +43,7 @@ public class AppDbContext :  IdentityDbContext<Usuario>
         builder.Entity<Servidor>(entity =>
         {
             entity.Property(s => s.Nome).HasMaxLength(50);
+            entity.HasIndex(s => s.CodigoConvite).IsUnique();
             entity.HasMany(s => s.Membros).WithMany(u => u.Servidores);
             entity.HasOne(s => s.Dono)
                 .WithMany()

@@ -7,6 +7,7 @@ import { AmigoResponse } from "@/types/usuario";
 import ChatPrivado from "./components/chat/ChatPrivado";
 import ChatServidor from "./components/chat/ChatServidor";
 import PainelChats from "./components/servidores/PainelChats";
+import PainelMembros from "./components/servidores/PainelMembros";
 import { Chat, Servidor } from "@/services/servidorService";
 import Avatar from "./components/Avatar";
 import PreviaConversa from "./components/PreviaConversa";
@@ -239,6 +240,8 @@ export default function Home() {
                 )}
             </main>
 
+            {/* ── Membros do servidor ── */}
+            {servidor?.codigoConvite && <PainelMembros codigoConvite={servidor.codigoConvite} />}
         </div>
     );
 }

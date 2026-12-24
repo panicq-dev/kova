@@ -1,11 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
-using NexusChat.Data;
-using NexusChat.DTOs.Response;
-using NexusChat.Enums;
-using NexusChat.Models;
-using NexusChat.Repositorio;
+using NexusChat.Services;
 
 namespace NexusChat.Hubs;
 
@@ -13,13 +9,11 @@ public class ChatHub : Hub
 {
     private const int TamanhoMaximo = 2000;
 
-    private readonly AppDbContext _db;
-    private readonly IAmizadeRepositorio _amizadeRepositorio;
+    private readonly MensagemService _mensagemService;
 
-    public ChatHub(AppDbContext db, IAmizadeRepositorio amizadeRepositorio)
+    public ChatHub(MensagemService mensagemService)
     {
-        _db = db;
-        _amizadeRepositorio = amizadeRepositorio;
+        _mensagemService = mensagemService;
     }
 
     // O nome vem do token, nunca do cliente, para ninguém se passar por outra pessoa.
@@ -49,23 +43,10 @@ public class ChatHub : Hub
         var remetenteId = Context.UserIdentifier!;
         var texto = Validar(mensagem);
 
-        var amizade = await _amizadeRepositorio.ObterAmizadeEntreUsuarios(remetenteId, destinatarioId);
-        if (amizade?.Status != AmizadeStatus.Aceito)
-            throw new HubException("Vocês precisam ser amigos para conversar.");
+        // Salva no banco antes de enviar.
+        var nova = await _mensagemService.EnviarPrivada(remetenteId, NomeDoUsuario, destinatarioId, texto)
+            ?? throw new HubException("Vocês precisam ser amigos para conversar.");
 
-        // Salva no database antes de enviar mensagem.
-        var nova = new Mensagem { RemetenteId = remetenteId, DestinatarioId = destinatarioId, Texto = texto };
-        _db.Mensagens.Add(nova);
-        await _db.SaveChangesAsync();
-
-        await Clients.Users(destinatarioId, remetenteId).SendAsync("ReceberMensagem", new MensagemResponse
-        {
-            Id = nova.Id,
-            RemetenteId = remetenteId,
-            DestinatarioId = destinatarioId,
-            RemetenteNome = NomeDoUsuario,
-            Texto = texto,
-            EnviadaEm = nova.EnviadaEm
-        });
+        await Clients.Users(destinatarioId, remetenteId).SendAsync("ReceberMensagem", nova);
     }
 }

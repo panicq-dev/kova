@@ -81,6 +81,10 @@ builder.Services.AddScoped<AmizadeService>();
 builder.Services.AddScoped<AutenticacaoService>();
 builder.Services.AddScoped<IChatRepositorio, ChatRepositorio>();
 builder.Services.AddScoped<ChatService>();
+builder.Services.AddScoped<IServidorRepositorio, ServidorRepositorio>();
+builder.Services.AddScoped<ServidorService>();
+builder.Services.AddScoped<IMensagemRepositorio, MensagemRepositorio>();
+builder.Services.AddScoped<MensagemService>();
 
 builder.Services.AddSignalR();
 builder.Services.AddControllers();

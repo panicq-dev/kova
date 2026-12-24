@@ -23,7 +23,10 @@ export default function LoginPage() {
 
         try {
             await loginUsuario({ nomeDeUsuario, senha });
-            router.push("/");
+            // Veio de um link de convite sem estar logado: volta pra ele.
+            const convite = sessionStorage.getItem("convite");
+            sessionStorage.removeItem("convite");
+            router.push(convite ? `/convite/${encodeURIComponent(convite)}` : "/");
         } catch (err: unknown) {
             setErro(
                 err instanceof Error && err.message

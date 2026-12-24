@@ -1,11 +1,8 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using NexusChat.Data;
 using NexusChat.DTOs.Request;
-using NexusChat.DTOs.Response;
-using NexusChat.Models;
+using NexusChat.Services;
 
 namespace NexusChat.Controllers;
 
@@ -14,11 +11,11 @@ namespace NexusChat.Controllers;
 [Route("api/[controller]")]
 public class ServidorController : ControllerBase
 {
-    private readonly AppDbContext _db;
+    private readonly ServidorService _servidorService;
 
-    public ServidorController(AppDbContext db)
+    public ServidorController(ServidorService servidorService)
     {
-        _db = db;
+        _servidorService = servidorService;
     }
 
     // Usuário vem do token.
@@ -30,28 +27,42 @@ public class ServidorController : ControllerBase
         var meuId = MeuId;
         if (meuId is null) return Unauthorized();
 
-        var servidores = await _db.Servidores
-            .Where(s => s.Membros.Any(u => u.Id == meuId))
-            .OrderBy(s => s.CriadoEm)
-            .Select(s => new ServidorResponse { Id = s.Id, Nome = s.Nome })
-            .ToListAsync();
-
-        return Ok(servidores);
+        return Ok(await _servidorService.Listar(meuId));
     }
 
     [HttpPost]
     public async Task<IActionResult> Criar(CriarServidorRequest request)
     {
-        var usuario = MeuId is { } meuId ? await _db.Users.FindAsync(meuId) : null;
-        if (usuario is null) return Unauthorized();
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
 
-        var servidor = new Servidor { Nome = request.Nome.Trim(), DonoId = usuario.Id };
-        servidor.Membros.Add(usuario);
-        _db.Servidores.Add(servidor);
-        // Todo servidor nasce com o chat geral; salvo junto, na mesma transação.
-        _db.Chats.Add(new Chat { Nome = "geral", Servidor = servidor });
-        await _db.SaveChangesAsync();
+        var servidor = await _servidorService.Criar(meuId, request);
+        if (servidor is null) return Unauthorized();
 
-        return Ok(new ServidorResponse { Id = servidor.Id, Nome = servidor.Nome });
+        return Ok(servidor);
+    }
+    
+    [HttpPost("entrar/{codigo}")]
+    public async Task<IActionResult> Entrar(string codigo)
+    {
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
+
+        var servidor = await _servidorService.Entrar(meuId, codigo);
+        if (servidor is null) return NotFound(new { mensagem = "Convite inválido." });
+
+        return Ok(servidor);
+    }
+
+    [HttpGet("{codigo}")]
+    public async Task<IActionResult> ListarMembros(string codigo)
+    {
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
+
+        var membros = await _servidorService.ListarMembros(meuId, codigo);
+        if (membros is null) return Forbid();
+
+        return Ok(membros);
     }
 }

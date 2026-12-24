@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Hash, Plus } from "lucide-react";
+import MenuServidor from "./MenuServidor";
 import { Chat, criarChat, listarChats, Servidor } from "@/services/servidorService";
 
 // Painel lateral do servidor aberto: lista os chats e cria novos.
@@ -52,8 +53,9 @@ export default function PainelChats({
 
     return (
         <>
-            <div className="flex h-14 shrink-0 items-center border-b border-linha px-4">
+            <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-linha pl-4 pr-2">
                 <h2 className="truncate font-titulo font-medium">{servidor.nome}</h2>
+                {servidor.codigoConvite && <MenuServidor codigoConvite={servidor.codigoConvite} />}
             </div>
 
             <div className="flex-1 overflow-y-auto px-2 pb-2">
