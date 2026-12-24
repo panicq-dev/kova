@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.SignalR;
 using NexusChat.DTOs.Response;
 using NexusChat.Enums;
+using NexusChat.Hubs;
 using NexusChat.Models;
 using NexusChat.Repositorio;
 
@@ -9,11 +11,13 @@ public class AmizadeService : IAmizadeService
 {
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly IAmizadeRepositorio _amizadeRepositorio;
+    private readonly IHubContext<ChatHub> _hub;
 
-    public AmizadeService(IUsuarioRepositorio usuarioRepositorio, IAmizadeRepositorio amizadeRepositorio)
+    public AmizadeService(IUsuarioRepositorio usuarioRepositorio, IAmizadeRepositorio amizadeRepositorio, IHubContext<ChatHub> hub)
     {
         _usuarioRepositorio = usuarioRepositorio;
         _amizadeRepositorio = amizadeRepositorio;
+        _hub = hub;
     }
 
     public async Task<SolicitacaoAmizadeResponse> EnviarPedido(string solicitanteId, string destinatarioId)
@@ -108,7 +112,7 @@ public class AmizadeService : IAmizadeService
         };
     }
 
-    public async Task<SolicitacaoAmizadeResponse> AceitarPedido(string amizadeId)
+    public async Task<SolicitacaoAmizadeResponse> AceitarPedido(string amizadeId, string destinatarioId)
     {
         if (string.IsNullOrWhiteSpace(amizadeId))
         {
@@ -128,6 +132,16 @@ public class AmizadeService : IAmizadeService
                 Sucesso = false,
                 Codigo = "PEDIDO_NAO_ENCONTRADO",
                 Mensagem = "Solicitação de amizade não encontrada."
+            };
+        }
+
+        if (amizade.DestinatarioId != destinatarioId)
+        {
+            return new SolicitacaoAmizadeResponse
+            {
+                Sucesso = false,
+                Codigo = "ACESSO_NEGADO",
+                Mensagem = "Você não tem permissão para aceitar esta solicitação."
             };
         }
 
@@ -165,6 +179,9 @@ public class AmizadeService : IAmizadeService
         amizade.AtualizadoEm = DateTime.UtcNow;
 
         await _amizadeRepositorio.Atualizar(amizade);
+
+        // Quem enviou o pedido pode estar com a tela aberta: avisa para a conversa aparecer na hora.
+        await _hub.Clients.User(amizade.SolicitanteId).SendAsync("AmizadeAceita");
 
         return new SolicitacaoAmizadeResponse
         {

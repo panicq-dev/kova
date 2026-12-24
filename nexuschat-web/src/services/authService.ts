@@ -106,7 +106,14 @@ export async function loginUsuario(
     return tokens;
 }
 
-export async function renovarSessao(): Promise<JwtResponse | null> {
+let renovacao: Promise<JwtResponse | null> | null = null;
+
+// O refresh token só vale uma vez: chamadas simultâneas dividem a mesma renovação, senão a segunda desloga.
+export function renovarSessao(): Promise<JwtResponse | null> {
+    return (renovacao ??= pedirRenovacao().finally(() => { renovacao = null; }));
+}
+
+async function pedirRenovacao(): Promise<JwtResponse | null> {
     if (!API_URL) return null;
 
     const nomeDeUsuario = localStorage.getItem("nexus_username");

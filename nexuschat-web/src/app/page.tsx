@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { listarAmigos } from "@/services/amigoService";
+import { listarAmigos, ouvirAmizadeAceita } from "@/services/amigoService";
 import { AmigoResponse } from "@/types/usuario";
 import ChatPrivado from "./components/chat/ChatPrivado";
 import ChatServidor from "./components/chat/ChatServidor";
@@ -123,6 +123,7 @@ export default function Home() {
         }
 
         carregarAmigos();
+        return ouvirAmizadeAceita(carregarAmigos);
     }, []);
 
     return (
@@ -226,7 +227,7 @@ export default function Home() {
             </aside>
 
             {/* ── Área principal ── */}
-            <main className="flex flex-1 flex-col overflow-hidden">
+            <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
                 {servidor ? (
                     chat && <ChatServidor key={chat.id} nome={chat.nome} />
                 ) : selecionado ? (
@@ -237,6 +238,7 @@ export default function Home() {
                     <TelaVazia />
                 )}
             </main>
+
         </div>
     );
 }

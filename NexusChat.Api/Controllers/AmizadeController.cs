@@ -60,7 +60,15 @@ public class AmizadeController : ControllerBase
     [ProducesResponseType(typeof(SolicitacaoAmizadeResponse), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> AceitarPedido([FromBody] AceitarPedidoAmizadeRequest request)
     {
-        var resposta = await _amizadeService.AceitarPedido(request.AmizadeId);
+        var usuarioId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                            ?? User.FindFirst("sub")?.Value;
+
+        if (string.IsNullOrEmpty(usuarioId))
+        {
+            return Unauthorized(new { mensagem = "Usuário não autenticado." });
+        }
+
+        var resposta = await _amizadeService.AceitarPedido(request.AmizadeId, usuarioId);
 
         if (!resposta.Sucesso)
         {
@@ -69,7 +77,7 @@ public class AmizadeController : ControllerBase
                 "PEDIDO_NAO_ENCONTRADO" => NotFound(resposta),
                 "DADOS_INVALIDOS" or "STATUS_INVALIDO" => BadRequest(resposta),
                 "JA_ACEITO" => Conflict(resposta),
-                "USUARIO_BLOQUEADO" => StatusCode(StatusCodes.Status403Forbidden, resposta),
+                "ACESSO_NEGADO" or "USUARIO_BLOQUEADO" => StatusCode(StatusCodes.Status403Forbidden, resposta),
                 _ => BadRequest(resposta)
             };
         }
@@ -83,9 +91,17 @@ public class AmizadeController : ControllerBase
     [ProducesResponseType(typeof(SolicitacaoAmizadeResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(SolicitacaoAmizadeResponse), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(SolicitacaoAmizadeResponse), StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> RecusarPedido([FromRoute] string amizadeId, [FromQuery] string destinatarioId)
+    public async Task<IActionResult> RecusarPedido([FromRoute] string amizadeId)
     {
-        var resposta = await _amizadeService.RecusarAmizade(amizadeId, destinatarioId);
+        var usuarioId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                            ?? User.FindFirst("sub")?.Value;
+
+        if (string.IsNullOrEmpty(usuarioId))
+        {
+            return Unauthorized(new { mensagem = "Usuário não autenticado." });
+        }
+
+        var resposta = await _amizadeService.RecusarAmizade(amizadeId, usuarioId);
 
         if (!resposta.Sucesso)
         {

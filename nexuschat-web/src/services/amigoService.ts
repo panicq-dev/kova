@@ -1,5 +1,5 @@
-import { chatPrivado } from "@/services/chatPrivadoService";
-import {fetchAutenticado} from "@/services/authService";
+import * as signalR from "@microsoft/signalr";
+import {fetchAutenticado, obterTokenValido} from "@/services/authService";
 import {AmigoResponse, UsuarioResponse} from "@/types/usuario";
 
 export interface SolicitacaoAmizadeResponse {
@@ -76,11 +76,24 @@ export async function aceitarPedido(amizadeId: string): Promise<SolicitacaoAmiza
     return data;
 }
 
+// Avisa quando alguém aceita um pedido que eu enviei. Devolve a função que para de escutar.
+export function ouvirAmizadeAceita(callback: () => void): () => void {
+    // Conexão própria: a do chat privado só existe com uma conversa aberta.
+    const conexao = new signalR.HubConnectionBuilder()
+        .withUrl(`${process.env.NEXT_PUBLIC_API_URL}/chat`, { accessTokenFactory: obterTokenValido })
+        .configureLogging(signalR.LogLevel.None)
+        .withAutomaticReconnect()
+        .build();
+
+    conexao.on("AmizadeAceita", callback);
+    conexao.onreconnected(callback); // o aviso pode ter chegado enquanto estava sem conexão
+    conexao.start().catch(() => {});
+
+    return () => { conexao.stop().catch(() => {}); };
+}
+
 export async function recusarPedido(amizadeId: string): Promise<SolicitacaoAmizadeResponse> {
-    // shortcut: a API recebe o destinatário pela query; o certo é ela ler do token.
-    const destinatarioId = chatPrivado.getTokenInfo().userId;
-    const response = await fetchAutenticado(
-        `/api/amizade/recusar-pedido/${amizadeId}?destinatarioId=${encodeURIComponent(destinatarioId)}`, {
+    const response = await fetchAutenticado(`/api/amizade/recusar-pedido/${amizadeId}`, {
         method: "DELETE",
     });
 
