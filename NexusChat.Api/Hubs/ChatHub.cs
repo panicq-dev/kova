@@ -32,9 +32,24 @@ public class ChatHub : Hub
     }
 
     [Authorize]
-    public async Task EnviarMensagem(string mensagem)
+    public async Task EntrarNoChat(string chatId)
     {
-        await Clients.All.SendAsync("ReceberMensagemGeral", NomeDoUsuario, Validar(mensagem));
+        if (!await _mensagemService.PodeAcessarChat(Context.UserIdentifier!, chatId))
+            throw new HubException("Você não faz parte deste servidor.");
+
+        await Groups.AddToGroupAsync(Context.ConnectionId, chatId);
+    }
+
+    [Authorize]
+    public async Task EnviarMensagem(string chatId, string mensagem)
+    {
+        var texto = Validar(mensagem);
+
+        // Salva no banco antes de enviar.
+        var nova = await _mensagemService.EnviarNoChat(Context.UserIdentifier!, NomeDoUsuario, chatId, texto)
+            ?? throw new HubException("Você não faz parte deste servidor.");
+
+        await Clients.Group(chatId).SendAsync("ReceberMensagemGeral", nova);
     }
 
     [Authorize]

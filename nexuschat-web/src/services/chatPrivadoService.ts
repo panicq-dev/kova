@@ -6,7 +6,8 @@ import { expulsar, fetchAutenticado, obterTokenValido } from "@/services/authSer
 export interface MensagemSalva {
     id: string;
     remetenteId: string;
-    destinatarioId: string;
+    destinatarioId: string | null; // só nas privadas
+    chatId: string | null; // só nas de servidor
     remetenteNome: string;
     texto: string;
     enviadaEm: string; // ISO, UTC

@@ -9,8 +9,11 @@ public class Mensagem
     public string RemetenteId { get; set; } = string.Empty;
     public Usuario Remetente { get; set; } = null!;
 
-    public string DestinatarioId { get; set; } = string.Empty;
-    public Usuario Destinatario { get; set; } = null!;
+    // Mensagem privada tem destinatário; mensagem de servidor tem chat.
+    public string? DestinatarioId { get; set; }
+    public Usuario? Destinatario { get; set; }
+
+    public string? ChatId { get; set; }
 
     public string Texto { get; set; } = string.Empty;
 

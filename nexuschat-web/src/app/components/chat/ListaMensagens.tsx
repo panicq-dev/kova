@@ -1,0 +1,65 @@
+import { MensagemSalva } from "@/services/chatPrivadoService";
+import Avatar, { corDoNome } from "../Avatar";
+
+export interface Mensagem {
+    id: string;
+    remetenteId: string;
+    remetenteNome: string;
+    texto: string;
+    hora: string;
+}
+
+export function paraTela(m: MensagemSalva): Mensagem {
+    return {
+        id: m.id,
+        remetenteId: m.remetenteId,
+        remetenteNome: m.remetenteNome,
+        texto: m.texto,
+        hora: new Date(m.enviadaEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
+    };
+}
+
+// Mensagens seguidas da mesma pessoa ficam agrupadas. Usada no chat privado e no de servidor.
+export default function ListaMensagens({ mensagens }: { mensagens: Mensagem[] }) {
+    function iniciaGrupo(index: number): boolean {
+        if (index === 0) return true;
+        return mensagens[index].remetenteId !== mensagens[index - 1].remetenteId;
+    }
+
+    return (
+        <>
+            {mensagens.map((msg, index) => {
+                const grupo = iniciaGrupo(index);
+
+                return (
+                    <div
+                        key={msg.id}
+                        className={`group flex gap-4 px-4 py-0.5 transition-colors hover:bg-painel ${grupo ? "mt-4" : ""}`}
+                    >
+                        <div className="w-10 shrink-0">
+                            {grupo ? (
+                                <Avatar nome={msg.remetenteNome} tamanho={40} />
+                            ) : (
+                                <span className="flex h-6 items-center justify-end text-[11px] tabular-nums text-texto-3 opacity-0 transition-opacity group-hover:opacity-100">
+                                    {msg.hora}
+                                </span>
+                            )}
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                            {grupo && (
+                                <div className="flex items-baseline gap-2">
+                                    <span className="text-sm font-medium" style={{ color: corDoNome(msg.remetenteNome) }}>
+                                        {msg.remetenteNome}
+                                    </span>
+                                    <span className="text-xs tabular-nums text-texto-3">{msg.hora}</span>
+                                </div>
+                            )}
+                            <p className="break-words text-sm leading-6 text-texto">{msg.texto}</p>
+                        </div>
+                    </div>
+                );
+            })}
+        </>
+    );
+}

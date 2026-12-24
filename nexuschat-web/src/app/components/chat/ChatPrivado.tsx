@@ -1,8 +1,9 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { chatPrivado, MensagemSalva } from "@/services/chatPrivadoService";
-import Avatar, { corDoNome } from "../Avatar";
+import { chatPrivado } from "@/services/chatPrivadoService";
+import Avatar from "../Avatar";
+import ListaMensagens, { Mensagem, paraTela } from "./ListaMensagens";
 import {
     Phone,
     Video,
@@ -17,24 +18,6 @@ import {
 } from "lucide-react";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
-
-export interface Mensagem {
-    id: string;
-    remetenteId: string;
-    remetenteNome: string;
-    texto: string;
-    hora: string;
-}
-
-function paraTela(m: MensagemSalva): Mensagem {
-    return {
-        id: m.id,
-        remetenteId: m.remetenteId,
-        remetenteNome: m.remetenteNome,
-        texto: m.texto,
-        hora: new Date(m.enviadaEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-    };
-}
 
 export interface ChatPrivadoProps {
     amigo: { id: string; nomeDeUsuario: string };
@@ -124,11 +107,6 @@ export default function ChatPrivado({ amigo }: ChatPrivadoProps) {
         }
     };
 
-    function iniciaGrupo(index: number): boolean {
-        if (index === 0) return true;
-        return mensagens[index].remetenteId !== mensagens[index - 1].remetenteId;
-    }
-
     const acoesTopo = [
         { Icon: Phone, rotulo: "Ligar" },
         { Icon: Video, rotulo: "Chamada de vídeo" },
@@ -164,59 +142,30 @@ export default function ChatPrivado({ amigo }: ChatPrivadoProps) {
             </header>
 
             {/* ── Mensagens ── */}
-            <div className="flex-1 overflow-y-auto py-4">
+            {/* flex-col-reverse: a conversa abre e se mantém na mensagem mais nova. */}
+            <div className="flex flex-1 flex-col-reverse overflow-y-auto">
+                <div className="mb-auto py-4">
+                    <div className="mb-6 px-4">
+                        <Avatar nome={amigo.nomeDeUsuario} tamanho={64} />
+                        <h2 className="mt-4 font-titulo text-2xl font-medium text-texto">{amigo.nomeDeUsuario}</h2>
+                        <p className="mt-1 text-sm text-texto-3">
+                            Começo da sua conversa com @{amigo.nomeDeUsuario}
+                        </p>
+                    </div>
 
-                <div className="mb-6 px-4">
-                    <Avatar nome={amigo.nomeDeUsuario} tamanho={64} />
-                    <h2 className="mt-4 font-titulo text-2xl font-medium text-texto">{amigo.nomeDeUsuario}</h2>
-                    <p className="mt-1 text-sm text-texto-3">
-                        Começo da sua conversa com @{amigo.nomeDeUsuario}
-                    </p>
-                </div>
-
-                {erroConexao && (
-                    <p role="alert" className="mx-4 mb-4 rounded-lg border border-erro/30 bg-erro/10 px-3 py-2 text-sm text-erro">
-                        {erroConexao}
-                    </p>
-                )}
-
-                <div className="flex flex-col">
-                    {mensagens.length === 0 && !conectando && (
-                        <p className="px-4 text-sm text-texto-3">Nenhuma mensagem ainda</p>
+                    {erroConexao && (
+                        <p role="alert" className="mx-4 mb-4 rounded-lg border border-erro/30 bg-erro/10 px-3 py-2 text-sm text-erro">
+                            {erroConexao}
+                        </p>
                     )}
 
-                    {mensagens.map((msg, index) => {
-                        const grupo = iniciaGrupo(index);
+                    <div className="flex flex-col">
+                        {mensagens.length === 0 && !conectando && (
+                            <p className="px-4 text-sm text-texto-3">Nenhuma mensagem ainda</p>
+                        )}
 
-                        return (
-                            <div
-                                key={msg.id}
-                                className={`group flex gap-4 px-4 py-0.5 transition-colors hover:bg-painel ${grupo ? "mt-4" : ""}`}
-                            >
-                                <div className="w-10 shrink-0">
-                                    {grupo ? (
-                                        <Avatar nome={msg.remetenteNome} tamanho={40} />
-                                    ) : (
-                                        <span className="flex h-6 items-center justify-end text-[11px] tabular-nums text-texto-3 opacity-0 transition-opacity group-hover:opacity-100">
-                                            {msg.hora}
-                                        </span>
-                                    )}
-                                </div>
-
-                                <div className="min-w-0 flex-1">
-                                    {grupo && (
-                                        <div className="flex items-baseline gap-2">
-                                            <span className="text-sm font-medium" style={{ color: corDoNome(msg.remetenteNome) }}>
-                                                {msg.remetenteNome}
-                                            </span>
-                                            <span className="text-xs tabular-nums text-texto-3">{msg.hora}</span>
-                                        </div>
-                                    )}
-                                    <p className="break-words text-sm leading-6 text-texto">{msg.texto}</p>
-                                </div>
-                            </div>
-                        );
-                    })}
+                        <ListaMensagens mensagens={mensagens} />
+                    </div>
                 </div>
             </div>
 

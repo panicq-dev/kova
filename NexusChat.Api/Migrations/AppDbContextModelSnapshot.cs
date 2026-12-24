@@ -291,7 +291,6 @@ namespace NexusChat.Migrations
                         .HasColumnType("character varying(300)");
 
                     b.Property<string>("DestinatarioId")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<DateTime>("EnviadaEm")
@@ -308,9 +307,9 @@ namespace NexusChat.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ChatId");
-
                     b.HasIndex("DestinatarioId");
+
+                    b.HasIndex("ChatId", "EnviadaEm");
 
                     b.HasIndex("RemetenteId", "DestinatarioId", "EnviadaEm");
 
@@ -452,8 +451,7 @@ namespace NexusChat.Migrations
                     b.HasOne("NexusChat.Api.Models.Usuario", "Destinatario")
                         .WithMany()
                         .HasForeignKey("DestinatarioId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("NexusChat.Api.Models.Usuario", "Remetente")
                         .WithMany()

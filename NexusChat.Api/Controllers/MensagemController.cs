@@ -28,4 +28,16 @@ public class MensagemController : ControllerBase
 
         return Ok(mensagens);
     }
+
+    [HttpGet("chat/{chatId}")]
+    public async Task<IActionResult> HistoricoDoChat(string chatId)
+    {
+        var meuId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        if (meuId is null) return Unauthorized();
+
+        var mensagens = await _mensagemService.HistoricoDoChat(meuId, chatId);
+        if (mensagens is null) return Forbid();
+
+        return Ok(mensagens);
+    }
 }

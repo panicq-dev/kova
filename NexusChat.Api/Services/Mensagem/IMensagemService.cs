@@ -6,4 +6,7 @@ public interface IMensagemService
 {
     public Task<List<MensagemResponse>?> Historico(string usuarioId, string amigoId);
     public Task<MensagemResponse?> EnviarPrivada(string remetenteId, string remetenteNome, string destinatarioId, string texto);
+    public Task<bool> PodeAcessarChat(string usuarioId, string chatId);
+    public Task<List<MensagemResponse>?> HistoricoDoChat(string usuarioId, string chatId);
+    public Task<MensagemResponse?> EnviarNoChat(string remetenteId, string remetenteNome, string chatId, string texto);
 }

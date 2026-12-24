@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using NexusChat.Data;
 using NexusChat.DTOs.Response;
@@ -14,19 +15,30 @@ public class MensagemRepositorio : IMensagemRepositorio
         _db = db;
     }
 
-    // Da mais nova para a mais antiga. Projeta direto no DTO para não carregar o usuário inteiro só pelo nome.
-    public Task<List<MensagemResponse>> ListarUltimas(string usuarioId1, string usuarioId2, int limite)
+    public Task<List<MensagemResponse>> ListarPrivadas(string usuarioId1, string usuarioId2)
+    {
+        return Listar(m => (m.RemetenteId == usuarioId1 && m.DestinatarioId == usuarioId2) ||
+                           (m.RemetenteId == usuarioId2 && m.DestinatarioId == usuarioId1));
+    }
+
+    public Task<List<MensagemResponse>> ListarPorChat(string chatId)
+    {
+        return Listar(m => m.ChatId == chatId);
+    }
+
+    // Da mais antiga para a mais nova. Projeta direto no DTO para não carregar o usuário inteiro só pelo nome.
+    // shortcut: devolve a conversa inteira de uma vez, carregar aos poucos ao rolar quando elas ficarem longas.
+    private Task<List<MensagemResponse>> Listar(Expression<Func<Mensagem, bool>> filtro)
     {
         return _db.Mensagens
-            .Where(m => (m.RemetenteId == usuarioId1 && m.DestinatarioId == usuarioId2) ||
-                        (m.RemetenteId == usuarioId2 && m.DestinatarioId == usuarioId1))
-            .OrderByDescending(m => m.EnviadaEm)
-            .Take(limite)
+            .Where(filtro)
+            .OrderBy(m => m.EnviadaEm)
             .Select(m => new MensagemResponse
             {
                 Id = m.Id,
                 RemetenteId = m.RemetenteId,
                 DestinatarioId = m.DestinatarioId,
+                ChatId = m.ChatId,
                 RemetenteNome = m.Remetente.UserName ?? "",
                 Texto = m.Texto,
                 EnviadaEm = m.EnviadaEm

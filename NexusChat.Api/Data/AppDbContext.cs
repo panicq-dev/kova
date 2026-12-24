@@ -67,6 +67,7 @@ public class AppDbContext :  IdentityDbContext<Usuario>
 
             // Histórico de uma conversa é sempre buscado por par + data
             entity.HasIndex(m => new { m.RemetenteId, m.DestinatarioId, m.EnviadaEm });
+            entity.HasIndex(m => new { m.ChatId, m.EnviadaEm });
         });
     }
 }

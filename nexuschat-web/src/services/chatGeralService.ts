@@ -1,11 +1,23 @@
 import * as signalR from "@microsoft/signalr";
-import { obterTokenValido } from "@/services/authService";
+import { fetchAutenticado, obterTokenValido } from "@/services/authService";
+import { MensagemSalva } from "@/services/chatPrivadoService";
 
 
 let connection: signalR.HubConnection | null = null;
 export const chatService = {
+    // Todas as mensagens do chat, já salvas no banco.
+    async getHistorico(chatId: string): Promise<MensagemSalva[]> {
+        const response = await fetchAutenticado(`/api/mensagem/chat/${encodeURIComponent(chatId)}`);
+        if (!response.ok) throw new Error("Não foi possível carregar o histórico.");
+        return response.json();
+    },
+
     // conexão
-    async connect(hubUrl: string, onStatus: (status: "conectando" | "conectado" | "offline") => void) {
+    async connect(
+        hubUrl: string,
+        onStatus: (status: "conectando" | "offline") => void,
+        onReconectar: () => void,
+    ) {
         if (connection) return;
 
         connection = new signalR.HubConnectionBuilder()
@@ -15,21 +27,26 @@ export const chatService = {
             .build();
 
         connection.onreconnecting(() => onStatus("conectando"));
-        connection.onreconnected(() => onStatus("conectado"));
+        connection.onreconnected(onReconectar);
         connection.onclose(() => onStatus("offline"));
 
         await connection.start();
     },
 
+    // Só recebe as mensagens do chat depois de entrar nele. Vale por conexão: ao reconectar, entra de novo.
+    async entrar(chatId: string) {
+        await connection?.invoke("EntrarNoChat", chatId);
+    },
+
     // escutando mensagem
-    onMessage(callback: (usuario: string, texto: string) => void) {
+    onMessage(callback: (mensagem: MensagemSalva) => void) {
         connection?.off("ReceberMensagemGeral");
         connection?.on("ReceberMensagemGeral", callback);
     },
 
     // enviando mensagem
-    async sendMessage(texto: string) {
-        await connection?.invoke("EnviarMensagem", texto);
+    async sendMessage(chatId: string, texto: string) {
+        await connection?.invoke("EnviarMensagem", chatId, texto);
     },
 
     // desconexão

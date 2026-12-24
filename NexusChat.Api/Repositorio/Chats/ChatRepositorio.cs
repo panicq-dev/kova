@@ -18,6 +18,11 @@ public class ChatRepositorio : IChatRepositorio
         return _db.Servidores.AnyAsync(s => s.Id == servidorId && s.Membros.Any(u => u.Id == usuarioId));
     }
 
+    public Task<bool> EhMembroDoChat(string usuarioId, string chatId)
+    {
+        return _db.Chats.AnyAsync(c => c.Id == chatId && c.Servidor.Membros.Any(u => u.Id == usuarioId));
+    }
+
     public Task<List<Chat>> ListarPorServidor(string servidorId)
     {
         return _db.Chats.Where(c => c.ServidorId == servidorId).OrderBy(c => c.CriadoEm).ToListAsync();

@@ -230,7 +230,7 @@ export default function Home() {
             {/* ── Área principal ── */}
             <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
                 {servidor ? (
-                    chat && <ChatServidor key={chat.id} nome={chat.nome} />
+                    chat && <ChatServidor key={chat.id} chat={chat} />
                 ) : selecionado ? (
                     <ChatPrivado amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} />
                 ) : tela === "amigos" ? (
