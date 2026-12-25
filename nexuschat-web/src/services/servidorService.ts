@@ -51,6 +51,8 @@ export interface Membro {
     cargos: Cargo[]; // do mais alto para o mais baixo
 }
 
+export const linkConvite = (codigo: string) => `${window.location.origin}/convite/${codigo}`;
+
 export async function listarServidores(): Promise<Servidor[]> {
     const response = await fetchAutenticado("/api/servidor");
     if (!response.ok) throw new Error("Não foi possível carregar os servidores.");

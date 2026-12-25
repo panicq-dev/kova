@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, CirclePlus, FolderPlus, MoreHorizontal, Settings, UserPlus } from "lucide-react";
-import { Membro, Permissao, pode, Servidor } from "@/services/servidorService";
+import { linkConvite, Membro, Permissao, pode, Servidor } from "@/services/servidorService";
 import ConfigServidor, { abasDe } from "./ConfigServidor";
 
 const item = "flex h-9 w-full items-center gap-3 rounded-md px-2 text-left text-sm font-medium text-texto-2 transition-colors hover:bg-destaque hover:text-white";
@@ -12,6 +12,8 @@ export default function MenuServidor({
     servidor,
     membros,
     codigoConvite,
+    configurando,
+    onConfigurar,
     onEditar,
     onExcluir,
     onMudarMembros,
@@ -20,16 +22,15 @@ export default function MenuServidor({
     servidor: Servidor;
     membros: Membro[];
     codigoConvite: string;
+    configurando: boolean;
+    onConfigurar: (aberto: boolean) => void;
     onEditar: (servidor: Servidor) => void;
     onExcluir: (servidorId: string) => void;
     onMudarMembros: () => Promise<void>;
     onCriar: (tipo: "chat" | "categoria") => void;
 }) {
     const [aberto, setAberto] = useState(false);
-    const [configurando, setConfigurando] = useState(false);
     const [resultado, setResultado] = useState<"copiado" | "erro" | null>(null);
-
-    const linkConvite = () => `${window.location.origin}/convite/${codigoConvite}`;
 
     function alternar() {
         setResultado(null);
@@ -38,7 +39,7 @@ export default function MenuServidor({
 
     async function copiar() {
         try {
-            await navigator.clipboard.writeText(linkConvite());
+            await navigator.clipboard.writeText(linkConvite(codigoConvite));
             setResultado("copiado");
         } catch {
             setResultado("erro");
@@ -70,11 +71,11 @@ export default function MenuServidor({
                     </button>
                     {resultado === "erro" && (
                         <p role="alert" className="break-all px-2 py-1 text-xs text-texto-2">
-                            Não foi possível copiar. O link é {linkConvite()}
+                            Não foi possível copiar. O link é {linkConvite(codigoConvite)}
                         </p>
                     )}
                     {abasDe(servidor).length > 0 && (
-                        <button type="button" onClick={() => { setAberto(false); setConfigurando(true); }} className={item}>
+                        <button type="button" onClick={() => { setAberto(false); onConfigurar(true); }} className={item}>
                             <Settings size={18} strokeWidth={1.5} />
                             Config. do servidor
                         </button>
@@ -102,7 +103,7 @@ export default function MenuServidor({
                     onEditar={onEditar}
                     onExcluir={onExcluir}
                     onMudarMembros={onMudarMembros}
-                    onFechar={() => setConfigurando(false)}
+                    onFechar={() => onConfigurar(false)}
                 />
             )}
         </div>

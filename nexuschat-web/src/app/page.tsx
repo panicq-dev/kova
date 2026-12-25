@@ -9,6 +9,7 @@ import { buscarUsuarioPorId, salvarStatus } from "@/services/usuarioService";
 import { AmigoResponse, Status, STATUS } from "@/types/usuario";
 import ChatPrivado from "./components/chat/ChatPrivado";
 import ChatServidor from "./components/chat/ChatServidor";
+import BoasVindas from "./components/servidores/BoasVindas";
 import PainelChats from "./components/servidores/PainelChats";
 import PainelMembros from "./components/servidores/PainelMembros";
 import { Chat, listarMembros, listarServidores, Membro, Servidor } from "@/services/servidorService";
@@ -119,6 +120,7 @@ export default function Home() {
     // Por código de convite. O painel e o chat usam a mesma lista, para a cor do cargo bater nos dois.
     const [membrosPorServidor, setMembrosPorServidor] = useState<Record<string, Membro[] | "erro">>({});
     const [conexoes, setConexoes] = useState(0); // cada conexão nova busca os membros de novo
+    const [dialogo, setDialogo] = useState<"configurar" | "criar-chat" | null>(null);
     const codigoConvite = servidor?.codigoConvite;
     const membros = codigoConvite ? membrosPorServidor[codigoConvite] : undefined;
 
@@ -179,6 +181,7 @@ export default function Home() {
     function abrirServidor(novo: Servidor) {
         if (novo.id === servidorId) return;
         setServidorId(novo.id);
+        setDialogo(null);
         setChat(null);
         setSelecionado(null);
         setTela(null);
@@ -280,6 +283,8 @@ export default function Home() {
                         membros={Array.isArray(membros) ? membros : []}
                         mencoes={mencoes}
                         chatAtivo={chat}
+                        dialogo={dialogo}
+                        onDialogo={setDialogo}
                         onSelecionar={setChat}
                         onEditar={servidorEditado}
                         onExcluir={(id) => setServidores((atuais) => atuais.filter((s) => s.id !== id))}
@@ -356,7 +361,17 @@ export default function Home() {
             {/* ── Área principal ── */}
             <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
                 {servidor ? (
-                    chat && <ChatServidor key={chat.id} chat={chat} membros={Array.isArray(membros) ? membros : []} onAbrirPerfil={abrirPerfil} />
+                    chat && (
+                        <ChatServidor
+                            key={chat.id}
+                            chat={chat}
+                            membros={Array.isArray(membros) ? membros : []}
+                            boasVindas={Array.isArray(membros) && membros.length === 1 && (
+                                <BoasVindas servidor={servidor} onPersonalizar={() => setDialogo("configurar")} onCriarChat={() => setDialogo("criar-chat")} />
+                            )}
+                            onAbrirPerfil={abrirPerfil}
+                        />
+                    )
                 ) : selecionado ? (
                     <ChatPrivado amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} status={amigos.find((a) => a.id === selecionado.id)?.status} onAbrirPerfil={abrirPerfil} />
                 ) : tela === "amigos" ? (

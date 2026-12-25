@@ -7,7 +7,7 @@ import AbaCargos, { CORES, ICONES, ultimoEmoji } from "./AbaCargos";
 import DialogoCargosDoMembro from "./DialogoCargosDoMembro";
 import IconeServidor, { corDoServidor } from "./IconeServidor";
 import {
-    editarServidor, excluirServidor, expulsarMembro, Membro, Permissao, pode, podeMexer, Servidor, trocarConvite,
+    editarServidor, excluirServidor, expulsarMembro, linkConvite, Membro, Permissao, pode, podeMexer, Servidor, trocarConvite,
 } from "@/services/servidorService";
 import { chatPrivado } from "@/services/chatPrivadoService";
 import { Status } from "@/types/usuario";
@@ -336,7 +336,7 @@ function AbaConvite({ servidor, onEditar }: Props) {
     const [confirmando, setConfirmando] = useState(false);
     const [salvando, setSalvando] = useState(false);
     const [erro, setErro] = useState("");
-    const link = `${window.location.origin}/convite/${servidor.codigoConvite}`;
+    const link = linkConvite(servidor.codigoConvite!);
 
     async function copiar() {
         setErro("");

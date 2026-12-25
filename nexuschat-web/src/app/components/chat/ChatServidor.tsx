@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
 import { Hash, SendHorizontal } from "lucide-react";
 import { chatService } from "@/services/chatGeralService";
 import { chatPrivado, MensagemSalva } from "@/services/chatPrivadoService";
@@ -12,7 +12,12 @@ import { AbrirPerfil } from "../PerfilUsuario";
 
 type Status = "conectando" | "conectado" | "offline";
 
-export default function ChatServidor({ chat, membros, onAbrirPerfil }: { chat: Chat; membros: Membro[]; onAbrirPerfil: AbrirPerfil }) {
+export default function ChatServidor({ chat, membros, boasVindas, onAbrirPerfil }: {
+    chat: Chat;
+    membros: Membro[];
+    boasVindas: ReactNode; // no lugar de "Nenhuma mensagem ainda"
+    onAbrirPerfil: AbrirPerfil;
+}) {
     const { id: chatId, nome } = chat;
     const [status, setStatus] = useState<Status>("conectando");
     const [mensagens, setMensagens] = useState<MensagemSalva[]>([]);
@@ -99,7 +104,7 @@ export default function ChatServidor({ chat, membros, onAbrirPerfil }: { chat: C
             <div className="flex flex-1 flex-col-reverse overflow-y-auto">
                 <div className="py-4">
                     <h2 className="px-4 font-titulo text-2xl font-medium">#{nome}</h2>
-                    {status === "conectado" && mensagens.length === 0 && (
+                    {status === "conectado" && mensagens.length === 0 && (boasVindas ||
                         <p className="mt-1 px-4 text-sm text-texto-3">Nenhuma mensagem ainda</p>
                     )}
                     <ListaMensagens mensagens={mensagens} membros={membros} meuNome={meuNome} meuId={meuId} onReagir={chatService.reagir} onEditar={chatService.editar} onResponder={responder} onAbrirPerfil={onAbrirPerfil} />

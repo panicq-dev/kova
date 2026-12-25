@@ -21,6 +21,8 @@ export default function PainelChats({
     membros,
     mencoes,
     chatAtivo,
+    dialogo,
+    onDialogo,
     onSelecionar,
     onEditar,
     onExcluir,
@@ -30,6 +32,8 @@ export default function PainelChats({
     membros: Membro[];
     mencoes: MencoesDoChat[];
     chatAtivo: Chat | null;
+    dialogo: "configurar" | "criar-chat" | null; // também aberto pelas boas-vindas, fora deste painel
+    onDialogo: (dialogo: "configurar" | "criar-chat" | null) => void;
     onSelecionar: (chat: Chat | null) => void;
     onEditar: (servidor: Servidor) => void;
     onExcluir: (servidorId: string) => void;
@@ -40,7 +44,8 @@ export default function PainelChats({
     const [fechadas, setFechadas] = useState<string[]>([]);
     const [carregando, setCarregando] = useState(true);
     const [erroLista, setErroLista] = useState("");
-    const [editando, setEditando] = useState<Editado | null>(null);
+    const [editado, setEditando] = useState<Editado | null>(null);
+    const editando = editado ?? (dialogo === "criar-chat" ? { tipo: "chat" as const, nome: "", categoriaId: null } : null);
     const gerencia = pode(servidor, Permissao.GerenciarChats);
 
     useEffect(() => {
@@ -141,6 +146,8 @@ export default function PainelChats({
                         servidor={servidor}
                         membros={membros}
                         codigoConvite={servidor.codigoConvite}
+                        configurando={dialogo === "configurar"}
+                        onConfigurar={(aberto) => onDialogo(aberto ? "configurar" : null)}
                         onEditar={onEditar}
                         onExcluir={onExcluir}
                         onMudarMembros={onMudarMembros}
@@ -217,7 +224,7 @@ export default function PainelChats({
                     categorias={categorias}
                     onSalvar={salvar}
                     onExcluir={excluir}
-                    onFechar={() => setEditando(null)}
+                    onFechar={() => { setEditando(null); onDialogo(null); }}
                 />
             )}
         </>
