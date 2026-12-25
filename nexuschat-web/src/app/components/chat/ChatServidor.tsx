@@ -8,12 +8,6 @@ import ListaMensagens, { Mensagem, paraTela } from "./ListaMensagens";
 
 type Status = "conectando" | "conectado" | "offline";
 
-const STATUS = {
-    conectando: { texto: "Conectando…", ponto: "bg-texto-3" },
-    conectado: { texto: "Conectado", ponto: "bg-online" },
-    offline: { texto: "Offline", ponto: "bg-erro" },
-};
-
 export default function ChatServidor({ chat }: { chat: Chat }) {
     const { id: chatId, nome } = chat;
     const [status, setStatus] = useState<Status>("conectando");
@@ -73,15 +67,9 @@ export default function ChatServidor({ chat }: { chat: Chat }) {
 
     return (
         <div className="flex h-full flex-col bg-fundo">
-            <header className="flex h-12 shrink-0 items-center justify-between border-b border-linha px-4">
-                <div className="flex items-center gap-2">
-                    <Hash size={18} strokeWidth={1.5} className="text-texto-3" />
-                    <span className="text-sm font-medium">{nome}</span>
-                </div>
-                <p role="status" className="flex items-center gap-2 text-xs text-texto-3">
-                    <span className={`h-2 w-2 rounded-full ${STATUS[status].ponto}`} />
-                    {STATUS[status].texto}
-                </p>
+            <header className="flex h-12 shrink-0 items-center gap-2 border-b border-linha px-4">
+                <Hash size={18} strokeWidth={1.5} className="text-texto-3" />
+                <span className="text-sm font-medium">{nome}</span>
             </header>
 
             {status === "offline" && (
