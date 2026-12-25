@@ -10,10 +10,12 @@ export default function PainelChats({
     servidor,
     chatAtivo,
     onSelecionar,
+    onRenomear,
 }: {
     servidor: Servidor;
     chatAtivo: Chat | null;
     onSelecionar: (chat: Chat) => void;
+    onRenomear: (servidor: Servidor) => void;
 }) {
     const [chats, setChats] = useState<Chat[]>([]);
     const [carregando, setCarregando] = useState(true);
@@ -55,7 +57,9 @@ export default function PainelChats({
         <>
             <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-linha pl-4 pr-2">
                 <h2 className="truncate font-titulo font-medium">{servidor.nome}</h2>
-                {servidor.codigoConvite && <MenuServidor codigoConvite={servidor.codigoConvite} />}
+                {servidor.codigoConvite && (
+                    <MenuServidor servidor={servidor} codigoConvite={servidor.codigoConvite} onRenomear={onRenomear} />
+                )}
             </div>
 
             <div className="flex-1 overflow-y-auto px-2 pb-2">

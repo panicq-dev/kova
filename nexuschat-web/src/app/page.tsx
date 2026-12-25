@@ -8,7 +8,7 @@ import ChatPrivado from "./components/chat/ChatPrivado";
 import ChatServidor from "./components/chat/ChatServidor";
 import PainelChats from "./components/servidores/PainelChats";
 import PainelMembros from "./components/servidores/PainelMembros";
-import { Chat, Servidor } from "@/services/servidorService";
+import { Chat, listarServidores, Servidor } from "@/services/servidorService";
 import Avatar from "./components/Avatar";
 import PreviaConversa from "./components/PreviaConversa";
 import ListaServidores from "./components/servidores/ListaServidores";
@@ -98,15 +98,21 @@ export default function Home() {
     const [selecionado, setSelecionado] = useState<AmigoResponse | null>(null);
     const [carregando, setCarregando] = useState(true);
     const [tela, setTela] = useState<"amigos" | null>(null);
-    const [servidor, setServidor] = useState<Servidor | null>(null);
+    const [servidores, setServidores] = useState<Servidor[]>([]);
+    const [servidorId, setServidorId] = useState<string | null>(null);
+    const servidor = servidores.find((s) => s.id === servidorId);
     const [chat, setChat] = useState<Chat | null>(null);
 
     function abrirServidor(novo: Servidor) {
-        if (novo.id === servidor?.id) return;
-        setServidor(novo);
+        if (novo.id === servidorId) return;
+        setServidorId(novo.id);
         setChat(null);
         setSelecionado(null);
         setTela(null);
+    }
+
+    function servidorRenomeado(novo: Servidor) {
+        setServidores((atuais) => atuais.map((s) => (s.id === novo.id ? novo : s)));
     }
 
     function carregarAmigos() {
@@ -123,6 +129,10 @@ export default function Home() {
             return;
         }
 
+        // Mantém um servidor criado antes de a lista chegar.
+        listarServidores()
+            .then((salvos) => setServidores((atuais) => [...salvos, ...atuais.filter((a) => !salvos.some((x) => x.id === a.id))]))
+            .catch(console.error);
         carregarAmigos();
         return ouvirAmizadeAceita(carregarAmigos);
     }, []);
@@ -141,7 +151,7 @@ export default function Home() {
                 <button
                     aria-label="Mensagens diretas"
                     title="Mensagens diretas"
-                    onClick={() => { setServidor(null); setChat(null); }}
+                    onClick={() => { setServidorId(null); setChat(null); }}
                     className={`flex h-12 w-12 items-center justify-center rounded-xl transition-colors hover:bg-destaque hover:text-white ${
                         servidor ? "bg-superficie text-texto-2" : "bg-elevado text-texto"
                     }`}
@@ -151,14 +161,19 @@ export default function Home() {
 
                 <div className="h-px w-8 bg-linha" />
 
-                <ListaServidores ativoId={servidor?.id} onSelecionar={abrirServidor} />
+                <ListaServidores
+                    servidores={servidores}
+                    ativoId={servidor?.id}
+                    onSelecionar={abrirServidor}
+                    onCriar={(novo) => { setServidores((atuais) => [...atuais, novo]); abrirServidor(novo); }}
+                />
             </nav>
 
             {/* ── Painel de DMs ── */}
             <aside className="flex w-60 shrink-0 flex-col bg-painel">
 
                 {servidor ? (
-                    <PainelChats key={servidor.id} servidor={servidor} chatAtivo={chat} onSelecionar={setChat} />
+                    <PainelChats key={servidor.id} servidor={servidor} chatAtivo={chat} onSelecionar={setChat} onRenomear={servidorRenomeado} />
                 ) : (
                     <>
                 <div className="shrink-0 border-b border-linha p-3">
@@ -241,7 +256,7 @@ export default function Home() {
             </main>
 
             {/* ── Membros do servidor ── */}
-            {servidor?.codigoConvite && <PainelMembros codigoConvite={servidor.codigoConvite} />}
+            {servidor?.codigoConvite && <PainelMembros servidor={servidor} codigoConvite={servidor.codigoConvite} />}
         </div>
     );
 }

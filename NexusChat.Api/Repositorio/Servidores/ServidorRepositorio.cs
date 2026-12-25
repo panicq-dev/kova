@@ -33,20 +33,40 @@ public class ServidorRepositorio : IServidorRepositorio
         return await _db.Servidores.FirstOrDefaultAsync(s => s.CodigoConvite == codigo);
     }
 
-    public async Task<List<string>> BuscarMembros(string codigo)
+    public Task<Servidor?> BuscarPorId(string servidorId)
     {
-        var membros = await _db.Servidores
-            .Where(s => s.CodigoConvite == codigo)
-            .SelectMany(s => s.Membros)
-            .Where(m => m.UserName != null)
-            .Select(m => m.UserName!)
-            .OrderBy(nome => nome)
-            .ToListAsync();
-        return membros;
-        
+        return _db.Servidores.FirstOrDefaultAsync(s => s.Id == servidorId);
     }
 
-    
+    // Cada membro vem só com os cargos que tem neste servidor.
+    public Task<List<Usuario>> BuscarMembros(string servidorId)
+    {
+        return _db.Users
+            .AsNoTracking()
+            .Where(u => u.UserName != null && u.Servidores.Any(s => s.Id == servidorId))
+            .Include(u => u.Cargos.Where(c => c.ServidorId == servidorId).OrderBy(c => c.CriadoEm))
+            .OrderBy(u => u.UserName)
+            .ToListAsync();
+    }
+
+    public Task<List<Cargo>> ListarCargos(string servidorId)
+    {
+        return _db.Cargos.Where(c => c.ServidorId == servidorId).OrderBy(c => c.CriadoEm).ToListAsync();
+    }
+
+    public async Task CriarCargo(Cargo cargo)
+    {
+        _db.Cargos.Add(cargo);
+        await _db.SaveChangesAsync();
+    }
+
+    public Task<Cargo?> BuscarCargo(string cargoId, string servidorId)
+    {
+        return _db.Cargos
+            .Include(c => c.Usuarios)
+            .FirstOrDefaultAsync(c => c.Id == cargoId && c.ServidorId == servidorId);
+    }
+
     public Task Salvar()
     {
         return _db.SaveChangesAsync();

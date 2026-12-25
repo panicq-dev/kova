@@ -16,6 +16,7 @@ public class AppDbContext :  IdentityDbContext<Usuario>
     public DbSet<Mensagem> Mensagens { get; set; }
     public DbSet<Servidor> Servidores { get; set; }
     public DbSet<Chat> Chats { get; set; }
+    public DbSet<Cargo> Cargos { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -50,6 +51,10 @@ public class AppDbContext :  IdentityDbContext<Usuario>
                 .HasForeignKey(s => s.DonoId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+
+        builder.Entity<Cargo>()
+            .HasMany(c => c.Usuarios)
+            .WithMany(u => u.Cargos);
 
         builder.Entity<Mensagem>(entity =>
         {

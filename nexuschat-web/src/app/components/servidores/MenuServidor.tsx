@@ -1,18 +1,54 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Link2, MoreHorizontal } from "lucide-react";
+import { FormEvent, useRef, useState } from "react";
+import { Check, Link2, MoreHorizontal, Pencil } from "lucide-react";
+import { renomearServidor, Servidor } from "@/services/servidorService";
 
 // Três pontinhos no topo do servidor aberto.
-export default function MenuServidor({ codigoConvite }: { codigoConvite: string }) {
+export default function MenuServidor({
+    servidor,
+    codigoConvite,
+    onRenomear,
+}: {
+    servidor: Servidor;
+    codigoConvite: string;
+    onRenomear: (servidor: Servidor) => void;
+}) {
     const [aberto, setAberto] = useState(false);
     const [resultado, setResultado] = useState<"copiado" | "erro" | null>(null);
+    const [nome, setNome] = useState("");
+    const [salvando, setSalvando] = useState(false);
+    const [erro, setErro] = useState("");
+    const dialogo = useRef<HTMLDialogElement>(null);
 
     const linkConvite = () => `${window.location.origin}/convite/${codigoConvite}`;
 
     function alternar() {
         setResultado(null);
         setAberto(!aberto);
+    }
+
+    function abrirRenomear() {
+        setNome(servidor.nome);
+        setErro("");
+        setAberto(false);
+        dialogo.current?.showModal();
+    }
+
+    async function renomear(e: FormEvent) {
+        e.preventDefault();
+        if (!nome.trim() || salvando) return;
+
+        setSalvando(true);
+        setErro("");
+        try {
+            onRenomear(await renomearServidor(servidor.id, nome.trim()));
+            dialogo.current?.close();
+        } catch (err) {
+            setErro(err instanceof Error ? err.message : "Não foi possível renomear o servidor.");
+        } finally {
+            setSalvando(false);
+        }
     }
 
     async function copiar() {
@@ -51,6 +87,16 @@ export default function MenuServidor({ codigoConvite }: { codigoConvite: string 
                         {resultado === "copiado" ? <Check size={16} strokeWidth={1.5} /> : <Link2 size={16} strokeWidth={1.5} />}
                         <span role="status">{resultado === "copiado" ? "Link copiado" : "Copiar link de convite"}</span>
                     </button>
+                    {servidor.souDono && (
+                        <button
+                            type="button"
+                            onClick={abrirRenomear}
+                            className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm transition-colors hover:bg-destaque hover:text-white"
+                        >
+                            <Pencil size={16} strokeWidth={1.5} />
+                            Renomear servidor
+                        </button>
+                    )}
                     {resultado === "erro" && (
                         <p role="alert" className="break-all px-2 py-1 text-xs text-texto-2">
                             Não foi possível copiar. O link é {linkConvite()}
@@ -58,6 +104,47 @@ export default function MenuServidor({ codigoConvite }: { codigoConvite: string 
                     )}
                 </div>
             )}
+
+            <dialog
+                ref={dialogo}
+                aria-labelledby="titulo-renomear-servidor"
+                className="m-auto w-[min(360px,calc(100vw-32px))] rounded-2xl border border-linha bg-painel p-6 text-texto backdrop:bg-black/60"
+            >
+                <form onSubmit={renomear} className="flex flex-col gap-4">
+                    <h2 id="titulo-renomear-servidor" className="font-titulo text-xl font-medium">Renomear servidor</h2>
+
+                    <input
+                        type="text"
+                        aria-label="Nome do servidor"
+                        placeholder="Nome do servidor"
+                        value={nome}
+                        onChange={(e) => setNome(e.target.value)}
+                        maxLength={50}
+                        autoComplete="off"
+                        autoFocus
+                        className="h-11 w-full rounded-lg border border-linha bg-fundo px-3 text-sm outline-none focus:border-destaque"
+                    />
+
+                    {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}
+
+                    <div className="flex justify-end gap-2">
+                        <button
+                            type="button"
+                            onClick={() => dialogo.current?.close()}
+                            className="h-10 rounded-lg px-4 text-sm font-medium text-texto-2 transition-colors hover:bg-elevado hover:text-texto"
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={!nome.trim() || salvando}
+                            className="h-10 rounded-lg bg-destaque px-4 text-sm font-medium text-white transition-colors hover:bg-destaque-hover disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            {salvando ? "Salvando…" : "Salvar"}
+                        </button>
+                    </div>
+                </form>
+            </dialog>
         </div>
     );
 }

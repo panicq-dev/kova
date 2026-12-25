@@ -10,4 +10,5 @@ public class Usuario : IdentityUser
     public ICollection<Amizade> PedidosEnviados { get; set; } = new List<Amizade>();
     public ICollection<Amizade> PedidosRecebidos { get; set; } = new List<Amizade>();
     public ICollection<Servidor> Servidores { get; set; } = new List<Servidor>();
+    public ICollection<Cargo> Cargos { get; set; } = new List<Cargo>();
 }

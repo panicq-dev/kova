@@ -22,6 +22,21 @@ namespace NexusChat.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("CargoUsuario", b =>
+                {
+                    b.Property<string>("CargosId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("UsuariosId")
+                        .HasColumnType("text");
+
+                    b.HasKey("CargosId", "UsuariosId");
+
+                    b.HasIndex("UsuariosId");
+
+                    b.ToTable("CargoUsuario");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -256,6 +271,30 @@ namespace NexusChat.Migrations
                     b.ToTable("Amizades");
                 });
 
+            modelBuilder.Entity("NexusChat.Models.Cargo", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("ServidorId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ServidorId");
+
+                    b.ToTable("Cargos");
+                });
+
             modelBuilder.Entity("NexusChat.Models.Chat", b =>
                 {
                     b.Property<string>("Id")
@@ -361,6 +400,21 @@ namespace NexusChat.Migrations
                     b.ToTable("ServidorUsuario");
                 });
 
+            modelBuilder.Entity("CargoUsuario", b =>
+                {
+                    b.HasOne("NexusChat.Models.Cargo", null)
+                        .WithMany()
+                        .HasForeignKey("CargosId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NexusChat.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuariosId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -429,6 +483,17 @@ namespace NexusChat.Migrations
                     b.Navigation("Destinatario");
 
                     b.Navigation("Solicitante");
+                });
+
+            modelBuilder.Entity("NexusChat.Models.Cargo", b =>
+                {
+                    b.HasOne("NexusChat.Models.Servidor", "Servidor")
+                        .WithMany()
+                        .HasForeignKey("ServidorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Servidor");
                 });
 
             modelBuilder.Entity("NexusChat.Models.Chat", b =>

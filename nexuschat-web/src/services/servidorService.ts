@@ -4,6 +4,18 @@ export interface Servidor {
     id: string;
     nome: string;
     codigoConvite: string | null;
+    souDono: boolean;
+}
+
+export interface Cargo {
+    id: string;
+    nome: string;
+}
+
+export interface Membro {
+    id: string;
+    nome: string;
+    cargos: Cargo[];
 }
 
 export async function listarServidores(): Promise<Servidor[]> {
@@ -30,11 +42,47 @@ export async function entrarNoServidor(codigo: string): Promise<Servidor> {
     return response.json();
 }
 
-// Nomes de usuário dos membros.
-export async function listarMembros(codigoConvite: string): Promise<string[]> {
+export async function listarMembros(codigoConvite: string): Promise<Membro[]> {
     const response = await fetchAutenticado(`/api/servidor/${encodeURIComponent(codigoConvite)}`);
     if (!response.ok) throw new Error("Não foi possível carregar os membros.");
     return response.json();
+}
+
+export async function renomearServidor(servidorId: string, nome: string): Promise<Servidor> {
+    const response = await fetchAutenticado(`/api/servidor/${encodeURIComponent(servidorId)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ nome }),
+    });
+    if (!response.ok) throw new Error("Não foi possível renomear o servidor.");
+    return response.json();
+}
+
+export async function listarCargos(servidorId: string): Promise<Cargo[]> {
+    const response = await fetchAutenticado(`/api/servidor/${encodeURIComponent(servidorId)}/cargos`);
+    if (!response.ok) throw new Error("Não foi possível carregar os cargos.");
+    return response.json();
+}
+
+export async function criarCargo(servidorId: string, nome: string): Promise<Cargo> {
+    const response = await fetchAutenticado(`/api/servidor/${encodeURIComponent(servidorId)}/cargos`, {
+        method: "POST",
+        body: JSON.stringify({ nome }),
+    });
+    if (!response.ok) throw new Error("Não foi possível criar o cargo.");
+    return response.json();
+}
+
+const urlCargoDoMembro = (servidorId: string, cargoId: string, membroId: string) =>
+    `/api/servidor/${encodeURIComponent(servidorId)}/cargos/${encodeURIComponent(cargoId)}/membros/${encodeURIComponent(membroId)}`;
+
+export async function atribuirCargo(servidorId: string, cargoId: string, membroId: string): Promise<void> {
+    const response = await fetchAutenticado(urlCargoDoMembro(servidorId, cargoId, membroId), { method: "PUT" });
+    if (!response.ok) throw new Error("Não foi possível atribuir o cargo.");
+}
+
+export async function removerCargo(servidorId: string, cargoId: string, membroId: string): Promise<void> {
+    const response = await fetchAutenticado(urlCargoDoMembro(servidorId, cargoId, membroId), { method: "DELETE" });
+    if (!response.ok) throw new Error("Não foi possível tirar o cargo.");
 }
 
 export interface Chat {

@@ -65,4 +65,58 @@ public class ServidorController : ControllerBase
 
         return Ok(membros);
     }
+
+    [HttpPatch("{id}")]
+    public async Task<IActionResult> Renomear(string id, RenomearServidorRequest request)
+    {
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
+
+        var servidor = await _servidorService.Renomear(meuId, id, request);
+        if (servidor is null) return Forbid();
+
+        return Ok(servidor);
+    }
+
+    [HttpGet("{id}/cargos")]
+    public async Task<IActionResult> ListarCargos(string id)
+    {
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
+
+        var cargos = await _servidorService.ListarCargos(meuId, id);
+        if (cargos is null) return Forbid();
+
+        return Ok(cargos);
+    }
+
+    [HttpPost("{id}/cargos")]
+    public async Task<IActionResult> CriarCargo(string id, CriarCargoRequest request)
+    {
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
+
+        var cargo = await _servidorService.CriarCargo(meuId, id, request);
+        if (cargo is null) return Forbid();
+
+        return Ok(cargo);
+    }
+
+    [HttpPut("{id}/cargos/{cargoId}/membros/{membroId}")]
+    public async Task<IActionResult> AtribuirCargo(string id, string cargoId, string membroId)
+    {
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
+
+        return await _servidorService.AtribuirCargo(meuId, id, cargoId, membroId) ? NoContent() : Forbid();
+    }
+
+    [HttpDelete("{id}/cargos/{cargoId}/membros/{membroId}")]
+    public async Task<IActionResult> RemoverCargo(string id, string cargoId, string membroId)
+    {
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
+
+        return await _servidorService.RemoverCargo(meuId, id, cargoId, membroId) ? NoContent() : Forbid();
+    }
 }

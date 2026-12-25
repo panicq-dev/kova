@@ -1,9 +1,9 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { corDoNome } from "../Avatar";
-import { criarServidor, listarServidores, Servidor } from "@/services/servidorService";
+import { criarServidor, Servidor } from "@/services/servidorService";
 
 function IconeServidor({ nome, className }: { nome: string; className: string }) {
     return (
@@ -17,24 +17,20 @@ function IconeServidor({ nome, className }: { nome: string; className: string })
 }
 
 export default function ListaServidores({
+    servidores,
     ativoId,
     onSelecionar,
+    onCriar,
 }: {
+    servidores: Servidor[];
     ativoId?: string;
     onSelecionar: (servidor: Servidor) => void;
+    onCriar: (servidor: Servidor) => void;
 }) {
-    const [servidores, setServidores] = useState<Servidor[]>([]);
     const [nome, setNome] = useState("");
     const [criando, setCriando] = useState(false);
     const [erro, setErro] = useState("");
     const dialogo = useRef<HTMLDialogElement>(null);
-
-    useEffect(() => {
-        // concat: não apaga um servidor criado antes de a lista chegar
-        listarServidores()
-            .then((salvos) => setServidores((atuais) => [...salvos, ...atuais.filter((a) => !salvos.some((x) => x.id === a.id))]))
-            .catch(console.error);
-    }, []);
 
     async function criar(e: FormEvent) {
         e.preventDefault();
@@ -43,9 +39,7 @@ export default function ListaServidores({
         setCriando(true);
         setErro("");
         try {
-            const novo = await criarServidor(nome.trim());
-            setServidores((atuais) => [...atuais, novo]);
-            onSelecionar(novo);
+            onCriar(await criarServidor(nome.trim()));
             dialogo.current?.close();
         } catch (err) {
             setErro(err instanceof Error ? err.message : "Não foi possível criar o servidor.");
