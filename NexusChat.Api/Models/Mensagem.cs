@@ -19,5 +19,12 @@ public class Mensagem
 
     public DateTime EnviadaEm { get; set; } = DateTime.UtcNow;
 
+    public DateTime? EditadaEm { get; set; }
+
+    // Sempre da mesma conversa.
+    public string? RespostaAId { get; set; }
+    public Mensagem? RespostaA { get; set; }
+
     public List<Mencao> Mencoes { get; set; } = new();
+    public List<Reacao> Reacoes { get; set; } = new();
 }

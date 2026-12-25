@@ -1,10 +1,11 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { Hash, SendHorizontal } from "lucide-react";
 import { chatService } from "@/services/chatGeralService";
-import { MensagemSalva } from "@/services/chatPrivadoService";
+import { chatPrivado, MensagemSalva } from "@/services/chatPrivadoService";
 import { Chat, Membro } from "@/services/servidorService";
+import AvisoResposta from "./AvisoResposta";
 import CampoComMencoes from "./CampoComMencoes";
 import ListaMensagens from "./ListaMensagens";
 import { AbrirPerfil } from "../PerfilUsuario";
@@ -16,8 +17,16 @@ export default function ChatServidor({ chat, membros, onAbrirPerfil }: { chat: C
     const [status, setStatus] = useState<Status>("conectando");
     const [mensagens, setMensagens] = useState<MensagemSalva[]>([]);
     const [meuNome] = useState(() => localStorage.getItem("nexus_username") ?? "");
+    const [meuId] = useState(() => chatPrivado.getTokenInfo().userId);
     const [texto, setTexto] = useState("");
     const [erroEnvio, setErroEnvio] = useState("");
+    const [respondendo, setRespondendo] = useState<MensagemSalva | null>(null);
+    const formulario = useRef<HTMLFormElement>(null);
+
+    function responder(mensagem: MensagemSalva) {
+        setRespondendo(mensagem);
+        formulario.current?.querySelector("input")?.focus();
+    }
 
     useEffect(() => {
         let cancelado = false;
@@ -32,6 +41,9 @@ export default function ChatServidor({ chat, membros, onAbrirPerfil }: { chat: C
                 chatService.onMessage((m) => {
                     if (cancelado) return;
                     setMensagens((atuais) => atuais.some((x) => x.id === m.id) ? atuais : [...atuais, m]);
+                });
+                chatService.onMudar((m) => {
+                    if (!cancelado) setMensagens((atuais) => atuais.map((x) => (x.id === m.id ? m : x)));
                 });
                 await chatService.entrar(chatId);
 
@@ -62,7 +74,8 @@ export default function ChatServidor({ chat, membros, onAbrirPerfil }: { chat: C
 
         setErroEnvio("");
         try {
-            await chatService.sendMessage(chatId, texto.trim());
+            await chatService.sendMessage(chatId, texto.trim(), respondendo?.id);
+            setRespondendo(null);
             setTexto("");
         } catch {
             setErroEnvio("Falha ao enviar a mensagem.");
@@ -89,11 +102,12 @@ export default function ChatServidor({ chat, membros, onAbrirPerfil }: { chat: C
                     {status === "conectado" && mensagens.length === 0 && (
                         <p className="mt-1 px-4 text-sm text-texto-3">Nenhuma mensagem ainda</p>
                     )}
-                    <ListaMensagens mensagens={mensagens} membros={membros} meuNome={meuNome} onAbrirPerfil={onAbrirPerfil} />
+                    <ListaMensagens mensagens={mensagens} membros={membros} meuNome={meuNome} meuId={meuId} onReagir={chatService.reagir} onEditar={chatService.editar} onResponder={responder} onAbrirPerfil={onAbrirPerfil} />
                 </div>
             </div>
 
-            <form className="shrink-0 px-4 pb-6" onSubmit={enviar}>
+            <form ref={formulario} className="shrink-0 px-4 pb-6" onSubmit={enviar}>
+                {respondendo && <AvisoResposta mensagem={respondendo} onCancelar={() => setRespondendo(null)} />}
                 {erroEnvio && <p role="alert" className="mb-2 text-sm text-erro">{erroEnvio}</p>}
                 <div className="flex h-12 items-center rounded-lg border border-linha bg-superficie px-3 transition-colors focus-within:border-destaque">
                     <CampoComMencoes

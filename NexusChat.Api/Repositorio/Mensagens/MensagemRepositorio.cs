@@ -41,7 +41,10 @@ public class MensagemRepositorio : IMensagemRepositorio
                 ChatId = m.ChatId,
                 RemetenteNome = m.Remetente.UserName ?? "",
                 Texto = m.Texto,
-                EnviadaEm = m.EnviadaEm
+                EnviadaEm = m.EnviadaEm,
+                EditadaEm = m.EditadaEm,
+                RespostaAId = m.RespostaAId,
+                Reacoes = m.Reacoes.Select(r => new ReacaoResponse { Emoji = r.Emoji, UsuarioId = r.UsuarioId }).ToList()
             })
             .ToListAsync();
     }
@@ -49,6 +52,32 @@ public class MensagemRepositorio : IMensagemRepositorio
     public async Task Criar(Mensagem mensagem)
     {
         _db.Mensagens.Add(mensagem);
+        await _db.SaveChangesAsync();
+    }
+
+    public Task<Mensagem?> ObterPorId(string mensagemId)
+    {
+        return _db.Mensagens.FirstOrDefaultAsync(m => m.Id == mensagemId);
+    }
+
+    public async Task<MensagemResponse> ObterResponse(string mensagemId)
+    {
+        return (await Listar(m => m.Id == mensagemId)).Single();
+    }
+
+    public Task Salvar()
+    {
+        return _db.SaveChangesAsync();
+    }
+
+    public async Task AlternarReacao(string mensagemId, string usuarioId, string emoji)
+    {
+        var tiradas = await _db.Reacoes
+            .Where(r => r.MensagemId == mensagemId && r.UsuarioId == usuarioId && r.Emoji == emoji)
+            .ExecuteDeleteAsync();
+        if (tiradas > 0) return;
+
+        _db.Reacoes.Add(new Reacao { MensagemId = mensagemId, UsuarioId = usuarioId, Emoji = emoji });
         await _db.SaveChangesAsync();
     }
 

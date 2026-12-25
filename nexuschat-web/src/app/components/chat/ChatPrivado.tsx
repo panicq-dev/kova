@@ -1,8 +1,9 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { chatPrivado, MensagemSalva } from "@/services/chatPrivadoService";
 import Avatar from "../Avatar";
+import AvisoResposta from "./AvisoResposta";
 import ListaMensagens from "./ListaMensagens";
 import { AbrirPerfil } from "../PerfilUsuario";
 import { Status } from "@/types/usuario";
@@ -36,17 +37,20 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil }: ChatPrivad
     const [conectando, setConectando] = useState(false);
     const [conectado, setConectado] = useState(false);
     const [erroConexao, setErroConexao] = useState("");
+    const [meuId] = useState(() => chatPrivado.getTokenInfo().userId);
+    const [respondendo, setRespondendo] = useState<MensagemSalva | null>(null);
+    const formulario = useRef<HTMLFormElement>(null);
+
+    function responder(mensagem: MensagemSalva) {
+        setRespondendo(mensagem);
+        formulario.current?.querySelector("input")?.focus();
+    }
 
     useEffect(() => {
         let cancelado = false;
-        let meuId: string;
-        try {
-            meuId = chatPrivado.getTokenInfo().userId;
-        } catch {
-            return;
-        }
 
         setMensagens([]);
+        setRespondendo(null);
         setConectado(false);
         setErroConexao("");
 
@@ -69,6 +73,10 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil }: ChatPrivad
                     setMensagens((prev) =>
                         prev.some((x) => x.id === m.id) ? prev : [...prev, m]
                     );
+                });
+
+                chatPrivado.onMudar((m) => {
+                    if (!cancelado) setMensagens((atuais) => atuais.map((x) => (x.id === m.id ? m : x)));
                 });
 
                 const historico = await chatPrivado.getHistorico(amigo.id);
@@ -97,14 +105,15 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil }: ChatPrivad
             cancelado = true;
             chatPrivado.disconnect();
         };
-    }, [amigo.id]);
+    }, [amigo.id, meuId]);
 
     const handleEnviarMensagem = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (!conectado || !texto.trim()) return;
 
         try {
-            await chatPrivado.sendMessage(amigo.id, texto.trim());
+            await chatPrivado.sendMessage(amigo.id, texto.trim(), respondendo?.id);
+            setRespondendo(null);
             setTexto("");
         } catch {
             setErroConexao("Falha ao enviar a mensagem.");
@@ -172,14 +181,15 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil }: ChatPrivad
                             <p className="px-4 text-sm text-texto-3">Nenhuma mensagem ainda</p>
                         )}
 
-                        <ListaMensagens mensagens={mensagens} onAbrirPerfil={onAbrirPerfil} />
+                        <ListaMensagens mensagens={mensagens} meuId={meuId} onReagir={chatPrivado.reagir} onEditar={chatPrivado.editar} onResponder={responder} onAbrirPerfil={onAbrirPerfil} />
                     </div>
                 </div>
             </div>
 
             {/* ── Campo de mensagem ── */}
             <div className="shrink-0 px-4 pb-6">
-                <form onSubmit={handleEnviarMensagem}>
+                <form ref={formulario} onSubmit={handleEnviarMensagem}>
+                    {respondendo && <AvisoResposta mensagem={respondendo} onCancelar={() => setRespondendo(null)} />}
                     <div className="flex h-12 items-center gap-2 rounded-lg border border-linha bg-superficie px-2 transition-colors focus-within:border-destaque">
                         <button type="button" aria-label="Anexar" className={icone}>
                             <Plus size={18} strokeWidth={1.5} />

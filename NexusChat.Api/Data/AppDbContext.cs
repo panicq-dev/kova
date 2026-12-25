@@ -19,6 +19,7 @@ public class AppDbContext :  IdentityDbContext<Usuario>
     public DbSet<Cargo> Cargos { get; set; }
     public DbSet<Categoria> Categorias { get; set; }
     public DbSet<Mencao> Mencoes { get; set; }
+    public DbSet<Reacao> Reacoes { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -74,6 +75,9 @@ public class AppDbContext :  IdentityDbContext<Usuario>
         // Excluir a mensagem (ou o chat) leva as menções junto.
         builder.Entity<Mencao>().HasKey(m => new { m.UsuarioId, m.MensagemId });
 
+        // Cada pessoa reage uma vez com cada emoji.
+        builder.Entity<Reacao>().HasKey(r => new { r.MensagemId, r.UsuarioId, r.Emoji });
+
         builder.Entity<Mensagem>(entity =>
         {
             entity.Property(m => m.Texto).HasMaxLength(2000);
@@ -87,6 +91,12 @@ public class AppDbContext :  IdentityDbContext<Usuario>
                 .WithMany()
                 .HasForeignKey(m => m.DestinatarioId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // Sem a original, a resposta continua existindo.
+            entity.HasOne(m => m.RespostaA)
+                .WithMany()
+                .HasForeignKey(m => m.RespostaAId)
+                .OnDelete(DeleteBehavior.SetNull);
 
             // Histórico de uma conversa é sempre buscado por par + data
             entity.HasIndex(m => new { m.RemetenteId, m.DestinatarioId, m.EnviadaEm });

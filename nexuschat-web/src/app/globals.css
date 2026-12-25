@@ -32,6 +32,10 @@
 }
 
 @layer base {
+  html {
+    color-scheme: dark; /* barra de rolagem escura */
+  }
+
   body {
     background-color: var(--color-fundo);
     color: var(--color-texto);

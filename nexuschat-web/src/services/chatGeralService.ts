@@ -44,9 +44,24 @@ export const chatService = {
         connection?.on("ReceberMensagemGeral", callback);
     },
 
+    // reação ou edição: chega a mensagem inteira, já atualizada
+    onMudar(callback: (mensagem: MensagemSalva) => void) {
+        connection?.off("MensagemMudou");
+        connection?.on("MensagemMudou", callback);
+    },
+
+    // de novo com o mesmo emoji, tira a reação
+    async reagir(mensagemId: string, emoji: string) {
+        await connection?.invoke("Reagir", mensagemId, emoji);
+    },
+
+    async editar(mensagemId: string, texto: string) {
+        await connection?.invoke("EditarMensagem", mensagemId, texto);
+    },
+
     // enviando mensagem
-    async sendMessage(chatId: string, texto: string) {
-        await connection?.invoke("EnviarMensagem", chatId, texto);
+    async sendMessage(chatId: string, texto: string, respostaAId?: string) {
+        await connection?.invoke("EnviarMensagem", chatId, texto, respostaAId ?? null);
     },
 
     // desconexão

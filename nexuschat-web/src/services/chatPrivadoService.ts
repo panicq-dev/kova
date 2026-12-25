@@ -11,6 +11,9 @@ export interface MensagemSalva {
     remetenteNome: string;
     texto: string;
     enviadaEm: string; // ISO, UTC
+    editadaEm: string | null;
+    respostaAId: string | null; // sempre da mesma conversa
+    reacoes: { emoji: string; usuarioId: string }[];
 }
 
 let connection: signalR.HubConnection | null = null;
@@ -73,9 +76,24 @@ export const chatPrivado = {
         connection?.on("ReceberMensagem", callback);
     },
 
-    async sendMessage(destinatarioId: string, mensagem: string) {
+    // reação ou edição: chega a mensagem inteira, já atualizada
+    onMudar(callback: (mensagem: MensagemSalva) => void) {
+        connection?.off("MensagemMudou");
+        connection?.on("MensagemMudou", callback);
+    },
+
+    // de novo com o mesmo emoji, tira a reação
+    async reagir(mensagemId: string, emoji: string) {
+        await connection?.invoke("Reagir", mensagemId, emoji);
+    },
+
+    async editar(mensagemId: string, texto: string) {
+        await connection?.invoke("EditarMensagem", mensagemId, texto);
+    },
+
+    async sendMessage(destinatarioId: string, mensagem: string, respostaAId?: string) {
         // A API salva no banco e devolve a mensagem pelo "ReceberMensagem".
-        await connection?.invoke("EnviarMensagemPrivada", destinatarioId, mensagem);
+        await connection?.invoke("EnviarMensagemPrivada", destinatarioId, mensagem, respostaAId ?? null);
     },
 
     async disconnect() {

@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using NexusChat.DTOs.Response;
 using NexusChat.Enums;
+using NexusChat.Models;
 using NexusChat.Repositorio;
 using NexusChat.Services;
 
@@ -84,26 +86,51 @@ public class ChatHub : Hub
         await Groups.AddToGroupAsync(Context.ConnectionId, chatId);
     }
 
-    public async Task EnviarMensagem(string chatId, string mensagem)
+    public async Task EnviarMensagem(string chatId, string mensagem, string? respostaAId)
     {
         var texto = Validar(mensagem);
 
         // Salva no banco antes de enviar.
-        var nova = await _mensagemService.EnviarNoChat(Context.UserIdentifier!, NomeDoUsuario, chatId, texto)
+        var nova = await _mensagemService.EnviarNoChat(Context.UserIdentifier!, NomeDoUsuario, chatId, texto, respostaAId)
             ?? throw new HubException("Você não faz parte deste servidor.");
 
         await Clients.Group(chatId).SendAsync("ReceberMensagemGeral", nova);
     }
 
-    public async Task EnviarMensagemPrivada(string destinatarioId, string mensagem)
+    public async Task EnviarMensagemPrivada(string destinatarioId, string mensagem, string? respostaAId)
     {
         var remetenteId = Context.UserIdentifier!;
         var texto = Validar(mensagem);
 
         // Salva no banco antes de enviar.
-        var nova = await _mensagemService.EnviarPrivada(remetenteId, NomeDoUsuario, destinatarioId, texto)
+        var nova = await _mensagemService.EnviarPrivada(remetenteId, NomeDoUsuario, destinatarioId, texto, respostaAId)
             ?? throw new HubException("Vocês precisam ser amigos para conversar.");
 
         await Clients.Users(destinatarioId, remetenteId).SendAsync("ReceberMensagem", nova);
+    }
+
+    // Reagir de novo com o mesmo emoji tira a reação.
+    public async Task Reagir(string mensagemId, string emoji)
+    {
+        if (!Reacao.Emojis.Contains(emoji)) throw new HubException("Reação inválida.");
+
+        await AvisarMudanca(await _mensagemService.Reagir(Context.UserIdentifier!, mensagemId, emoji)
+            ?? throw new HubException("Você não pode reagir a esta mensagem."));
+    }
+
+    public async Task EditarMensagem(string mensagemId, string mensagem)
+    {
+        var texto = Validar(mensagem);
+
+        await AvisarMudanca(await _mensagemService.Editar(Context.UserIdentifier!, mensagemId, texto)
+            ?? throw new HubException("Você só pode editar as suas mensagens."));
+    }
+
+    private Task AvisarMudanca(MensagemResponse mensagem)
+    {
+        var destino = mensagem.ChatId is { } chatId
+            ? Clients.Group(chatId)
+            : Clients.Users(mensagem.RemetenteId, mensagem.DestinatarioId!);
+        return destino.SendAsync("MensagemMudou", mensagem);
     }
 }

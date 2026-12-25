@@ -9,4 +9,7 @@ public class MensagemResponse
     public string RemetenteNome { get; set; } = string.Empty;
     public string Texto { get; set; } = string.Empty;
     public DateTime EnviadaEm { get; set; }
+    public DateTime? EditadaEm { get; set; }
+    public string? RespostaAId { get; set; }
+    public List<ReacaoResponse> Reacoes { get; set; } = new();
 }

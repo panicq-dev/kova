@@ -402,11 +402,17 @@ namespace NexusChat.Migrations
                     b.Property<string>("DestinatarioId")
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("EditadaEm")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("EnviadaEm")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("RemetenteId")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RespostaAId")
                         .HasColumnType("text");
 
                     b.Property<string>("Texto")
@@ -418,11 +424,32 @@ namespace NexusChat.Migrations
 
                     b.HasIndex("DestinatarioId");
 
+                    b.HasIndex("RespostaAId");
+
                     b.HasIndex("ChatId", "EnviadaEm");
 
                     b.HasIndex("RemetenteId", "DestinatarioId", "EnviadaEm");
 
                     b.ToTable("Mensagens");
+                });
+
+            modelBuilder.Entity("NexusChat.Models.Reacao", b =>
+                {
+                    b.Property<string>("MensagemId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("UsuarioId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Emoji")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("MensagemId", "UsuarioId", "Emoji");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("Reacoes");
                 });
 
             modelBuilder.Entity("NexusChat.Models.Servidor", b =>
@@ -644,9 +671,35 @@ namespace NexusChat.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("NexusChat.Models.Mensagem", "RespostaA")
+                        .WithMany()
+                        .HasForeignKey("RespostaAId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Destinatario");
 
                     b.Navigation("Remetente");
+
+                    b.Navigation("RespostaA");
+                });
+
+            modelBuilder.Entity("NexusChat.Models.Reacao", b =>
+                {
+                    b.HasOne("NexusChat.Models.Mensagem", "Mensagem")
+                        .WithMany("Reacoes")
+                        .HasForeignKey("MensagemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NexusChat.Api.Models.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Mensagem");
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("NexusChat.Models.Servidor", b =>
@@ -695,6 +748,8 @@ namespace NexusChat.Migrations
             modelBuilder.Entity("NexusChat.Models.Mensagem", b =>
                 {
                     b.Navigation("Mencoes");
+
+                    b.Navigation("Reacoes");
                 });
 #pragma warning restore 612, 618
         }
