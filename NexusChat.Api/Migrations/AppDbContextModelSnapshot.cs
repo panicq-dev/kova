@@ -219,6 +219,10 @@ namespace NexusChat.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("character varying(40)");
 
+                    b.Property<string>("Recado")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
                     b.Property<string>("RefreshToken")
                         .HasColumnType("text");
 

@@ -20,14 +20,15 @@ const botao = "h-8 rounded-md px-3 text-sm font-medium text-texto-2 transition-c
 
 type Perfil = { bio: string; pronomes: string };
 
-export default function PerfilUsuario({ usuario, posicao, status, cargos = [], souEu, amigo, onMudarStatus, onConversar, onFechar }: {
+export default function PerfilUsuario({ usuario, posicao, status, recado, cargos = [], souEu, amigo, onMudarStatus, onConversar, onFechar }: {
     usuario: { id: string; nome: string };
     posicao: DOMRect; // do elemento clicado
     status?: Status;
+    recado: string;
     cargos?: Cargo[];
     souEu: boolean;
     amigo: boolean;
-    onMudarStatus: (status: Status) => Promise<void>;
+    onMudarStatus: (status: Status, recado: string) => Promise<void>;
     onConversar?: () => void; // sem valor, a conversa já está aberta
     onFechar: () => void;
 }) {
@@ -36,6 +37,7 @@ export default function PerfilUsuario({ usuario, posicao, status, cargos = [], s
     const [dados, setDados] = useState<Perfil | null>(null); // null enquanto não carrega: sem isso, salvar apagaria o atual
     const [rascunho, setRascunho] = useState<Perfil | null>(null); // com valor, está editando
     const [escolhendoStatus, setEscolhendoStatus] = useState(false);
+    const [novoRecado, setNovoRecado] = useState(recado);
     const [texto, setTexto] = useState("");
     const [enviando, setEnviando] = useState(false);
     const [pedidoEnviado, setPedidoEnviado] = useState(false);
@@ -69,13 +71,13 @@ export default function PerfilUsuario({ usuario, posicao, status, cargos = [], s
         }
     }
 
-    async function mudarStatus(novo: Status) {
+    async function mudarStatus(novo: Status, comRecado: string) {
         if (enviando) return;
 
         setEnviando(true);
         setErro("");
         try {
-            await onMudarStatus(novo);
+            await onMudarStatus(novo, comRecado);
             setEscolhendoStatus(false);
         } catch (err) {
             setErro(err instanceof Error ? err.message : "Não foi possível mudar o status.");
@@ -149,6 +151,7 @@ export default function PerfilUsuario({ usuario, posicao, status, cargos = [], s
             <div className="flex flex-col gap-3 px-4 pb-4 pt-12">
                 <div>
                     <h2 id="nome-perfil" className="break-words font-titulo text-xl font-medium">{usuario.nome}</h2>
+                    {recado && <p className="break-words text-sm">{recado}</p>}
                     {!rascunho && dados?.pronomes && <p className="break-words text-sm text-texto-2">{dados.pronomes}</p>}
                 </div>
 
@@ -210,7 +213,7 @@ export default function PerfilUsuario({ usuario, posicao, status, cargos = [], s
                         <button
                             type="button"
                             aria-expanded={escolhendoStatus}
-                            onClick={() => setEscolhendoStatus(!escolhendoStatus)}
+                            onClick={() => { setNovoRecado(recado); setEscolhendoStatus(!escolhendoStatus); }}
                             className={`${botao} flex w-full items-center gap-3`}
                         >
                             <IconeStatus status={status} tamanho={14} />
@@ -219,13 +222,26 @@ export default function PerfilUsuario({ usuario, posicao, status, cargos = [], s
                         </button>
                         {escolhendoStatus && (
                             <div role="group" aria-label="Status" className="mt-1 border-t border-linha pt-1">
+                                <form onSubmit={(e) => { e.preventDefault(); mudarStatus(status, novoRecado); }} className="flex items-center gap-1 p-1">
+                                    <input
+                                        aria-label="Recado"
+                                        placeholder="Escreva um recado"
+                                        value={novoRecado}
+                                        onChange={(e) => setNovoRecado(e.target.value)}
+                                        maxLength={60}
+                                        readOnly={enviando}
+                                        autoComplete="off"
+                                        className={`${campo} h-8 min-w-0 flex-1 placeholder:text-texto-3`}
+                                    />
+                                    <button type="submit" disabled={enviando || novoRecado.trim() === recado} className={botao}>Salvar</button>
+                                </form>
                                 {Object.values(Status).map((opcao) => (
                                     <button
                                         key={opcao}
                                         type="button"
                                         aria-pressed={status === opcao}
                                         disabled={enviando}
-                                        onClick={() => mudarStatus(opcao)}
+                                        onClick={() => mudarStatus(opcao, recado)}
                                         className={`${botao} flex w-full items-center gap-3`}
                                     >
                                         <IconeStatus status={opcao} tamanho={14} />

@@ -87,7 +87,7 @@ function renovarSeRecusado(erro: unknown) {
 // Devolve a função que para de escutar.
 export function ouvirAvisos({ aoAceitarAmizade, aoMudarPresenca, aoMencionar, aoMudarServidores, aoConectar }: {
     aoAceitarAmizade: () => void; // alguém aceitou um pedido que eu enviei
-    aoMudarPresenca: (usuarioId: string, status: Status) => void;
+    aoMudarPresenca: (usuarioId: string, status: Status, recado: string | null) => void;
     aoMencionar: () => void; // alguém me mencionou em um servidor
     aoMudarServidores: () => void; // um servidor meu mudou, foi excluído ou alguém foi expulso (talvez eu)
     aoConectar: () => void; // também ao reconectar: avisos podem ter se perdido enquanto estava sem conexão

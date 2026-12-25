@@ -40,4 +40,10 @@ public class Presenca
     {
         lock (_conexoes) return _conexoes.ContainsKey(usuario.Id) ? usuario.Status : StatusUsuario.Offline;
     }
+
+    // Quem aparece offline não mostra recado, senão daria para descobrir que está por aqui.
+    public string? RecadoVisivel(Usuario usuario)
+    {
+        return Visivel(usuario) == StatusUsuario.Offline ? null : usuario.Recado;
+    }
 }

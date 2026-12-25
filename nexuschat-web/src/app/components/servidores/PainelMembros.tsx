@@ -87,8 +87,11 @@ function ListaMembros({ servidor, membros, onMudar, onAbrirPerfil }: Props) {
                                     className={`flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left transition-opacity ${offline ? "opacity-50 hover:opacity-100 focus-visible:opacity-100" : ""}`}
                                 >
                                     <Avatar nome={membro.nome} tamanho={24} status={membro.status} />
-                                    <span className="min-w-0 flex-1 truncate" style={{ color: membro.cargos[0]?.cor }}>
-                                        {membro.nome} {membro.cargos[0]?.icone}
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate" style={{ color: membro.cargos[0]?.cor }}>
+                                            {membro.nome} {membro.cargos[0]?.icone}
+                                        </span>
+                                        {membro.recado && <span title={membro.recado} className="block truncate text-xs font-normal text-texto-3">{membro.recado}</span>}
                                     </span>
                                 </button>
                                 {pode(servidor, Permissao.GerenciarCargos) && (

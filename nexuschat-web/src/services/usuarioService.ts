@@ -56,10 +56,11 @@ export async function salvarPerfil(perfil: { bio: string; pronomes: string }): P
     if (!response.ok) throw new Error("Não foi possível salvar o perfil.");
 }
 
-export async function salvarStatus(status: Status): Promise<void> {
+// Recado vazio apaga o que estava salvo.
+export async function salvarStatus(status: Status, recado: string): Promise<void> {
     const response = await fetchAutenticado("/api/usuario/status", {
         method: "PUT",
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status, recado }),
     });
     if (!response.ok) throw new Error("Não foi possível mudar o status.");
 }

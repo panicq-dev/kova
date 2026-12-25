@@ -14,5 +14,7 @@ public class UsuarioResponse
     public string? Pronomes { get; set; }
     // Só vem quando a pessoa busca a si mesma: quem escolheu offline não pode ser descoberto.
     public StatusUsuario? Status { get; set; }
+    // Como o status, só vem para a própria pessoa.
+    public string? Recado { get; set; }
 
 }

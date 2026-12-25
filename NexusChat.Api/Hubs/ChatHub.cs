@@ -54,7 +54,7 @@ public class ChatHub : Hub
             if (usuario is null || usuario.Status == StatusUsuario.Offline) return;
 
             var contatos = await _usuarioRepositorio.ListarContatos(id);
-            await Clients.Users([.. contatos, id]).SendAsync("PresencaMudou", id, _presenca.Visivel(usuario));
+            await Clients.Users([.. contatos, id]).SendAsync("PresencaMudou", id, _presenca.Visivel(usuario), _presenca.RecadoVisivel(usuario));
         }
         catch (Exception erro)
         {

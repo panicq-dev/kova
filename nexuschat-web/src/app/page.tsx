@@ -62,7 +62,7 @@ function TelaAmigos({ aoAceitar }: { aoAceitar: () => void }) {
 
 // ─── Barra de usuário (rodapé do painel) ─────────────────────────────────────
 
-function BarraUsuario({ status, onAbrirPerfil }: { status: Status; onAbrirPerfil: AbrirPerfil }) {
+function BarraUsuario({ status, recado, onAbrirPerfil }: { status: Status; recado: string; onAbrirPerfil: AbrirPerfil }) {
     const [username, setUsername] = useState("");
 
     useEffect(() => {
@@ -86,7 +86,7 @@ function BarraUsuario({ status, onAbrirPerfil }: { status: Status; onAbrirPerfil
                 {username && <Avatar nome={username} status={status} />}
                 <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-texto">{username}</span>
-                    <span className="block text-xs text-texto-3">{STATUS[status].nome}</span>
+                    <span title={recado || undefined} className="block truncate text-xs text-texto-3">{recado || STATUS[status].nome}</span>
                 </span>
             </button>
             <div className="flex items-center">
@@ -135,7 +135,7 @@ export default function Home() {
             setMembrosPorServidor((atuais) => ({ ...atuais, [codigoConvite]: atuais[codigoConvite] ?? "erro" })));
     }, [codigoConvite, conexoes]);
 
-    const [meuStatus, setMeuStatus] = useState<Status>(Status.Online);
+    const [eu, setEu] = useState<{ status: Status; recado: string }>({ status: Status.Online, recado: "" });
     const [perfil, setPerfil] = useState<{ usuario: { id: string; nome: string }; posicao: DOMRect; souEu: boolean } | null>(null);
     const abrirPerfil: AbrirPerfil = ({ id, nome }, alvo) =>
         setPerfil({ usuario: { id, nome }, posicao: alvo.getBoundingClientRect(), souEu: id === chatPrivado.getTokenInfo().userId });
@@ -191,17 +191,25 @@ export default function Home() {
         setServidores((atuais) => atuais.map((s) => (s.id === novo.id ? novo : s)));
     }
 
-    function mudarPresenca(id: string, status: Status) {
-        if (id === chatPrivado.getTokenInfo().userId) setMeuStatus(status);
-        const trocar = <T extends { id: string; status: Status }>(lista: T[]) => lista.map((x) => (x.id === id ? { ...x, status } : x));
+    // O que eu escolhi. Os outros podem ver diferente: offline não mostra recado.
+    function carregarMeuStatus() {
+        buscarUsuarioPorId(chatPrivado.getTokenInfo().userId)
+            .then((u) => setEu({ status: u.status ?? Status.Online, recado: u.recado ?? "" }))
+            .catch(console.error);
+    }
+
+    function mudarPresenca(id: string, status: Status, recado: string | null) {
+        if (id === chatPrivado.getTokenInfo().userId) carregarMeuStatus();
+        const trocar = <T extends { id: string; status: Status; recado: string | null }>(lista: T[]) => lista.map((x) => (x.id === id ? { ...x, status, recado } : x));
         setAmigos(trocar);
         setMembrosPorServidor((atuais) =>
             Object.fromEntries(Object.entries(atuais).map(([codigo, lista]) => [codigo, lista === "erro" ? lista : trocar(lista)])));
     }
 
-    async function mudarMeuStatus(status: Status) {
-        await salvarStatus(status);
-        mudarPresenca(chatPrivado.getTokenInfo().userId, status);
+    // A lista de membros muda pelo aviso que a API manda também para mim.
+    async function mudarMeuStatus(status: Status, recado: string) {
+        await salvarStatus(status, recado);
+        setEu({ status, recado: recado.trim() });
     }
 
     function carregarAmigos() {
@@ -223,7 +231,7 @@ export default function Home() {
             .then((salvos) => setServidores((atuais) => [...salvos, ...atuais.filter((a) => !salvos.some((x) => x.id === a.id))]))
             .catch(console.error);
         carregarAmigos();
-        buscarUsuarioPorId(chatPrivado.getTokenInfo().userId).then((eu) => setMeuStatus(eu.status ?? Status.Online)).catch(console.error);
+        carregarMeuStatus();
         return ouvirAvisos({
             aoAceitarAmizade: carregarAmigos,
             aoMudarPresenca: mudarPresenca,
@@ -333,7 +341,10 @@ export default function Home() {
                                         }`}
                                     >
                                         <Avatar nome={amigo.nome} status={amigo.status} borda={ativo ? "var(--color-elevado)" : "var(--color-painel)"} />
-                                        <span className="flex-1 truncate text-sm font-medium">{amigo.nome}</span>
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block truncate text-sm font-medium">{amigo.nome}</span>
+                                            {amigo.recado && <span title={amigo.recado} className="block truncate text-xs text-texto-3">{amigo.recado}</span>}
+                                        </span>
                                         {ativo && (
                                             <X
                                                 size={16}
@@ -355,7 +366,7 @@ export default function Home() {
                     </>
                 )}
 
-                <BarraUsuario status={meuStatus} onAbrirPerfil={abrirPerfil} />
+                <BarraUsuario {...eu} onAbrirPerfil={abrirPerfil} />
             </aside>
 
             {/* ── Área principal ── */}
@@ -389,7 +400,8 @@ export default function Home() {
                     usuario={perfil.usuario}
                     posicao={perfil.posicao}
                     souEu={perfil.souEu}
-                    status={perfil.souEu ? meuStatus : (membroDoPerfil ?? amigoDoPerfil)?.status}
+                    status={perfil.souEu ? eu.status : (membroDoPerfil ?? amigoDoPerfil)?.status}
+                    recado={(perfil.souEu ? eu : (membroDoPerfil ?? amigoDoPerfil))?.recado ?? ""}
                     onMudarStatus={mudarMeuStatus}
                     cargos={membroDoPerfil?.cargos}
                     amigo={!!amigoDoPerfil}

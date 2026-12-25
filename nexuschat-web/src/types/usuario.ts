@@ -17,11 +17,13 @@ export interface UsuarioResponse {
     bio: string | null;
     pronomes: string | null;
     status: Status | null; // só vem quando busco a mim mesmo
+    recado: string | null; // idem
 }
 
 export interface AmigoResponse {
     id: string;
     nome: string;
     status: Status;
+    recado: string | null;
 }
 

@@ -13,6 +13,9 @@ public class Usuario : IdentityUser
     public string? Pronomes { get; set; }
     // O que a pessoa escolheu. Para mostrar aos outros, use Presenca.Visivel.
     public StatusUsuario Status { get; set; }
+    // Texto curto junto do status. Para mostrar aos outros, use Presenca.RecadoVisivel.
+    [MaxLength(60)]
+    public string? Recado { get; set; }
     public string? RefreshToken { get; set; }
     public DateTime? RefreshTokenTempoExpiracao { get; set; }
     public ICollection<Amizade> PedidosEnviados { get; set; } = new List<Amizade>();

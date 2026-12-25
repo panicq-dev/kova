@@ -95,6 +95,7 @@ public class ServidorService : IServidorService
             Id = m.Id,
             Nome = m.UserName!,
             Status = _presenca.Visivel(m),
+            Recado = _presenca.RecadoVisivel(m),
             Dono = m.Id == servidor.DonoId,
             Cargos = m.Cargos.Select(ParaResponse).ToList()
         }).ToList();

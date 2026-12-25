@@ -103,7 +103,11 @@ public class UsuarioService : IUsuarioService
         if (usuario is null) return null;
 
         var resposta = ParaResponse(usuario);
-        if (usuario.Id == meuId) resposta.Status = usuario.Status;
+        if (usuario.Id == meuId)
+        {
+            resposta.Status = usuario.Status;
+            resposta.Recado = usuario.Recado;
+        }
         return resposta;
     }
 
@@ -125,10 +129,11 @@ public class UsuarioService : IUsuarioService
         if (usuario is null) return false;
 
         usuario.Status = request.Status;
+        usuario.Recado = string.IsNullOrWhiteSpace(request.Recado) ? null : request.Recado.Trim();
         if (!(await _usuarioRepositorio.Atualizar(usuario)).Succeeded) return false;
 
         var contatos = await _usuarioRepositorio.ListarContatos(usuarioId);
-        await _hub.Clients.Users([.. contatos, usuarioId]).SendAsync("PresencaMudou", usuarioId, _presenca.Visivel(usuario));
+        await _hub.Clients.Users([.. contatos, usuarioId]).SendAsync("PresencaMudou", usuarioId, _presenca.Visivel(usuario), _presenca.RecadoVisivel(usuario));
         return true;
     }
 

@@ -282,7 +282,8 @@ public class AmizadeService : IAmizadeService
                 {
                     Id = usuario.Id,
                     Nome = usuario.UserName ?? string.Empty,
-                    Status = _presenca.Visivel(usuario)
+                    Status = _presenca.Visivel(usuario),
+                    Recado = _presenca.RecadoVisivel(usuario)
                 });
             }
         }

@@ -47,6 +47,7 @@ export interface Membro {
     id: string;
     nome: string;
     status: Status;
+    recado: string | null;
     dono: boolean;
     cargos: Cargo[]; // do mais alto para o mais baixo
 }
