@@ -4,6 +4,8 @@ import { FormEvent, useEffect, useState } from "react";
 import { chatPrivado } from "@/services/chatPrivadoService";
 import Avatar from "../Avatar";
 import ListaMensagens, { Mensagem, paraTela } from "./ListaMensagens";
+import { AbrirPerfil } from "../PerfilUsuario";
+import { Status } from "@/types/usuario";
 import {
     Phone,
     Video,
@@ -21,12 +23,13 @@ import {
 
 export interface ChatPrivadoProps {
     amigo: { id: string; nomeDeUsuario: string };
-    online?: boolean;
+    status?: Status;
+    onAbrirPerfil: AbrirPerfil;
 }
 
 // ─── Componente ───────────────────────────────────────────────────────────────
 
-export default function ChatPrivado({ amigo, online }: ChatPrivadoProps) {
+export default function ChatPrivado({ amigo, status, onAbrirPerfil }: ChatPrivadoProps) {
 
     const [texto, setTexto] = useState("");
     const [mensagens, setMensagens] = useState<Mensagem[]>([]);
@@ -128,10 +131,14 @@ export default function ChatPrivado({ amigo, online }: ChatPrivadoProps) {
 
             {/* ── Topo ── */}
             <header className="flex h-12 shrink-0 items-center justify-between border-b border-linha px-4">
-                <div className="flex items-center gap-2">
-                    <Avatar nome={amigo.nomeDeUsuario} tamanho={24} online={online} borda="var(--color-fundo)" />
+                <button
+                    type="button"
+                    onClick={(e) => onAbrirPerfil({ id: amigo.id, nome: amigo.nomeDeUsuario }, e.currentTarget)}
+                    className="flex items-center gap-2"
+                >
+                    <Avatar nome={amigo.nomeDeUsuario} tamanho={24} status={status} borda="var(--color-fundo)" />
                     <span className="text-sm font-medium text-texto">{amigo.nomeDeUsuario}</span>
-                </div>
+                </button>
 
                 <div className="flex items-center gap-1">
                     {acoesTopo.map(({ Icon, rotulo }) => (
@@ -165,7 +172,7 @@ export default function ChatPrivado({ amigo, online }: ChatPrivadoProps) {
                             <p className="px-4 text-sm text-texto-3">Nenhuma mensagem ainda</p>
                         )}
 
-                        <ListaMensagens mensagens={mensagens} />
+                        <ListaMensagens mensagens={mensagens} onAbrirPerfil={onAbrirPerfil} />
                     </div>
                 </div>
             </div>

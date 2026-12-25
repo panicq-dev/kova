@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.SignalR;
 using NexusChat.Api.Models;
 using NexusChat.DTOs.Request;
 using NexusChat.DTOs.Response;
+using NexusChat.Hubs;
 using NexusChat.Repositorio;
 
 namespace NexusChat.Services;
@@ -11,15 +13,21 @@ public class UsuarioService : IUsuarioService
     private readonly AutenticacaoService _autenticacaoService;
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly IConfiguration _configuration;
+    private readonly IHubContext<ChatHub> _hub;
+    private readonly Presenca _presenca;
 
     public UsuarioService(
         AutenticacaoService autenticacaoService,
         IUsuarioRepositorio usuarioRepositorio,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IHubContext<ChatHub> hub,
+        Presenca presenca)
     {
         _autenticacaoService = autenticacaoService;
         _usuarioRepositorio = usuarioRepositorio;
         _configuration = configuration;
+        _hub = hub;
+        _presenca = presenca;
     }
 
     public async Task<IdentityResult> Registrar(UsuarioSignRequest usuarioRequest)
@@ -89,16 +97,47 @@ public class UsuarioService : IUsuarioService
         return usuario is null ? null : ParaResponse(usuario);
     }
 
-    public async Task<UsuarioResponse?> BuscarPorId(string id)
+    public async Task<UsuarioResponse?> BuscarPorId(string id, string? meuId)
     {
         var usuario = await _usuarioRepositorio.ObterPorId(id);
-        return usuario is null ? null : ParaResponse(usuario);
+        if (usuario is null) return null;
+
+        var resposta = ParaResponse(usuario);
+        if (usuario.Id == meuId) resposta.Status = usuario.Status;
+        return resposta;
+    }
+
+    // false se o usuário não existir mais ou não der para salvar
+    public async Task<bool> SalvarPerfil(string usuarioId, SalvarPerfilRequest request)
+    {
+        var usuario = await _usuarioRepositorio.ObterPorId(usuarioId);
+        if (usuario is null) return false;
+
+        usuario.Bio = string.IsNullOrWhiteSpace(request.Bio) ? null : request.Bio.Trim();
+        usuario.Pronomes = string.IsNullOrWhiteSpace(request.Pronomes) ? null : request.Pronomes.Trim();
+        return (await _usuarioRepositorio.Atualizar(usuario)).Succeeded;
+    }
+
+    // false se o usuário não existir mais ou não der para salvar
+    public async Task<bool> SalvarStatus(string usuarioId, SalvarStatusRequest request)
+    {
+        var usuario = await _usuarioRepositorio.ObterPorId(usuarioId);
+        if (usuario is null) return false;
+
+        usuario.Status = request.Status;
+        if (!(await _usuarioRepositorio.Atualizar(usuario)).Succeeded) return false;
+
+        var contatos = await _usuarioRepositorio.ListarContatos(usuarioId);
+        await _hub.Clients.Users([.. contatos, usuarioId]).SendAsync("PresencaMudou", usuarioId, _presenca.Visivel(usuario));
+        return true;
     }
 
     private static UsuarioResponse ParaResponse(Usuario usuario) => new()
     {
         Id = usuario.Id,
         NomeDeUsuario = usuario.UserName ?? string.Empty,
-        Email = usuario.Email ?? string.Empty
+        Email = usuario.Email ?? string.Empty,
+        Bio = usuario.Bio,
+        Pronomes = usuario.Pronomes
     };
 }

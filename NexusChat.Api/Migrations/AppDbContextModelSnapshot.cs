@@ -177,6 +177,10 @@ namespace NexusChat.Migrations
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Bio")
+                        .HasMaxLength(190)
+                        .HasColumnType("character varying(190)");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("text");
@@ -211,6 +215,10 @@ namespace NexusChat.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Pronomes")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.Property<string>("RefreshToken")
                         .HasColumnType("text");
 
@@ -219,6 +227,9 @@ namespace NexusChat.Migrations
 
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
 
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("boolean");
@@ -422,12 +433,24 @@ namespace NexusChat.Migrations
                     b.Property<string>("CodigoConvite")
                         .HasColumnType("text");
 
+                    b.Property<string>("Cor")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
                     b.Property<DateTime>("CriadoEm")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(190)
+                        .HasColumnType("character varying(190)");
 
                     b.Property<string>("DonoId")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<string>("Icone")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.Property<string>("Nome")
                         .IsRequired()

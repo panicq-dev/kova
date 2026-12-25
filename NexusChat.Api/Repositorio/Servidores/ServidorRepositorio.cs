@@ -21,6 +21,12 @@ public class ServidorRepositorio : IServidorRepositorio
             .OrderBy(s => s.CriadoEm)
             .ToListAsync();
     }
+
+    public Task<int> ContarEmComum(string usuarioId, string outroId)
+    {
+        return _db.Servidores.CountAsync(s => s.Membros.Any(u => u.Id == usuarioId) && s.Membros.Any(u => u.Id == outroId));
+    }
+
     public async Task Criar(Servidor servidor, Chat chatInicial)
     {
         _db.Servidores.Add(servidor);
@@ -47,6 +53,33 @@ public class ServidorRepositorio : IServidorRepositorio
             .Include(u => u.Cargos.Where(c => c.ServidorId == servidorId).OrderBy(c => c.Posicao).ThenBy(c => c.CriadoEm))
             .OrderBy(u => u.UserName)
             .ToListAsync();
+    }
+
+    // Leva junto os cargos e as menções não lidas da pessoa neste servidor. false se ela não for membro.
+    public async Task<bool> RemoverMembro(string servidorId, string membroId)
+    {
+        var usuario = await _db.Users
+            .Include(u => u.Servidores.Where(s => s.Id == servidorId))
+            .Include(u => u.Cargos.Where(c => c.ServidorId == servidorId))
+            .FirstOrDefaultAsync(u => u.Id == membroId);
+        var servidor = usuario?.Servidores.FirstOrDefault(s => s.Id == servidorId);
+        if (servidor is null) return false;
+
+        usuario!.Servidores.Remove(servidor);
+        foreach (var cargo in usuario.Cargos.Where(c => c.ServidorId == servidorId).ToList()) usuario.Cargos.Remove(cargo);
+        await _db.SaveChangesAsync();
+
+        await _db.Mencoes
+            .Where(m => m.UsuarioId == membroId && _db.Chats.Any(c => c.Id == m.Mensagem.ChatId && c.ServidorId == servidorId))
+            .ExecuteDeleteAsync();
+        return true;
+    }
+
+    // O banco apaga junto os chats, as mensagens, as categorias e os cargos.
+    public async Task Excluir(Servidor servidor)
+    {
+        _db.Servidores.Remove(servidor);
+        await _db.SaveChangesAsync();
     }
 
     public Task<List<Cargo>> ListarCargos(string servidorId)

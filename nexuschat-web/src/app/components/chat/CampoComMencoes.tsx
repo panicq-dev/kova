@@ -75,7 +75,7 @@ export default function CampoComMencoes({
                             onMouseDown={(e) => { e.preventDefault(); escolher(m.nome); }}
                             className="flex h-9 cursor-pointer items-center gap-2 rounded-md px-2 text-sm font-medium aria-selected:bg-white/10"
                         >
-                            <Avatar nome={m.nome} tamanho={24} online={m.online} borda="var(--color-elevado)" />
+                            <Avatar nome={m.nome} tamanho={24} status={m.status} borda="var(--color-elevado)" />
                             <span className="truncate" style={{ color: m.cargos[0]?.cor }}>{m.nome}</span>
                         </li>
                     ))}

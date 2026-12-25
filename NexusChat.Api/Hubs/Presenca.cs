@@ -1,34 +1,43 @@
+using NexusChat.Api.Models;
+using NexusChat.Enums;
+
 namespace NexusChat.Hubs;
 
-// Quem está com o site aberto. Conta conexões, porque a mesma pessoa abre várias (abas, chat, avisos).
+// Quem está com o site aberto. Guarda as conexões, porque a mesma pessoa abre várias (abas, chat, avisos).
 // shortcut: fica na memória desta API; usar Redis ou parecido quando houver mais de uma instância.
 public class Presenca
 {
-    private readonly Dictionary<string, int> _conexoes = new();
+    private readonly Dictionary<string, HashSet<string>> _conexoes = new();
 
     // true se a pessoa acabou de ficar online
-    public bool Entrar(string usuarioId)
+    public bool Entrar(string usuarioId, string conexaoId)
     {
         lock (_conexoes)
         {
-            _conexoes[usuarioId] = _conexoes.GetValueOrDefault(usuarioId) + 1;
-            return _conexoes[usuarioId] == 1;
+            if (!_conexoes.TryGetValue(usuarioId, out var abertas)) _conexoes[usuarioId] = abertas = [];
+            return abertas.Add(conexaoId) && abertas.Count == 1;
         }
     }
 
     // true se era a última conexão
-    public bool Sair(string usuarioId)
+    public bool Sair(string usuarioId, string conexaoId)
     {
         lock (_conexoes)
         {
-            if (--_conexoes[usuarioId] > 0) return false;
+            if (!_conexoes.TryGetValue(usuarioId, out var abertas) || !abertas.Remove(conexaoId) || abertas.Count > 0) return false;
             _conexoes.Remove(usuarioId);
             return true;
         }
     }
 
-    public bool Online(string usuarioId)
+    public List<string> Conexoes(string usuarioId)
     {
-        lock (_conexoes) return _conexoes.ContainsKey(usuarioId);
+        lock (_conexoes) return _conexoes.TryGetValue(usuarioId, out var abertas) ? [.. abertas] : [];
+    }
+
+    // O status que os outros veem: o escolhido, ou offline para quem não está com o site aberto.
+    public StatusUsuario Visivel(Usuario usuario)
+    {
+        lock (_conexoes) return _conexoes.ContainsKey(usuario.Id) ? usuario.Status : StatusUsuario.Offline;
     }
 }

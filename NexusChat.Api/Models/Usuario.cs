@@ -1,10 +1,18 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Identity;
+using NexusChat.Enums;
 using NexusChat.Models;
 
 namespace NexusChat.Api.Models;
 
 public class Usuario : IdentityUser
 {
+    [MaxLength(190)]
+    public string? Bio { get; set; }
+    [MaxLength(40)]
+    public string? Pronomes { get; set; }
+    // O que a pessoa escolheu. Para mostrar aos outros, use Presenca.Visivel.
+    public StatusUsuario Status { get; set; }
     public string? RefreshToken { get; set; }
     public DateTime? RefreshTokenTempoExpiracao { get; set; }
     public ICollection<Amizade> PedidosEnviados { get; set; } = new List<Amizade>();

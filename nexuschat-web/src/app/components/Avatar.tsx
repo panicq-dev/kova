@@ -1,3 +1,5 @@
+import { Status, STATUS } from "@/types/usuario";
+
 // Cada amigo tem sempre a mesma cor, derivada do nome.
 const CORES = ["#e0856b", "#6bb5a6", "#c99bd9", "#d9b45f", "#7fa7e0", "#9cc27a"];
 
@@ -10,14 +12,15 @@ export function corDoNome(nome: string) {
 export default function Avatar({
     nome,
     tamanho = 32,
-    online,
+    status,
     borda = "var(--color-painel)",
 }: {
     nome: string;
     tamanho?: number;
-    online?: boolean; // sem valor, não mostra a bolinha
+    status?: Status; // sem valor, não mostra a bolinha
     borda?: string;
 }) {
+    const canto = Math.max(-2, tamanho * 0.146 - 7); // mantém a bolinha sobre a borda do círculo nos avatares grandes
     return (
         <div className="relative shrink-0" style={{ width: tamanho, height: tamanho }}>
             <div
@@ -26,13 +29,13 @@ export default function Avatar({
             >
                 {nome.charAt(0).toUpperCase()}
             </div>
-            {online !== undefined && (
+            {status !== undefined && (
                 <span
                     role="img"
-                    aria-label={online ? "Online" : "Offline"}
-                    title={online ? "Online" : "Offline"}
-                    className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 ${online ? "bg-online" : "bg-texto-3"}`}
-                    style={{ borderColor: borda }}
+                    aria-label={STATUS[status].nome}
+                    title={STATUS[status].nome}
+                    className={`absolute h-3 w-3 rounded-full border-2 ${STATUS[status].cor}`}
+                    style={{ borderColor: borda, right: canto, bottom: canto }}
                 />
             )}
         </div>

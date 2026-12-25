@@ -1,21 +1,26 @@
 import { fetchAutenticado } from "@/services/authService";
+import { Status } from "@/types/usuario";
 
 export interface Servidor {
     id: string;
     nome: string;
+    descricao: string | null;
+    cor: string | null; // #rrggbb; sem cor, usa a derivada do nome
+    icone: string | null; // um emoji
     codigoConvite: string | null;
     souDono: boolean;
     permissoes: number; // soma dos valores de Permissao
 }
 
 // Mesmos valores de Enums/Permissao.cs na API, que é quem confere de verdade.
-export const Permissao = { Administrador: 1, GerenciarServidor: 2, GerenciarCargos: 4, GerenciarChats: 8 };
+export const Permissao = { Administrador: 1, GerenciarServidor: 2, GerenciarCargos: 4, GerenciarChats: 8, ExpulsarMembros: 16 };
 
 export const PERMISSOES = [
     { valor: Permissao.Administrador, nome: "Administrador", descricao: "Tem todas as permissões. Só o dono pode dar." },
-    { valor: Permissao.GerenciarServidor, nome: "Gerenciar servidor", descricao: "Mudar o nome do servidor." },
+    { valor: Permissao.GerenciarServidor, nome: "Gerenciar servidor", descricao: "Mudar nome, descrição, ícone, cor e link de convite." },
     { valor: Permissao.GerenciarCargos, nome: "Gerenciar cargos", descricao: "Criar, editar e atribuir cargos, até o limite das próprias permissões." },
     { valor: Permissao.GerenciarChats, nome: "Gerenciar chats", descricao: "Criar, editar e excluir chats e categorias." },
+    { valor: Permissao.ExpulsarMembros, nome: "Expulsar membros", descricao: "Tirar do servidor quem não tem mais permissões que você." },
 ];
 
 export function pode(servidor: Servidor, permissao: number): boolean {
@@ -41,13 +46,20 @@ export type CargoEditado = Omit<Cargo, "id" | "posicao"> & { id?: string };
 export interface Membro {
     id: string;
     nome: string;
-    online: boolean;
+    status: Status;
+    dono: boolean;
     cargos: Cargo[]; // do mais alto para o mais baixo
 }
 
 export async function listarServidores(): Promise<Servidor[]> {
     const response = await fetchAutenticado("/api/servidor");
     if (!response.ok) throw new Error("Não foi possível carregar os servidores.");
+    return response.json();
+}
+
+export async function contarServidoresEmComum(usuarioId: string): Promise<number> {
+    const response = await fetchAutenticado(`/api/servidor/em-comum/${encodeURIComponent(usuarioId)}`);
+    if (!response.ok) throw new Error("Não foi possível contar os servidores em comum.");
     return response.json();
 }
 
@@ -75,13 +87,33 @@ export async function listarMembros(codigoConvite: string): Promise<Membro[]> {
     return response.json();
 }
 
-export async function renomearServidor(servidorId: string, nome: string): Promise<Servidor> {
+export async function editarServidor(servidorId: string, dados: Pick<Servidor, "nome" | "descricao" | "cor" | "icone">): Promise<Servidor> {
     const response = await fetchAutenticado(`/api/servidor/${encodeURIComponent(servidorId)}`, {
-        method: "PATCH",
-        body: JSON.stringify({ nome }),
+        method: "PUT",
+        body: JSON.stringify(dados),
     });
-    if (!response.ok) throw new Error("Não foi possível renomear o servidor.");
+    if (!response.ok) throw new Error("Não foi possível salvar o servidor.");
     return response.json();
+}
+
+// O link antigo para de funcionar.
+export async function trocarConvite(servidorId: string): Promise<Servidor> {
+    const response = await fetchAutenticado(`/api/servidor/${encodeURIComponent(servidorId)}/convite`, { method: "POST" });
+    if (!response.ok) throw new Error("Não foi possível gerar um link novo.");
+    return response.json();
+}
+
+export async function excluirServidor(servidorId: string): Promise<void> {
+    const response = await fetchAutenticado(`/api/servidor/${encodeURIComponent(servidorId)}`, { method: "DELETE" });
+    if (!response.ok) throw new Error("Não foi possível excluir o servidor.");
+}
+
+export async function expulsarMembro(servidorId: string, membroId: string): Promise<void> {
+    const response = await fetchAutenticado(
+        `/api/servidor/${encodeURIComponent(servidorId)}/membros/${encodeURIComponent(membroId)}`,
+        { method: "DELETE" },
+    );
+    if (!response.ok) throw new Error("Não foi possível expulsar o membro.");
 }
 
 export async function listarCargos(servidorId: string): Promise<Cargo[]> {

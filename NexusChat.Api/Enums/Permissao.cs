@@ -9,5 +9,6 @@ public enum Permissao
     GerenciarServidor = 2,
     GerenciarCargos = 4,
     GerenciarChats = 8,
-    Todas = Administrador | GerenciarServidor | GerenciarCargos | GerenciarChats
+    ExpulsarMembros = 16,
+    Todas = Administrador | GerenciarServidor | GerenciarCargos | GerenciarChats | ExpulsarMembros
 }

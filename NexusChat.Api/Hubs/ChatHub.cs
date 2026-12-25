@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using NexusChat.Enums;
 using NexusChat.Repositorio;
 using NexusChat.Services;
 
@@ -29,13 +30,13 @@ public class ChatHub : Hub
 
     public override async Task OnConnectedAsync()
     {
-        if (Context.UserIdentifier is { } id && _presenca.Entrar(id)) await AvisarPresenca(id);
+        if (Context.UserIdentifier is { } id && _presenca.Entrar(id, Context.ConnectionId)) await AvisarPresenca(id);
         await base.OnConnectedAsync();
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
-        if (Context.UserIdentifier is { } id && _presenca.Sair(id)) await AvisarPresenca(id);
+        if (Context.UserIdentifier is { } id && _presenca.Sair(id, Context.ConnectionId)) await AvisarPresenca(id);
         await base.OnDisconnectedAsync(exception);
     }
 
@@ -44,8 +45,12 @@ public class ChatHub : Hub
     {
         try
         {
+            // Quem escolheu ficar offline entra e sai sem ninguém saber.
+            var usuario = await _usuarioRepositorio.ObterPorId(id);
+            if (usuario is null || usuario.Status == StatusUsuario.Offline) return;
+
             var contatos = await _usuarioRepositorio.ListarContatos(id);
-            await Clients.Users([.. contatos, id]).SendAsync("PresencaMudou", id, _presenca.Online(id));
+            await Clients.Users([.. contatos, id]).SendAsync("PresencaMudou", id, _presenca.Visivel(usuario));
         }
         catch (Exception erro)
         {

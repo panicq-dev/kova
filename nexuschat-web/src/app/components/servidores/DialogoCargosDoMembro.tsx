@@ -54,7 +54,7 @@ export default function DialogoCargosDoMembro({
 
                 {carregando && <p className="text-sm text-texto-3">Carregando…</p>}
                 {!carregando && !erro && cargos.length === 0 && (
-                    <p className="text-sm text-texto-3">Nenhum cargo ainda. Crie em Cargos, nos três pontinhos do servidor.</p>
+                    <p className="text-sm text-texto-3">Nenhum cargo ainda. Crie em Cargos, nas configurações do servidor.</p>
                 )}
 
                 {cargos.length > 0 && (

@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { lerMencoes, listarMencoes, MencoesDoChat } from "@/services/mencaoService";
 import { listarAmigos, ouvirAvisos } from "@/services/amigoService";
-import { AmigoResponse } from "@/types/usuario";
+import { chatPrivado } from "@/services/chatPrivadoService";
+import { buscarUsuarioPorId, salvarStatus } from "@/services/usuarioService";
+import { AmigoResponse, Status, STATUS } from "@/types/usuario";
 import ChatPrivado from "./components/chat/ChatPrivado";
 import ChatServidor from "./components/chat/ChatServidor";
 import PainelChats from "./components/servidores/PainelChats";
@@ -12,6 +14,7 @@ import PainelMembros from "./components/servidores/PainelMembros";
 import { Chat, listarMembros, listarServidores, Membro, Servidor } from "@/services/servidorService";
 import Avatar from "./components/Avatar";
 import { somarMencoes } from "./components/ContadorMencoes";
+import PerfilUsuario, { AbrirPerfil } from "./components/PerfilUsuario";
 import PreviaConversa from "./components/PreviaConversa";
 import ListaServidores from "./components/servidores/ListaServidores";
 import BuscarAmigo from "./components/amigos/BuscarAmigo";
@@ -57,7 +60,7 @@ function TelaAmigos({ aoAceitar }: { aoAceitar: () => void }) {
 
 // ─── Barra de usuário (rodapé do painel) ─────────────────────────────────────
 
-function BarraUsuario() {
+function BarraUsuario({ status, onAbrirPerfil }: { status: Status; onAbrirPerfil: AbrirPerfil }) {
     const [username, setUsername] = useState("");
 
     useEffect(() => {
@@ -72,11 +75,18 @@ function BarraUsuario() {
 
     return (
         <div className="flex h-14 shrink-0 items-center gap-2 border-t border-linha px-2">
-            {username && <Avatar nome={username} online />}
-            <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-texto">{username}</p>
-                <p className="text-xs text-texto-3">Online</p>
-            </div>
+            <button
+                type="button"
+                title="Meu perfil"
+                onClick={(e) => onAbrirPerfil({ id: chatPrivado.getTokenInfo().userId, nome: username }, e.currentTarget)}
+                className="flex min-w-0 flex-1 items-center gap-2 rounded-md text-left transition-colors hover:bg-superficie"
+            >
+                {username && <Avatar nome={username} status={status} />}
+                <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-texto">{username}</span>
+                    <span className="block text-xs text-texto-3">{STATUS[status].nome}</span>
+                </span>
+            </button>
             <div className="flex items-center">
                 {acoes.map(({ Icon, rotulo }) => (
                     <button
@@ -103,7 +113,8 @@ export default function Home() {
     const [servidores, setServidores] = useState<Servidor[]>([]);
     const [servidorId, setServidorId] = useState<string | null>(null);
     const servidor = servidores.find((s) => s.id === servidorId);
-    const [chat, setChat] = useState<Chat | null>(null);
+    const [chatEscolhido, setChat] = useState<Chat | null>(null);
+    const chat = servidor ? chatEscolhido : null; // o servidor pode sumir: excluído, ou me expulsaram
     // Por código de convite. O painel e o chat usam a mesma lista, para a cor do cargo bater nos dois.
     const [membrosPorServidor, setMembrosPorServidor] = useState<Record<string, Membro[] | "erro">>({});
     const [conexoes, setConexoes] = useState(0); // cada conexão nova busca os membros de novo
@@ -120,6 +131,21 @@ export default function Home() {
         carregarMembros(codigoConvite).catch(() =>
             setMembrosPorServidor((atuais) => ({ ...atuais, [codigoConvite]: atuais[codigoConvite] ?? "erro" })));
     }, [codigoConvite, conexoes]);
+
+    const [meuStatus, setMeuStatus] = useState<Status>(Status.Online);
+    const [perfil, setPerfil] = useState<{ usuario: { id: string; nome: string }; posicao: DOMRect; souEu: boolean } | null>(null);
+    const abrirPerfil: AbrirPerfil = ({ id, nome }, alvo) =>
+        setPerfil({ usuario: { id, nome }, posicao: alvo.getBoundingClientRect(), souEu: id === chatPrivado.getTokenInfo().userId });
+    const membroDoPerfil = Array.isArray(membros) ? membros.find((m) => m.id === perfil?.usuario.id) : undefined;
+    const amigoDoPerfil = amigos.find((a) => a.id === perfil?.usuario.id);
+
+    function abrirConversa(amigo: AmigoResponse) {
+        setServidorId(null);
+        setChat(null);
+        setTela(null);
+        setSelecionado(amigo);
+        setPerfil(null);
+    }
 
     const [mencoes, setMencoes] = useState<MencoesDoChat[]>([]);
     const [visivel, setVisivel] = useState(true); // aba do navegador na frente
@@ -157,15 +183,21 @@ export default function Home() {
         setTela(null);
     }
 
-    function servidorRenomeado(novo: Servidor) {
+    function servidorEditado(novo: Servidor) {
         setServidores((atuais) => atuais.map((s) => (s.id === novo.id ? novo : s)));
     }
 
-    function mudarPresenca(id: string, online: boolean) {
-        const trocar = <T extends { id: string; online: boolean }>(lista: T[]) => lista.map((x) => (x.id === id ? { ...x, online } : x));
+    function mudarPresenca(id: string, status: Status) {
+        if (id === chatPrivado.getTokenInfo().userId) setMeuStatus(status);
+        const trocar = <T extends { id: string; status: Status }>(lista: T[]) => lista.map((x) => (x.id === id ? { ...x, status } : x));
         setAmigos(trocar);
         setMembrosPorServidor((atuais) =>
             Object.fromEntries(Object.entries(atuais).map(([codigo, lista]) => [codigo, lista === "erro" ? lista : trocar(lista)])));
+    }
+
+    async function mudarMeuStatus(status: Status) {
+        await salvarStatus(status);
+        mudarPresenca(chatPrivado.getTokenInfo().userId, status);
     }
 
     function carregarAmigos() {
@@ -187,10 +219,16 @@ export default function Home() {
             .then((salvos) => setServidores((atuais) => [...salvos, ...atuais.filter((a) => !salvos.some((x) => x.id === a.id))]))
             .catch(console.error);
         carregarAmigos();
+        buscarUsuarioPorId(chatPrivado.getTokenInfo().userId).then((eu) => setMeuStatus(eu.status ?? Status.Online)).catch(console.error);
         return ouvirAvisos({
             aoAceitarAmizade: carregarAmigos,
             aoMudarPresenca: mudarPresenca,
             aoMencionar: carregarMencoes,
+            aoMudarServidores: () => {
+                listarServidores().then(setServidores).catch(console.error);
+                carregarMencoes();
+                setConexoes((n) => n + 1);
+            },
             aoConectar: () => { carregarAmigos(); carregarMencoes(); setConexoes((n) => n + 1); },
         });
     }, []);
@@ -232,7 +270,17 @@ export default function Home() {
             <aside className="flex w-60 shrink-0 flex-col bg-painel">
 
                 {servidor ? (
-                    <PainelChats key={servidor.id} servidor={servidor} mencoes={mencoes} chatAtivo={chat} onSelecionar={setChat} onRenomear={servidorRenomeado} onMudarCargos={recarregarMembros} />
+                    <PainelChats
+                        key={servidor.id}
+                        servidor={servidor}
+                        membros={Array.isArray(membros) ? membros : []}
+                        mencoes={mencoes}
+                        chatAtivo={chat}
+                        onSelecionar={setChat}
+                        onEditar={servidorEditado}
+                        onExcluir={(id) => setServidores((atuais) => atuais.filter((s) => s.id !== id))}
+                        onMudarMembros={recarregarMembros}
+                    />
                 ) : (
                     <>
                 <div className="shrink-0 border-b border-linha p-3">
@@ -275,7 +323,7 @@ export default function Home() {
                                                 : "text-texto-2 hover:bg-superficie hover:text-texto"
                                         }`}
                                     >
-                                        <Avatar nome={amigo.nome} online={amigo.online} borda={ativo ? "var(--color-elevado)" : "var(--color-painel)"} />
+                                        <Avatar nome={amigo.nome} status={amigo.status} borda={ativo ? "var(--color-elevado)" : "var(--color-painel)"} />
                                         <span className="flex-1 truncate text-sm font-medium">{amigo.nome}</span>
                                         {ativo && (
                                             <X
@@ -298,15 +346,15 @@ export default function Home() {
                     </>
                 )}
 
-                <BarraUsuario />
+                <BarraUsuario status={meuStatus} onAbrirPerfil={abrirPerfil} />
             </aside>
 
             {/* ── Área principal ── */}
             <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
                 {servidor ? (
-                    chat && <ChatServidor key={chat.id} chat={chat} membros={Array.isArray(membros) ? membros : []} />
+                    chat && <ChatServidor key={chat.id} chat={chat} membros={Array.isArray(membros) ? membros : []} onAbrirPerfil={abrirPerfil} />
                 ) : selecionado ? (
-                    <ChatPrivado amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} online={amigos.find((a) => a.id === selecionado.id)?.online} />
+                    <ChatPrivado amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} status={amigos.find((a) => a.id === selecionado.id)?.status} onAbrirPerfil={abrirPerfil} />
                 ) : tela === "amigos" ? (
                     <TelaAmigos aoAceitar={carregarAmigos} />
                 ) : (
@@ -315,7 +363,21 @@ export default function Home() {
             </main>
 
             {/* ── Membros do servidor ── */}
-            {servidor?.codigoConvite && <PainelMembros servidor={servidor} membros={membros} onMudar={recarregarMembros} />}
+            {servidor?.codigoConvite && <PainelMembros servidor={servidor} membros={membros} onMudar={recarregarMembros} onAbrirPerfil={abrirPerfil} />}
+
+            {perfil && (
+                <PerfilUsuario
+                    usuario={perfil.usuario}
+                    posicao={perfil.posicao}
+                    souEu={perfil.souEu}
+                    status={perfil.souEu ? meuStatus : (membroDoPerfil ?? amigoDoPerfil)?.status}
+                    onMudarStatus={mudarMeuStatus}
+                    cargos={membroDoPerfil?.cargos}
+                    amigo={!!amigoDoPerfil}
+                    onConversar={amigoDoPerfil && selecionado?.id !== amigoDoPerfil.id ? () => abrirConversa(amigoDoPerfil) : undefined}
+                    onFechar={() => setPerfil(null)}
+                />
+            )}
         </div>
     );
 }

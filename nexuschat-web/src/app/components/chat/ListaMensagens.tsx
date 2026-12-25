@@ -1,6 +1,7 @@
 import { MensagemSalva } from "@/services/chatPrivadoService";
 import { Membro } from "@/services/servidorService";
 import Avatar, { corDoNome } from "../Avatar";
+import { AbrirPerfil } from "../PerfilUsuario";
 import { enderecoDoLink, separarLinks } from "./links";
 import { menciona, separarMencoes } from "./mencoes";
 
@@ -25,10 +26,11 @@ export function paraTela(m: MensagemSalva): Mensagem {
 // Mensagens seguidas da mesma pessoa ficam agrupadas. Usada no chat privado e no de servidor.
 // No servidor (com membros), o nome tem a cor do cargo mais alto; sem cargo, a cor normal do texto.
 // Lá também valem as menções, e a mensagem que menciona meuNome fica destacada.
-export default function ListaMensagens({ mensagens, membros, meuNome = "" }: {
+export default function ListaMensagens({ mensagens, membros, meuNome = "", onAbrirPerfil }: {
     mensagens: Mensagem[];
     membros?: Membro[];
     meuNome?: string;
+    onAbrirPerfil: AbrirPerfil;
 }) {
     const cargos = new Map(membros?.map((m) => [m.id, m.cargos[0]]));
     const nomes = membros?.map((m) => m.nome) ?? [];
@@ -43,6 +45,7 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "" }: {
             {mensagens.map((msg, index) => {
                 const grupo = iniciaGrupo(index);
                 const partes = separarLinks(msg.texto);
+                const autor = { id: msg.remetenteId, nome: msg.remetenteNome };
                 const paraMim = partes.some((parte, i) => i % 2 === 0 && menciona(parte, meuNome));
 
                 return (
@@ -52,7 +55,10 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "" }: {
                     >
                         <div className="w-10 shrink-0">
                             {grupo ? (
-                                <Avatar nome={msg.remetenteNome} tamanho={40} />
+                                // Fora do Tab: o nome ao lado abre o mesmo perfil.
+                                <button type="button" tabIndex={-1} aria-hidden onClick={(e) => onAbrirPerfil(autor, e.currentTarget)} className="block rounded-full">
+                                    <Avatar nome={msg.remetenteNome} tamanho={40} />
+                                </button>
                             ) : (
                                 <span className="flex h-6 items-center justify-end text-[11px] tabular-nums text-texto-3 opacity-0 transition-opacity group-hover:opacity-100">
                                     {msg.hora}
@@ -63,9 +69,14 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "" }: {
                         <div className="min-w-0 flex-1">
                             {grupo && (
                                 <div className="flex items-baseline gap-2">
-                                    <span className="text-sm font-medium" style={{ color: membros ? cargos.get(msg.remetenteId)?.cor : corDoNome(msg.remetenteNome) }}>
+                                    <button
+                                        type="button"
+                                        onClick={(e) => onAbrirPerfil(autor, e.currentTarget)}
+                                        className="text-sm font-medium hover:underline"
+                                        style={{ color: membros ? cargos.get(msg.remetenteId)?.cor : corDoNome(msg.remetenteNome) }}
+                                    >
                                         {msg.remetenteNome} {cargos.get(msg.remetenteId)?.icone}
-                                    </span>
+                                    </button>
                                     <span className="text-xs tabular-nums text-texto-3">{msg.hora}</span>
                                 </div>
                             )}

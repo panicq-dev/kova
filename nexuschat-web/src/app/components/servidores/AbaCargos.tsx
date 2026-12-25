@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import {
     Cargo, CargoEditado, excluirCargo, listarCargos, ordenarCargos, PERMISSOES, podeMexer, salvarCargo, Servidor,
@@ -9,25 +9,23 @@ import {
 const secundario = "h-10 rounded-lg px-4 text-sm font-medium text-texto-2 transition-colors hover:bg-elevado hover:text-texto";
 const botaoOrdem = "flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-texto-3 transition-colors hover:text-texto disabled:cursor-not-allowed disabled:opacity-30";
 
-const CORES = ["#1abc9c", "#2ecc71", "#3498db", "#9b59b6", "#e91e63", "#f1c40f", "#e67e22", "#e74c3c", "#99aab5"];
-const ICONES = ["👑", "🛡️", "⭐", "🔥", "💎", "🎮", "🎵", "🤖"];
+export const CORES = ["#1abc9c", "#2ecc71", "#3498db", "#9b59b6", "#e91e63", "#f1c40f", "#e67e22", "#e74c3c", "#99aab5"];
+export const ICONES = ["👑", "🛡️", "⭐", "🔥", "💎", "🎮", "🎵", "🤖"];
 const NOVO: CargoEditado = { nome: "", permissoes: 0, cor: "#99aab5", icone: null };
 
 // Fica com o último emoji digitado; letras e outros textos são ignorados.
-function ultimoEmoji(texto: string): string | null {
+export function ultimoEmoji(texto: string): string | null {
     const partes = [...new Intl.Segmenter("pt-BR", { granularity: "grapheme" }).segment(texto)].map((p) => p.segment);
     return partes.filter((p) => /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u.test(p)).at(-1) ?? null;
 }
 
 // Cria, configura e ordena os cargos do servidor.
-export default function DialogoCargos({
+export default function AbaCargos({
     servidor,
     onMudar,
-    onFechar,
 }: {
     servidor: Servidor;
     onMudar: () => Promise<void>;
-    onFechar: () => void;
 }) {
     const [cargos, setCargos] = useState<Cargo[]>([]);
     const [carregando, setCarregando] = useState(true);
@@ -35,10 +33,8 @@ export default function DialogoCargos({
     const [confirmando, setConfirmando] = useState(false);
     const [salvando, setSalvando] = useState(false);
     const [erro, setErro] = useState("");
-    const dialogo = useRef<HTMLDialogElement>(null);
 
     useEffect(() => {
-        dialogo.current?.showModal();
         listarCargos(servidor.id)
             .then((salvos) => {
                 setCargos(salvos);
@@ -96,15 +92,10 @@ export default function DialogoCargos({
     }
 
     return (
-        <dialog
-            ref={dialogo}
-            onClose={onFechar}
-            aria-labelledby="titulo-cargos"
-            className="m-auto w-[min(440px,calc(100vw-32px))] rounded-2xl border border-linha bg-painel p-6 text-texto backdrop:bg-black/60"
-        >
+        <div className="max-w-lg">
             {editando ? (
                 <form onSubmit={enviar} className="flex flex-col gap-4">
-                    <h2 id="titulo-cargos" className="font-titulo text-xl font-medium">
+                    <h2 className="font-titulo text-xl font-medium">
                         {editando.id ? "Editar cargo" : "Criar cargo"}
                     </h2>
 
@@ -131,7 +122,7 @@ export default function DialogoCargos({
                                     aria-pressed={editando.cor === cor}
                                     onClick={() => setEditando({ ...editando, cor })}
                                     style={{ backgroundColor: cor }}
-                                    className="h-7 w-7 rounded-full ring-offset-2 ring-offset-painel aria-pressed:ring-2 aria-pressed:ring-texto"
+                                    className="h-7 w-7 rounded-full ring-offset-2 ring-offset-fundo aria-pressed:ring-2 aria-pressed:ring-texto"
                                 />
                             ))}
                             <input
@@ -225,7 +216,7 @@ export default function DialogoCargos({
             ) : (
                 <div className="flex flex-col gap-4">
                     <div>
-                        <h2 id="titulo-cargos" className="font-titulo text-xl font-medium">Cargos</h2>
+                        <h2 className="font-titulo text-xl font-medium">Cargos</h2>
                         {cargos.length > 1 && (
                             <p className="mt-1 text-xs text-texto-3">Quem tem vários cargos aparece com a cor e no grupo do que está mais acima.</p>
                         )}
@@ -237,7 +228,7 @@ export default function DialogoCargos({
                     )}
 
                     {cargos.length > 0 && (
-                        <div className="flex max-h-80 flex-col gap-0.5 overflow-y-auto">
+                        <div className="flex flex-col gap-0.5">
                             {cargos.map((cargo, i) => (
                                 <div key={cargo.id} className="flex shrink-0 items-center rounded-md pr-1 transition-colors hover:bg-elevado">
                                     <button
@@ -280,18 +271,15 @@ export default function DialogoCargos({
 
                     {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}
 
-                    <div className="flex justify-between gap-2">
-                        <button
-                            type="button"
-                            onClick={() => abrirEdicao(NOVO)}
-                            className="h-10 rounded-lg bg-destaque px-4 text-sm font-medium text-white transition-colors hover:bg-destaque-hover"
-                        >
-                            Criar cargo
-                        </button>
-                        <button type="button" onClick={() => dialogo.current?.close()} className={secundario}>Fechar</button>
-                    </div>
+                    <button
+                        type="button"
+                        onClick={() => abrirEdicao(NOVO)}
+                        className="h-10 self-start rounded-lg bg-destaque px-4 text-sm font-medium text-white transition-colors hover:bg-destaque-hover"
+                    >
+                        Criar cargo
+                    </button>
                 </div>
             )}
-        </dialog>
+        </div>
     );
 }

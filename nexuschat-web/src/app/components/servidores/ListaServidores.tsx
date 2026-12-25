@@ -2,7 +2,7 @@
 
 import { FormEvent, useRef, useState } from "react";
 import { Camera, Plus, X } from "lucide-react";
-import { corDoNome } from "../Avatar";
+import IconeServidor from "./IconeServidor";
 import ContadorMencoes, { somarMencoes } from "../ContadorMencoes";
 import { MencoesDoChat } from "@/services/mencaoService";
 import { criarServidor, Servidor } from "@/services/servidorService";
@@ -59,12 +59,7 @@ export default function ListaServidores({
                         onClick={() => onSelecionar(s)}
                         className="relative rounded-2xl border-2 border-transparent aria-[current=true]:border-texto"
                     >
-                        <div
-                            className="flex h-12 w-12 items-center justify-center rounded-2xl font-titulo text-lg font-medium text-fundo"
-                            style={{ backgroundColor: corDoNome(s.nome) }}
-                        >
-                            {s.nome.charAt(0).toUpperCase()}
-                        </div>
+                        <IconeServidor servidor={s} />
                         <ContadorMencoes
                             total={somarMencoes(mencoes.filter((m) => m.servidorId === s.id))}
                             className="absolute -bottom-0.5 -right-0.5 ring-2 ring-fundo"

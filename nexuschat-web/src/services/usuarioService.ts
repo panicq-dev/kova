@@ -1,6 +1,6 @@
 import { fetchAutenticado } from "@/services/authService";
 
-import { UsuarioResponse } from "@/types/usuario";
+import { Status, UsuarioResponse } from "@/types/usuario";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -45,4 +45,21 @@ export async function buscarUsuarioPorId(id: string): Promise<UsuarioResponse> {
         throw new Error(`Erro ao buscar usuário: HTTP ${response.status}`);
     }
     return response.json();
+}
+
+// Campo vazio apaga o que estava salvo.
+export async function salvarPerfil(perfil: { bio: string; pronomes: string }): Promise<void> {
+    const response = await fetchAutenticado("/api/usuario/perfil", {
+        method: "PUT",
+        body: JSON.stringify(perfil),
+    });
+    if (!response.ok) throw new Error("Não foi possível salvar o perfil.");
+}
+
+export async function salvarStatus(status: Status): Promise<void> {
+    const response = await fetchAutenticado("/api/usuario/status", {
+        method: "PUT",
+        body: JSON.stringify({ status }),
+    });
+    if (!response.ok) throw new Error("Não foi possível mudar o status.");
 }

@@ -7,7 +7,7 @@ import MenuServidor from "./MenuServidor";
 import ContadorMencoes, { somarMencoes } from "../ContadorMencoes";
 import { MencoesDoChat } from "@/services/mencaoService";
 import {
-    Categoria, Chat, excluirCategoria, excluirChat, listarCategorias, listarChats, Permissao, pode, salvarCategoria, salvarChat, Servidor,
+    Categoria, Chat, excluirCategoria, excluirChat, listarCategorias, listarChats, Membro, Permissao, pode, salvarCategoria, salvarChat, Servidor,
 } from "@/services/servidorService";
 
 const botao = "flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-texto-3 transition-colors hover:bg-elevado hover:text-texto";
@@ -17,18 +17,22 @@ const lapis = `${botao} focus-visible:opacity-100 [@media(hover:hover)]:opacity-
 // Painel lateral do servidor aberto: chats soltos em cima e, abaixo, os de cada categoria.
 export default function PainelChats({
     servidor,
+    membros,
     mencoes,
     chatAtivo,
     onSelecionar,
-    onRenomear,
-    onMudarCargos,
+    onEditar,
+    onExcluir,
+    onMudarMembros,
 }: {
     servidor: Servidor;
+    membros: Membro[];
     mencoes: MencoesDoChat[];
     chatAtivo: Chat | null;
     onSelecionar: (chat: Chat | null) => void;
-    onRenomear: (servidor: Servidor) => void;
-    onMudarCargos: () => Promise<void>;
+    onEditar: (servidor: Servidor) => void;
+    onExcluir: (servidorId: string) => void;
+    onMudarMembros: () => Promise<void>;
 }) {
     const [chats, setChats] = useState<Chat[]>([]);
     const [categorias, setCategorias] = useState<Categoria[]>([]);
@@ -123,9 +127,20 @@ export default function PainelChats({
     return (
         <>
             <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-linha pl-4 pr-2">
-                <h2 className="truncate font-titulo font-medium">{servidor.nome}</h2>
+                <div className="min-w-0">
+                    <h2 className="truncate font-titulo font-medium">{servidor.nome}</h2>
+                    {servidor.descricao && <p title={servidor.descricao} className="truncate text-xs text-texto-3">{servidor.descricao}</p>}
+                </div>
                 {servidor.codigoConvite && (
-                    <MenuServidor servidor={servidor} codigoConvite={servidor.codigoConvite} onRenomear={onRenomear} onMudarCargos={onMudarCargos} onCriar={criar} />
+                    <MenuServidor
+                        servidor={servidor}
+                        membros={membros}
+                        codigoConvite={servidor.codigoConvite}
+                        onEditar={onEditar}
+                        onExcluir={onExcluir}
+                        onMudarMembros={onMudarMembros}
+                        onCriar={criar}
+                    />
                 )}
             </div>
 

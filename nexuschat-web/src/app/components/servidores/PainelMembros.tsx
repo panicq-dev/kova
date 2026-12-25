@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { PanelRightClose, Tag, Users } from "lucide-react";
 import Avatar from "../Avatar";
+import { AbrirPerfil } from "../PerfilUsuario";
 import DialogoCargosDoMembro from "./DialogoCargosDoMembro";
 import { Cargo, Membro, Permissao, pode, Servidor } from "@/services/servidorService";
 
@@ -12,6 +13,7 @@ interface Props {
     servidor: Servidor;
     membros?: Membro[] | "erro"; // sem valor enquanto carrega
     onMudar: () => Promise<void>;
+    onAbrirPerfil: AbrirPerfil;
 }
 
 // Aba da direita do servidor aberto: abre e fecha.
@@ -55,7 +57,7 @@ function agrupar(membros: Membro[]) {
     return [...grupos.values()].sort((a, b) => (a.cargo?.posicao ?? Infinity) - (b.cargo?.posicao ?? Infinity));
 }
 
-function ListaMembros({ servidor, membros, onMudar }: Props) {
+function ListaMembros({ servidor, membros, onMudar, onAbrirPerfil }: Props) {
     const [editandoId, setEditandoId] = useState<string | null>(null);
     const editando = Array.isArray(membros) ? membros.find((m) => m.id === editandoId) : undefined;
 
@@ -72,15 +74,18 @@ function ListaMembros({ servidor, membros, onMudar }: Props) {
                     </h3>
                     <ul className="flex flex-col gap-0.5">
                         {doGrupo.map((membro) => (
-                            <li key={membro.id} className="flex min-h-9 items-center gap-2 px-2 py-1 text-sm font-medium text-texto-2">
-                                <Avatar nome={membro.nome} tamanho={24} online={membro.online} />
-                                <p
-                                    className="min-w-0 flex-1 truncate"
-                                    style={{ color: cargo?.cor }}
+                            <li key={membro.id} className="flex min-h-9 items-center rounded-md text-sm font-medium text-texto-2 transition-colors hover:bg-superficie">
+                                <button
+                                    type="button"
+                                    onClick={(e) => onAbrirPerfil(membro, e.currentTarget)}
                                     title={membro.cargos.map((c) => c.nome).join(", ") || undefined}
+                                    className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left"
                                 >
-                                    {membro.nome} {cargo?.icone}
-                                </p>
+                                    <Avatar nome={membro.nome} tamanho={24} status={membro.status} />
+                                    <span className="min-w-0 flex-1 truncate" style={{ color: cargo?.cor }}>
+                                        {membro.nome} {cargo?.icone}
+                                    </span>
+                                </button>
                                 {pode(servidor, Permissao.GerenciarCargos) && (
                                     <button
                                         type="button"

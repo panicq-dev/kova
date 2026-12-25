@@ -30,6 +30,15 @@ public class ServidorController : ControllerBase
         return Ok(await _servidorService.Listar(meuId));
     }
 
+    [HttpGet("em-comum/{usuarioId}")]
+    public async Task<IActionResult> ContarEmComum(string usuarioId)
+    {
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
+
+        return Ok(await _servidorService.ContarEmComum(meuId, usuarioId));
+    }
+
     [HttpPost]
     public async Task<IActionResult> Criar(CriarServidorRequest request)
     {
@@ -66,16 +75,46 @@ public class ServidorController : ControllerBase
         return Ok(membros);
     }
 
-    [HttpPatch("{id}")]
-    public async Task<IActionResult> Renomear(string id, RenomearServidorRequest request)
+    [HttpPut("{id}")]
+    public async Task<IActionResult> Editar(string id, EditarServidorRequest request)
     {
         var meuId = MeuId;
         if (meuId is null) return Unauthorized();
 
-        var servidor = await _servidorService.Renomear(meuId, id, request);
+        var servidor = await _servidorService.Editar(meuId, id, request);
         if (servidor is null) return Forbid();
 
         return Ok(servidor);
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Excluir(string id)
+    {
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
+
+        return await _servidorService.Excluir(meuId, id) ? NoContent() : Forbid();
+    }
+
+    [HttpPost("{id}/convite")]
+    public async Task<IActionResult> TrocarConvite(string id)
+    {
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
+
+        var servidor = await _servidorService.TrocarConvite(meuId, id);
+        if (servidor is null) return Forbid();
+
+        return Ok(servidor);
+    }
+
+    [HttpDelete("{id}/membros/{membroId}")]
+    public async Task<IActionResult> ExpulsarMembro(string id, string membroId)
+    {
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
+
+        return await _servidorService.ExpulsarMembro(meuId, id, membroId) ? NoContent() : Forbid();
     }
 
     [HttpGet("{id}/cargos")]

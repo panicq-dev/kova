@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Microsoft.AspNetCore.SignalR;
 using NexusChat.DTOs.Request;
 using NexusChat.DTOs.Response;
 using NexusChat.Enums;
@@ -15,17 +16,20 @@ public class ServidorService : IServidorService
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly IChatRepositorio _chatRepositorio;
     private readonly Presenca _presenca;
+    private readonly IHubContext<ChatHub> _hub;
 
     public ServidorService(
         IServidorRepositorio servidorRepositorio,
         IUsuarioRepositorio usuarioRepositorio,
         IChatRepositorio chatRepositorio,
-        Presenca presenca)
+        Presenca presenca,
+        IHubContext<ChatHub> hub)
     {
         _servidorRepositorio = servidorRepositorio;
         _usuarioRepositorio = usuarioRepositorio;
         _chatRepositorio = chatRepositorio;
         _presenca = presenca;
+        _hub = hub;
     }
 
     public async Task<List<ServidorResponse>> Listar(string usuarioId)
@@ -33,6 +37,11 @@ public class ServidorService : IServidorService
         var servidores = await _servidorRepositorio.ListarPorMembro(usuarioId);
         var cargos = await _servidorRepositorio.ListarCargosDoUsuario(usuarioId);
         return servidores.Select(s => ParaResponse(s, usuarioId, cargos)).ToList();
+    }
+
+    public Task<int> ContarEmComum(string usuarioId, string outroId)
+    {
+        return _servidorRepositorio.ContarEmComum(usuarioId, outroId);
     }
 
     // null se o usuário não existir mais
@@ -45,7 +54,7 @@ public class ServidorService : IServidorService
         {
             Nome = request.Nome.Trim(),
             DonoId = usuario.Id,
-            CodigoConvite = RandomNumberGenerator.GetHexString(10)
+            CodigoConvite = NovoCodigo()
         };
         servidor.Membros.Add(usuario);
 
@@ -85,22 +94,92 @@ public class ServidorService : IServidorService
         {
             Id = m.Id,
             Nome = m.UserName!,
-            Online = _presenca.Online(m.Id),
+            Status = _presenca.Visivel(m),
+            Dono = m.Id == servidor.DonoId,
             Cargos = m.Cargos.Select(ParaResponse).ToList()
         }).ToList();
     }
 
     // null se não puder gerenciar o servidor
-    public async Task<ServidorResponse?> Renomear(string usuarioId, string servidorId, RenomearServidorRequest request)
+    public async Task<ServidorResponse?> Editar(string usuarioId, string servidorId, EditarServidorRequest request)
     {
-        var servidor = await _servidorRepositorio.BuscarPorId(servidorId);
-        if (servidor is null || !(await ObterPermissoes(usuarioId, servidorId)).HasFlag(Permissao.GerenciarServidor))
-            return null;
+        var servidor = await BuscarSePuderGerenciar(usuarioId, servidorId);
+        if (servidor is null) return null;
 
         servidor.Nome = request.Nome.Trim();
+        servidor.Descricao = string.IsNullOrWhiteSpace(request.Descricao) ? null : request.Descricao.Trim();
+        servidor.Cor = request.Cor;
+        servidor.Icone = string.IsNullOrWhiteSpace(request.Icone) ? null : request.Icone;
         await _servidorRepositorio.Salvar();
+        await AvisarMudanca(await IdsDosMembros(servidorId));
         return await ParaResponse(servidor, usuarioId);
     }
+
+    // O link antigo para de funcionar. null se não puder gerenciar o servidor
+    public async Task<ServidorResponse?> TrocarConvite(string usuarioId, string servidorId)
+    {
+        var servidor = await BuscarSePuderGerenciar(usuarioId, servidorId);
+        if (servidor is null) return null;
+
+        servidor.CodigoConvite = NovoCodigo();
+        await _servidorRepositorio.Salvar();
+        await AvisarMudanca(await IdsDosMembros(servidorId));
+        return await ParaResponse(servidor, usuarioId);
+    }
+
+    // Só o dono. false se não puder
+    public async Task<bool> Excluir(string usuarioId, string servidorId)
+    {
+        var servidor = await _servidorRepositorio.BuscarPorId(servidorId);
+        if (servidor is null || servidor.DonoId != usuarioId) return false;
+
+        var membros = await IdsDosMembros(servidorId);
+        await _servidorRepositorio.Excluir(servidor);
+        await AvisarMudanca(membros);
+        return true;
+    }
+
+    // Ninguém expulsa o dono, a si mesmo nem quem tem mais poder; administrador, só o dono expulsa.
+    // false se não puder ou se a pessoa não for membro
+    public async Task<bool> ExpulsarMembro(string usuarioId, string servidorId, string membroId)
+    {
+        var servidor = await _servidorRepositorio.BuscarPorId(servidorId);
+        if (servidor is null || membroId == servidor.DonoId || membroId == usuarioId) return false;
+
+        if (servidor.DonoId != usuarioId)
+        {
+            var minhas = await ObterPermissoes(usuarioId, servidorId);
+            var doMembro = await ObterPermissoes(membroId, servidorId);
+            if (!minhas.HasFlag(Permissao.ExpulsarMembros)
+                || doMembro.HasFlag(Permissao.Administrador)
+                || !minhas.HasFlag(doMembro)) return false;
+        }
+
+        var membros = await IdsDosMembros(servidorId);
+        if (!await _servidorRepositorio.RemoverMembro(servidorId, membroId)) return false;
+
+        // Quem estava com um chat aberto continuaria recebendo as mensagens novas.
+        foreach (var chat in await _chatRepositorio.ListarPorServidor(servidorId))
+            foreach (var conexao in _presenca.Conexoes(membroId))
+                await _hub.Groups.RemoveFromGroupAsync(conexao, chat.Id);
+
+        await AvisarMudanca(membros);
+        return true;
+    }
+
+    private static string NovoCodigo() => RandomNumberGenerator.GetHexString(10);
+
+    private async Task<Servidor?> BuscarSePuderGerenciar(string usuarioId, string servidorId)
+    {
+        var servidor = await _servidorRepositorio.BuscarPorId(servidorId);
+        return servidor is not null && (await ObterPermissoes(usuarioId, servidorId)).HasFlag(Permissao.GerenciarServidor) ? servidor : null;
+    }
+
+    private async Task<List<string>> IdsDosMembros(string servidorId) =>
+        (await _servidorRepositorio.BuscarMembros(servidorId)).Select(m => m.Id).ToList();
+
+    // O site busca a lista de servidores e os membros de novo.
+    private Task AvisarMudanca(List<string> usuarioIds) => _hub.Clients.Users(usuarioIds).SendAsync("ServidoresMudaram");
 
     // null se não fizer parte do servidor
     public async Task<List<CargoResponse>?> ListarCargos(string usuarioId, string servidorId)
@@ -257,6 +336,9 @@ public class ServidorService : IServidorService
     {
         Id = servidor.Id,
         Nome = servidor.Nome,
+        Descricao = servidor.Descricao,
+        Cor = servidor.Cor,
+        Icone = servidor.Icone,
         CodigoConvite = servidor.CodigoConvite,
         SouDono = servidor.DonoId == usuarioId,
         Permissoes = Somar(servidor, usuarioId, cargosDoUsuario)

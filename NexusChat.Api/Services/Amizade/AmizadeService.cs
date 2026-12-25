@@ -282,7 +282,7 @@ public class AmizadeService : IAmizadeService
                 {
                     Id = usuario.Id,
                     Nome = usuario.UserName ?? string.Empty,
-                    Online = _presenca.Online(usuario.Id)
+                    Status = _presenca.Visivel(usuario)
                 });
             }
         }

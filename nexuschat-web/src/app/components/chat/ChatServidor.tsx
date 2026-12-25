@@ -6,10 +6,11 @@ import { chatService } from "@/services/chatGeralService";
 import { Chat, Membro } from "@/services/servidorService";
 import CampoComMencoes from "./CampoComMencoes";
 import ListaMensagens, { Mensagem, paraTela } from "./ListaMensagens";
+import { AbrirPerfil } from "../PerfilUsuario";
 
 type Status = "conectando" | "conectado" | "offline";
 
-export default function ChatServidor({ chat, membros }: { chat: Chat; membros: Membro[] }) {
+export default function ChatServidor({ chat, membros, onAbrirPerfil }: { chat: Chat; membros: Membro[]; onAbrirPerfil: AbrirPerfil }) {
     const { id: chatId, nome } = chat;
     const [status, setStatus] = useState<Status>("conectando");
     const [mensagens, setMensagens] = useState<Mensagem[]>([]);
@@ -87,7 +88,7 @@ export default function ChatServidor({ chat, membros }: { chat: Chat; membros: M
                     {status === "conectado" && mensagens.length === 0 && (
                         <p className="mt-1 px-4 text-sm text-texto-3">Nenhuma mensagem ainda</p>
                     )}
-                    <ListaMensagens mensagens={mensagens} membros={membros} meuNome={meuNome} />
+                    <ListaMensagens mensagens={mensagens} membros={membros} meuNome={meuNome} onAbrirPerfil={onAbrirPerfil} />
                 </div>
             </div>
 

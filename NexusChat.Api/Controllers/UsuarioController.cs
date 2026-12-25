@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NexusChat.DTOs;
@@ -58,11 +59,38 @@ public class UsuarioController : ControllerBase
         return Ok(usuario);
     }
 
+    // Só o próprio: o usuário vem do token.
+    private string? MeuId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+
+    [Authorize]
+    [HttpPut("perfil")]
+    public async Task<IActionResult> SalvarPerfil(SalvarPerfilRequest request)
+    {
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
+
+        return await _usuarioService.SalvarPerfil(meuId, request)
+            ? NoContent()
+            : BadRequest(new { mensagem = "Não foi possível salvar o perfil." });
+    }
+
+    [Authorize]
+    [HttpPut("status")]
+    public async Task<IActionResult> SalvarStatus(SalvarStatusRequest request)
+    {
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
+
+        return await _usuarioService.SalvarStatus(meuId, request)
+            ? NoContent()
+            : BadRequest(new { mensagem = "Não foi possível salvar o status." });
+    }
+
     [Authorize]
     [HttpGet("{id}")]
     public async Task<IActionResult> BuscarPorId(string id)
     {
-        var usuario = await _usuarioService.BuscarPorId(id);
+        var usuario = await _usuarioService.BuscarPorId(id, MeuId);
         if (usuario is null) return NotFound(new { mensagem = "Usuário não encontrado." });
         return Ok(usuario);
     }
