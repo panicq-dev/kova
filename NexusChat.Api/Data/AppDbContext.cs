@@ -18,6 +18,7 @@ public class AppDbContext :  IdentityDbContext<Usuario>
     public DbSet<Chat> Chats { get; set; }
     public DbSet<Cargo> Cargos { get; set; }
     public DbSet<Categoria> Categorias { get; set; }
+    public DbSet<Mencao> Mencoes { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -69,6 +70,9 @@ public class AppDbContext :  IdentityDbContext<Usuario>
                 .HasForeignKey(c => c.CategoriaId)
                 .OnDelete(DeleteBehavior.SetNull);
         });
+
+        // Excluir a mensagem (ou o chat) leva as menções junto.
+        builder.Entity<Mencao>().HasKey(m => new { m.UsuarioId, m.MensagemId });
 
         builder.Entity<Mensagem>(entity =>
         {

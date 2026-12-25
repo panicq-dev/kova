@@ -9,4 +9,6 @@ public interface IMensagemService
     public Task<bool> PodeAcessarChat(string usuarioId, string chatId);
     public Task<List<MensagemResponse>?> HistoricoDoChat(string usuarioId, string chatId);
     public Task<MensagemResponse?> EnviarNoChat(string remetenteId, string remetenteNome, string chatId, string texto);
+    public Task<List<MencoesResponse>> ListarMencoes(string usuarioId);
+    public Task LerMencoes(string usuarioId, string chatId);
 }

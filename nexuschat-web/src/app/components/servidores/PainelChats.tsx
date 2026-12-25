@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { ChevronDown, FolderPlus, Hash, Pencil, Plus } from "lucide-react";
 import DialogoChat, { Editado } from "./DialogoChat";
 import MenuServidor from "./MenuServidor";
+import ContadorMencoes, { somarMencoes } from "../ContadorMencoes";
+import { MencoesDoChat } from "@/services/mencaoService";
 import {
     Categoria, Chat, excluirCategoria, excluirChat, listarCategorias, listarChats, Permissao, pode, salvarCategoria, salvarChat, Servidor,
 } from "@/services/servidorService";
@@ -15,12 +17,14 @@ const lapis = `${botao} focus-visible:opacity-100 [@media(hover:hover)]:opacity-
 // Painel lateral do servidor aberto: chats soltos em cima e, abaixo, os de cada categoria.
 export default function PainelChats({
     servidor,
+    mencoes,
     chatAtivo,
     onSelecionar,
     onRenomear,
     onMudarCargos,
 }: {
     servidor: Servidor;
+    mencoes: MencoesDoChat[];
     chatAtivo: Chat | null;
     onSelecionar: (chat: Chat | null) => void;
     onRenomear: (servidor: Servidor) => void;
@@ -69,6 +73,8 @@ export default function PainelChats({
         if (chatAtivo?.id === id) onSelecionar(restantes[0] ?? null);
     }
 
+    const mencoesDe = (chat: Chat) => somarMencoes(mencoes.filter((m) => m.chatId === chat.id));
+
     const linha = (chat: Chat) => (
         <div
             key={chat.id}
@@ -85,6 +91,7 @@ export default function PainelChats({
                 <Hash size={16} strokeWidth={1.5} className="shrink-0 text-texto-3" />
                 <span className="truncate">{chat.nome}</span>
             </button>
+            <ContadorMencoes total={mencoesDe(chat)} />
             {gerencia && (
                 <button
                     type="button"
@@ -148,8 +155,8 @@ export default function PainelChats({
 
                 {categorias.map((categoria) => {
                     const fechada = fechadas.includes(categoria.id);
-                    // Fechada, a categoria ainda mostra o chat que está aberto.
-                    const visiveis = chats.filter((c) => c.categoriaId === categoria.id && (!fechada || c.id === chatAtivo?.id));
+                    // Fechada, a categoria ainda mostra o chat aberto e os que têm menção.
+                    const visiveis = chats.filter((c) => c.categoriaId === categoria.id && (!fechada || c.id === chatAtivo?.id || mencoesDe(c) > 0));
                     return (
                         <section key={categoria.id} className="mt-4">
                             <div className="group mb-1 flex items-center pr-1">

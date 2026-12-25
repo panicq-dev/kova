@@ -8,4 +8,7 @@ public interface IMensagemRepositorio
     Task<List<MensagemResponse>> ListarPrivadas(string usuarioId1, string usuarioId2);
     Task<List<MensagemResponse>> ListarPorChat(string chatId);
     Task Criar(Mensagem mensagem);
+    Task<Dictionary<string, string>> BuscarMembrosPorNome(string chatId, List<string> nomes);
+    Task<List<MencoesResponse>> ListarMencoes(string usuarioId);
+    Task ExcluirMencoes(string usuarioId, string chatId);
 }

@@ -78,9 +78,10 @@ export async function aceitarPedido(amizadeId: string): Promise<SolicitacaoAmiza
 
 // Enquanto está aberta, esta conexão também é o que me deixa online para os outros.
 // Devolve a função que para de escutar.
-export function ouvirAvisos({ aoAceitarAmizade, aoMudarPresenca, aoConectar }: {
+export function ouvirAvisos({ aoAceitarAmizade, aoMudarPresenca, aoMencionar, aoConectar }: {
     aoAceitarAmizade: () => void; // alguém aceitou um pedido que eu enviei
     aoMudarPresenca: (usuarioId: string, online: boolean) => void;
+    aoMencionar: () => void; // alguém me mencionou em um servidor
     aoConectar: () => void; // também ao reconectar: avisos podem ter se perdido enquanto estava sem conexão
 }): () => void {
     // Conexão própria: a do chat privado só existe com uma conversa aberta.
@@ -92,6 +93,7 @@ export function ouvirAvisos({ aoAceitarAmizade, aoMudarPresenca, aoConectar }: {
 
     conexao.on("AmizadeAceita", aoAceitarAmizade);
     conexao.on("PresencaMudou", aoMudarPresenca);
+    conexao.on("Mencionado", aoMencionar);
     conexao.onreconnected(aoConectar);
     conexao.start().then(aoConectar).catch(() => {});
 

@@ -18,4 +18,6 @@ public class Mensagem
     public string Texto { get; set; } = string.Empty;
 
     public DateTime EnviadaEm { get; set; } = DateTime.UtcNow;
+
+    public List<Mencao> Mencoes { get; set; } = new();
 }

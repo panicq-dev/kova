@@ -365,6 +365,21 @@ namespace NexusChat.Migrations
                     b.ToTable("Chats");
                 });
 
+            modelBuilder.Entity("NexusChat.Models.Mencao", b =>
+                {
+                    b.Property<string>("UsuarioId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("MensagemId")
+                        .HasColumnType("text");
+
+                    b.HasKey("UsuarioId", "MensagemId");
+
+                    b.HasIndex("MensagemId");
+
+                    b.ToTable("Mencoes");
+                });
+
             modelBuilder.Entity("NexusChat.Models.Mensagem", b =>
                 {
                     b.Property<string>("Id")
@@ -569,6 +584,25 @@ namespace NexusChat.Migrations
                     b.Navigation("Servidor");
                 });
 
+            modelBuilder.Entity("NexusChat.Models.Mencao", b =>
+                {
+                    b.HasOne("NexusChat.Models.Mensagem", "Mensagem")
+                        .WithMany("Mencoes")
+                        .HasForeignKey("MensagemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NexusChat.Api.Models.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Mensagem");
+
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("NexusChat.Models.Mensagem", b =>
                 {
                     b.HasOne("NexusChat.Models.Chat", null)
@@ -633,6 +667,11 @@ namespace NexusChat.Migrations
             modelBuilder.Entity("NexusChat.Models.Chat", b =>
                 {
                     b.Navigation("Mensagens");
+                });
+
+            modelBuilder.Entity("NexusChat.Models.Mensagem", b =>
+                {
+                    b.Navigation("Mencoes");
                 });
 #pragma warning restore 612, 618
         }

@@ -42,7 +42,8 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "" }: {
         <>
             {mensagens.map((msg, index) => {
                 const grupo = iniciaGrupo(index);
-                const paraMim = menciona(msg.texto, meuNome);
+                const partes = separarLinks(msg.texto);
+                const paraMim = partes.some((parte, i) => i % 2 === 0 && menciona(parte, meuNome));
 
                 return (
                     <div
@@ -69,7 +70,7 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "" }: {
                                 </div>
                             )}
                             <p className="break-words text-sm leading-6 text-texto">
-                                {separarLinks(msg.texto).map((parte, i) =>
+                                {partes.map((parte, i) =>
                                     i % 2 === 1 ? (
                                         <a
                                             key={i}

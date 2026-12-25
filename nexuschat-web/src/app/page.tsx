@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { lerMencoes, listarMencoes, MencoesDoChat } from "@/services/mencaoService";
 import { listarAmigos, ouvirAvisos } from "@/services/amigoService";
 import { AmigoResponse } from "@/types/usuario";
 import ChatPrivado from "./components/chat/ChatPrivado";
@@ -10,6 +11,7 @@ import PainelChats from "./components/servidores/PainelChats";
 import PainelMembros from "./components/servidores/PainelMembros";
 import { Chat, listarMembros, listarServidores, Membro, Servidor } from "@/services/servidorService";
 import Avatar from "./components/Avatar";
+import { somarMencoes } from "./components/ContadorMencoes";
 import PreviaConversa from "./components/PreviaConversa";
 import ListaServidores from "./components/servidores/ListaServidores";
 import BuscarAmigo from "./components/amigos/BuscarAmigo";
@@ -119,6 +121,34 @@ export default function Home() {
             setMembrosPorServidor((atuais) => ({ ...atuais, [codigoConvite]: atuais[codigoConvite] ?? "erro" })));
     }, [codigoConvite, conexoes]);
 
+    const [mencoes, setMencoes] = useState<MencoesDoChat[]>([]);
+    const [visivel, setVisivel] = useState(true); // aba do navegador na frente
+    const chatId = chat?.id;
+    const totalMencoes = somarMencoes(mencoes);
+
+    function carregarMencoes() {
+        listarMencoes().then(setMencoes).catch(console.error);
+    }
+
+    useEffect(() => {
+        const atualizar = () => setVisivel(!document.hidden);
+        document.addEventListener("visibilitychange", atualizar);
+        return () => document.removeEventListener("visibilitychange", atualizar);
+    }, []);
+
+    // Chat aberto e à vista conta como lido.
+    useEffect(() => {
+        if (!chatId || !visivel || !mencoes.some((m) => m.chatId === chatId)) return;
+        lerMencoes(chatId)
+            .then(() => setMencoes((atuais) => atuais.filter((m) => m.chatId !== chatId)))
+            .catch(console.error);
+    }, [chatId, visivel, mencoes]);
+
+    useEffect(() => {
+        document.title = totalMencoes > 0 ? `(${totalMencoes}) Kova` : "Kova";
+        return () => { document.title = "Kova"; };
+    }, [totalMencoes]);
+
     function abrirServidor(novo: Servidor) {
         if (novo.id === servidorId) return;
         setServidorId(novo.id);
@@ -160,7 +190,8 @@ export default function Home() {
         return ouvirAvisos({
             aoAceitarAmizade: carregarAmigos,
             aoMudarPresenca: mudarPresenca,
-            aoConectar: () => { carregarAmigos(); setConexoes((n) => n + 1); },
+            aoMencionar: carregarMencoes,
+            aoConectar: () => { carregarAmigos(); carregarMencoes(); setConexoes((n) => n + 1); },
         });
     }, []);
 
@@ -190,6 +221,7 @@ export default function Home() {
 
                 <ListaServidores
                     servidores={servidores}
+                    mencoes={mencoes}
                     ativoId={servidor?.id}
                     onSelecionar={abrirServidor}
                     onCriar={(novo) => { setServidores((atuais) => [...atuais, novo]); abrirServidor(novo); }}
@@ -200,7 +232,7 @@ export default function Home() {
             <aside className="flex w-60 shrink-0 flex-col bg-painel">
 
                 {servidor ? (
-                    <PainelChats key={servidor.id} servidor={servidor} chatAtivo={chat} onSelecionar={setChat} onRenomear={servidorRenomeado} onMudarCargos={recarregarMembros} />
+                    <PainelChats key={servidor.id} servidor={servidor} mencoes={mencoes} chatAtivo={chat} onSelecionar={setChat} onRenomear={servidorRenomeado} onMudarCargos={recarregarMembros} />
                 ) : (
                     <>
                 <div className="shrink-0 border-b border-linha p-3">

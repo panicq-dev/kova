@@ -51,4 +51,29 @@ public class MensagemRepositorio : IMensagemRepositorio
         _db.Mensagens.Add(mensagem);
         await _db.SaveChangesAsync();
     }
+
+    // Nome em maiúsculas -> id, só de quem está no servidor do chat.
+    public Task<Dictionary<string, string>> BuscarMembrosPorNome(string chatId, List<string> nomes)
+    {
+        return _db.Chats
+            .Where(c => c.Id == chatId)
+            .SelectMany(c => c.Servidor.Membros)
+            .Where(u => nomes.Contains(u.NormalizedUserName!))
+            .ToDictionaryAsync(u => u.NormalizedUserName!, u => u.Id);
+    }
+
+    public Task<List<MencoesResponse>> ListarMencoes(string usuarioId)
+    {
+        return _db.Mencoes
+            .Where(m => m.UsuarioId == usuarioId)
+            .Join(_db.Chats, m => m.Mensagem.ChatId, c => c.Id, (m, c) => new { c.Id, c.ServidorId })
+            .GroupBy(x => new { x.Id, x.ServidorId })
+            .Select(g => new MencoesResponse { ChatId = g.Key.Id, ServidorId = g.Key.ServidorId, Total = g.Count() })
+            .ToListAsync();
+    }
+
+    public Task ExcluirMencoes(string usuarioId, string chatId)
+    {
+        return _db.Mencoes.Where(m => m.UsuarioId == usuarioId && m.Mensagem.ChatId == chatId).ExecuteDeleteAsync();
+    }
 }
