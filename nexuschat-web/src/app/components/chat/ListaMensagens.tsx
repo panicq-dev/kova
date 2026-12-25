@@ -1,5 +1,6 @@
 import { MensagemSalva } from "@/services/chatPrivadoService";
 import Avatar, { corDoNome } from "../Avatar";
+import { enderecoDoLink, separarLinks } from "./links";
 
 export interface Mensagem {
     id: string;
@@ -55,7 +56,23 @@ export default function ListaMensagens({ mensagens }: { mensagens: Mensagem[] })
                                     <span className="text-xs tabular-nums text-texto-3">{msg.hora}</span>
                                 </div>
                             )}
-                            <p className="break-words text-sm leading-6 text-texto">{msg.texto}</p>
+                            <p className="break-words text-sm leading-6 text-texto">
+                                {separarLinks(msg.texto).map((parte, i) =>
+                                    i % 2 === 1 ? (
+                                        <a
+                                            key={i}
+                                            href={enderecoDoLink(parte)}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="break-all text-destaque-texto underline underline-offset-2 transition-colors hover:text-texto"
+                                        >
+                                            {parte}
+                                        </a>
+                                    ) : (
+                                        parte
+                                    ),
+                                )}
+                            </p>
                         </div>
                     </div>
                 );
