@@ -11,7 +11,9 @@ public interface IServidorRepositorio
     Task<Servidor?> BuscarPorId(string servidorId);
     Task<List<Usuario>> BuscarMembros(string servidorId);
     Task<List<Cargo>> ListarCargos(string servidorId);
+    Task<List<Cargo>> ListarCargosDoUsuario(string usuarioId);
     Task CriarCargo(Cargo cargo);
+    Task ExcluirCargo(Cargo cargo);
     Task<Cargo?> BuscarCargo(string cargoId, string servidorId);
     Task Salvar();
 }

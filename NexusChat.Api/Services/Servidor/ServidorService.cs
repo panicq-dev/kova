@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using NexusChat.DTOs.Request;
 using NexusChat.DTOs.Response;
+using NexusChat.Enums;
 using NexusChat.Models;
 using NexusChat.Repositorio;
 using NexusChat.Repositorio.Chats;
@@ -26,7 +27,8 @@ public class ServidorService : IServidorService
     public async Task<List<ServidorResponse>> Listar(string usuarioId)
     {
         var servidores = await _servidorRepositorio.ListarPorMembro(usuarioId);
-        return servidores.Select(s => ParaResponse(s, usuarioId)).ToList();
+        var cargos = await _servidorRepositorio.ListarCargosDoUsuario(usuarioId);
+        return servidores.Select(s => ParaResponse(s, usuarioId, cargos)).ToList();
     }
 
     // null se o usuário não existir mais
@@ -45,7 +47,7 @@ public class ServidorService : IServidorService
 
         // Servidor começa com o chat geral.
         await _servidorRepositorio.Criar(servidor, new Chat { Nome = "geral", Servidor = servidor });
-        return ParaResponse(servidor, usuarioId);
+        return await ParaResponse(servidor, usuarioId);
     }
 
     // null se o usuário não existir mais ou o código for inválido
@@ -64,7 +66,7 @@ public class ServidorService : IServidorService
             await _servidorRepositorio.Salvar();
         }
 
-        return ParaResponse(servidor, usuarioId);
+        return await ParaResponse(servidor, usuarioId);
     }
 
     // null se o código for inválido ou o usuário não fizer parte do servidor
@@ -83,15 +85,16 @@ public class ServidorService : IServidorService
         }).ToList();
     }
 
-    // null se não for o dono
+    // null se não puder gerenciar o servidor
     public async Task<ServidorResponse?> Renomear(string usuarioId, string servidorId, RenomearServidorRequest request)
     {
-        var servidor = await BuscarSeDono(usuarioId, servidorId);
-        if (servidor is null) return null;
+        var servidor = await _servidorRepositorio.BuscarPorId(servidorId);
+        if (servidor is null || !(await ObterPermissoes(usuarioId, servidorId)).HasFlag(Permissao.GerenciarServidor))
+            return null;
 
         servidor.Nome = request.Nome.Trim();
         await _servidorRepositorio.Salvar();
-        return ParaResponse(servidor, usuarioId);
+        return await ParaResponse(servidor, usuarioId);
     }
 
     // null se não fizer parte do servidor
@@ -104,22 +107,42 @@ public class ServidorService : IServidorService
         return cargos.Select(ParaResponse).ToList();
     }
 
-    // null se não for o dono
-    public async Task<CargoResponse?> CriarCargo(string usuarioId, string servidorId, CriarCargoRequest request)
+    // null se não puder criar um cargo com essas permissões
+    public async Task<CargoResponse?> CriarCargo(string usuarioId, string servidorId, SalvarCargoRequest request)
     {
-        if (await BuscarSeDono(usuarioId, servidorId) is null) return null;
+        if (!await PodeMexer(usuarioId, servidorId, request.Permissoes)) return null;
 
-        var cargo = new Cargo { Nome = request.Nome.Trim(), ServidorId = servidorId };
+        var cargo = new Cargo { Nome = request.Nome.Trim(), Permissoes = request.Permissoes, ServidorId = servidorId };
         await _servidorRepositorio.CriarCargo(cargo);
         return ParaResponse(cargo);
     }
 
-    // false se não for o dono, ou se o cargo ou o membro não forem deste servidor
+    // null se não puder mexer no cargo, nem como ele está nem como ficaria
+    public async Task<CargoResponse?> EditarCargo(string usuarioId, string servidorId, string cargoId, SalvarCargoRequest request)
+    {
+        var cargo = await BuscarCargoSePuder(usuarioId, servidorId, cargoId);
+        if (cargo is null || !await PodeMexer(usuarioId, servidorId, request.Permissoes)) return null;
+
+        cargo.Nome = request.Nome.Trim();
+        cargo.Permissoes = request.Permissoes;
+        await _servidorRepositorio.Salvar();
+        return ParaResponse(cargo);
+    }
+
+    // false se não puder mexer no cargo
+    public async Task<bool> ExcluirCargo(string usuarioId, string servidorId, string cargoId)
+    {
+        var cargo = await BuscarCargoSePuder(usuarioId, servidorId, cargoId);
+        if (cargo is null) return false;
+
+        await _servidorRepositorio.ExcluirCargo(cargo);
+        return true;
+    }
+
+    // false se não puder mexer no cargo ou se o membro não for deste servidor
     public async Task<bool> AtribuirCargo(string usuarioId, string servidorId, string cargoId, string membroId)
     {
-        if (await BuscarSeDono(usuarioId, servidorId) is null) return false;
-
-        var cargo = await _servidorRepositorio.BuscarCargo(cargoId, servidorId);
+        var cargo = await BuscarCargoSePuder(usuarioId, servidorId, cargoId);
         if (cargo is null || !await _chatRepositorio.EhMembroDoServidor(membroId, servidorId)) return false;
 
         if (cargo.Usuarios.All(u => u.Id != membroId))
@@ -134,12 +157,10 @@ public class ServidorService : IServidorService
         return true;
     }
 
-    // false se não for o dono ou se o cargo não for deste servidor
+    // false se não puder mexer no cargo
     public async Task<bool> RemoverCargo(string usuarioId, string servidorId, string cargoId, string membroId)
     {
-        if (await BuscarSeDono(usuarioId, servidorId) is null) return false;
-
-        var cargo = await _servidorRepositorio.BuscarCargo(cargoId, servidorId);
+        var cargo = await BuscarCargoSePuder(usuarioId, servidorId, cargoId);
         if (cargo is null) return false;
 
         var membro = cargo.Usuarios.FirstOrDefault(u => u.Id == membroId);
@@ -152,19 +173,60 @@ public class ServidorService : IServidorService
         return true;
     }
 
-    private async Task<Servidor?> BuscarSeDono(string usuarioId, string servidorId)
+    // O dono pode tudo; os outros somam as permissões dos cargos que têm neste servidor.
+    public async Task<Permissao> ObterPermissoes(string usuarioId, string servidorId)
     {
         var servidor = await _servidorRepositorio.BuscarPorId(servidorId);
-        return servidor?.DonoId == usuarioId ? servidor : null;
+        if (servidor is null) return Permissao.Nenhuma;
+
+        return Somar(servidor, usuarioId, await _servidorRepositorio.ListarCargosDoUsuario(usuarioId));
     }
 
-    private static CargoResponse ParaResponse(Cargo cargo) => new() { Id = cargo.Id, Nome = cargo.Nome };
+    private static Permissao Somar(Servidor servidor, string usuarioId, List<Cargo> cargosDoUsuario)
+    {
+        if (servidor.DonoId == usuarioId) return Permissao.Todas;
 
-    private static ServidorResponse ParaResponse(Servidor servidor, string usuarioId) => new()
+        var soma = cargosDoUsuario
+            .Where(c => c.ServidorId == servidor.Id)
+            .Aggregate(Permissao.Nenhuma, (total, c) => total | c.Permissoes);
+        return soma.HasFlag(Permissao.Administrador) ? Permissao.Todas : soma;
+    }
+
+    // Ninguém mexe em cargo com mais poder do que tem, e só o dono mexe em cargo de administrador.
+    // shortcut: cargos não têm ordem como no Discord; criar uma posição quando precisar de hierarquia entre iguais.
+    private async Task<bool> PodeMexer(string usuarioId, string servidorId, Permissao doCargo)
+    {
+        var servidor = await _servidorRepositorio.BuscarPorId(servidorId);
+        if (servidor?.DonoId == usuarioId) return true;
+
+        var minhas = await ObterPermissoes(usuarioId, servidorId);
+        return minhas.HasFlag(Permissao.GerenciarCargos)
+            && !doCargo.HasFlag(Permissao.Administrador)
+            && minhas.HasFlag(doCargo);
+    }
+
+    private async Task<Cargo?> BuscarCargoSePuder(string usuarioId, string servidorId, string cargoId)
+    {
+        var cargo = await _servidorRepositorio.BuscarCargo(cargoId, servidorId);
+        return cargo is not null && await PodeMexer(usuarioId, servidorId, cargo.Permissoes) ? cargo : null;
+    }
+
+    private static CargoResponse ParaResponse(Cargo cargo) => new()
+    {
+        Id = cargo.Id,
+        Nome = cargo.Nome,
+        Permissoes = cargo.Permissoes
+    };
+
+    private async Task<ServidorResponse> ParaResponse(Servidor servidor, string usuarioId) =>
+        ParaResponse(servidor, usuarioId, await _servidorRepositorio.ListarCargosDoUsuario(usuarioId));
+
+    private static ServidorResponse ParaResponse(Servidor servidor, string usuarioId, List<Cargo> cargosDoUsuario) => new()
     {
         Id = servidor.Id,
         Nome = servidor.Nome,
         CodigoConvite = servidor.CodigoConvite,
-        SouDono = servidor.DonoId == usuarioId
+        SouDono = servidor.DonoId == usuarioId,
+        Permissoes = Somar(servidor, usuarioId, cargosDoUsuario)
     };
 }

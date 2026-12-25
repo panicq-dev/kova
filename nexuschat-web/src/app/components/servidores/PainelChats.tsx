@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Hash, Plus } from "lucide-react";
 import MenuServidor from "./MenuServidor";
-import { Chat, criarChat, listarChats, Servidor } from "@/services/servidorService";
+import { Chat, criarChat, listarChats, Permissao, pode, Servidor } from "@/services/servidorService";
 
 // Painel lateral do servidor aberto: lista os chats e cria novos.
 export default function PainelChats({
@@ -65,15 +65,17 @@ export default function PainelChats({
             <div className="flex-1 overflow-y-auto px-2 pb-2">
                 <div className="mb-2 mt-4 flex items-center justify-between pl-2">
                     <p className="text-xs font-medium text-texto-3">Chats</p>
-                    <button
-                        type="button"
-                        aria-label="Criar chat"
-                        title="Criar chat"
-                        onClick={() => dialogo.current?.showModal()}
-                        className="flex h-6 w-6 items-center justify-center rounded-md text-texto-3 transition-colors hover:bg-elevado hover:text-texto"
-                    >
-                        <Plus size={16} strokeWidth={1.5} />
-                    </button>
+                    {pode(servidor, Permissao.GerenciarChats) && (
+                        <button
+                            type="button"
+                            aria-label="Criar chat"
+                            title="Criar chat"
+                            onClick={() => dialogo.current?.showModal()}
+                            className="flex h-6 w-6 items-center justify-center rounded-md text-texto-3 transition-colors hover:bg-elevado hover:text-texto"
+                        >
+                            <Plus size={16} strokeWidth={1.5} />
+                        </button>
+                    )}
                 </div>
 
                 {carregando && <p className="px-2 py-1 text-sm text-texto-3">Carregando…</p>}

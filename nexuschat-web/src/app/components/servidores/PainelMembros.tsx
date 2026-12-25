@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { PanelRightClose, Tag, Users } from "lucide-react";
 import Avatar, { corDoNome } from "../Avatar";
 import DialogoCargos from "./DialogoCargos";
-import { Cargo, listarMembros, Membro, Servidor } from "@/services/servidorService";
+import { listarMembros, Membro, Permissao, pode, Servidor } from "@/services/servidorService";
 
 const botao = "flex h-8 w-8 items-center justify-center rounded-md text-texto-3 transition-colors hover:bg-elevado hover:text-texto";
 
@@ -51,10 +51,6 @@ function ListaMembros({ servidor, codigoConvite }: { servidor: Servidor; codigoC
             .finally(() => setCarregando(false));
     }, [codigoConvite]);
 
-    function mudarCargos(membroId: string, cargos: Cargo[]) {
-        setMembros((atuais) => atuais.map((m) => (m.id === membroId ? { ...m, cargos } : m)));
-    }
-
     return (
         <div className="flex-1 overflow-y-auto overflow-x-hidden px-2 py-2">
             {carregando && <p className="px-2 py-1 text-sm text-texto-3">Carregando…</p>}
@@ -86,7 +82,7 @@ function ListaMembros({ servidor, codigoConvite }: { servidor: Servidor; codigoC
                                 </p>
                             )}
                         </div>
-                        {servidor.souDono && (
+                        {pode(servidor, Permissao.GerenciarCargos) && (
                             <button
                                 type="button"
                                 aria-label={`Cargos de ${membro.nome}`}
@@ -103,9 +99,9 @@ function ListaMembros({ servidor, codigoConvite }: { servidor: Servidor; codigoC
 
             {editando && (
                 <DialogoCargos
-                    servidorId={servidor.id}
+                    servidor={servidor}
                     membro={editando}
-                    onMudar={(cargos) => mudarCargos(editando.id, cargos)}
+                    onMudar={() => listarMembros(codigoConvite).then(setMembros)}
                     onFechar={() => setEditandoId(null)}
                 />
             )}

@@ -5,11 +5,27 @@ export interface Servidor {
     nome: string;
     codigoConvite: string | null;
     souDono: boolean;
+    permissoes: number; // soma dos valores de Permissao
+}
+
+// Mesmos valores de Enums/Permissao.cs na API, que é quem confere de verdade.
+export const Permissao = { Administrador: 1, GerenciarServidor: 2, GerenciarCargos: 4, GerenciarChats: 8 };
+
+export const PERMISSOES = [
+    { valor: Permissao.Administrador, nome: "Administrador", descricao: "Tem todas as permissões. Só o dono pode dar." },
+    { valor: Permissao.GerenciarServidor, nome: "Gerenciar servidor", descricao: "Mudar o nome do servidor." },
+    { valor: Permissao.GerenciarCargos, nome: "Gerenciar cargos", descricao: "Criar, editar e atribuir cargos, até o limite das próprias permissões." },
+    { valor: Permissao.GerenciarChats, nome: "Gerenciar chats", descricao: "Criar chats." },
+];
+
+export function pode(servidor: Servidor, permissao: number): boolean {
+    return (servidor.permissoes & permissao) !== 0;
 }
 
 export interface Cargo {
     id: string;
     nome: string;
+    permissoes: number;
 }
 
 export interface Membro {
@@ -63,13 +79,23 @@ export async function listarCargos(servidorId: string): Promise<Cargo[]> {
     return response.json();
 }
 
-export async function criarCargo(servidorId: string, nome: string): Promise<Cargo> {
-    const response = await fetchAutenticado(`/api/servidor/${encodeURIComponent(servidorId)}/cargos`, {
-        method: "POST",
-        body: JSON.stringify({ nome }),
+// Sem id, cria.
+export async function salvarCargo(servidorId: string, cargo: Omit<Cargo, "id"> & { id?: string }): Promise<Cargo> {
+    const base = `/api/servidor/${encodeURIComponent(servidorId)}/cargos`;
+    const response = await fetchAutenticado(cargo.id ? `${base}/${encodeURIComponent(cargo.id)}` : base, {
+        method: cargo.id ? "PUT" : "POST",
+        body: JSON.stringify({ nome: cargo.nome, permissoes: cargo.permissoes }),
     });
-    if (!response.ok) throw new Error("Não foi possível criar o cargo.");
+    if (!response.ok) throw new Error("Não foi possível salvar o cargo.");
     return response.json();
+}
+
+export async function excluirCargo(servidorId: string, cargoId: string): Promise<void> {
+    const response = await fetchAutenticado(
+        `/api/servidor/${encodeURIComponent(servidorId)}/cargos/${encodeURIComponent(cargoId)}`,
+        { method: "DELETE" },
+    );
+    if (!response.ok) throw new Error("Não foi possível excluir o cargo.");
 }
 
 const urlCargoDoMembro = (servidorId: string, cargoId: string, membroId: string) =>

@@ -54,6 +54,18 @@ public class ServidorRepositorio : IServidorRepositorio
         return _db.Cargos.Where(c => c.ServidorId == servidorId).OrderBy(c => c.CriadoEm).ToListAsync();
     }
 
+    // De todos os servidores em que o usuário está.
+    public Task<List<Cargo>> ListarCargosDoUsuario(string usuarioId)
+    {
+        return _db.Cargos.AsNoTracking().Where(c => c.Usuarios.Any(u => u.Id == usuarioId)).ToListAsync();
+    }
+
+    public async Task ExcluirCargo(Cargo cargo)
+    {
+        _db.Cargos.Remove(cargo);
+        await _db.SaveChangesAsync();
+    }
+
     public async Task CriarCargo(Cargo cargo)
     {
         _db.Cargos.Add(cargo);

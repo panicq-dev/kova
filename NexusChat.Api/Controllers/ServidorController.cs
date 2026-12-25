@@ -91,7 +91,7 @@ public class ServidorController : ControllerBase
     }
 
     [HttpPost("{id}/cargos")]
-    public async Task<IActionResult> CriarCargo(string id, CriarCargoRequest request)
+    public async Task<IActionResult> CriarCargo(string id, SalvarCargoRequest request)
     {
         var meuId = MeuId;
         if (meuId is null) return Unauthorized();
@@ -100,6 +100,27 @@ public class ServidorController : ControllerBase
         if (cargo is null) return Forbid();
 
         return Ok(cargo);
+    }
+
+    [HttpPut("{id}/cargos/{cargoId}")]
+    public async Task<IActionResult> EditarCargo(string id, string cargoId, SalvarCargoRequest request)
+    {
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
+
+        var cargo = await _servidorService.EditarCargo(meuId, id, cargoId, request);
+        if (cargo is null) return Forbid();
+
+        return Ok(cargo);
+    }
+
+    [HttpDelete("{id}/cargos/{cargoId}")]
+    public async Task<IActionResult> ExcluirCargo(string id, string cargoId)
+    {
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
+
+        return await _servidorService.ExcluirCargo(meuId, id, cargoId) ? NoContent() : Forbid();
     }
 
     [HttpPut("{id}/cargos/{cargoId}/membros/{membroId}")]

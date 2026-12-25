@@ -2,7 +2,7 @@
 
 import { FormEvent, useRef, useState } from "react";
 import { Check, Link2, MoreHorizontal, Pencil } from "lucide-react";
-import { renomearServidor, Servidor } from "@/services/servidorService";
+import { Permissao, pode, renomearServidor, Servidor } from "@/services/servidorService";
 
 // Três pontinhos no topo do servidor aberto.
 export default function MenuServidor({
@@ -87,7 +87,7 @@ export default function MenuServidor({
                         {resultado === "copiado" ? <Check size={16} strokeWidth={1.5} /> : <Link2 size={16} strokeWidth={1.5} />}
                         <span role="status">{resultado === "copiado" ? "Link copiado" : "Copiar link de convite"}</span>
                     </button>
-                    {servidor.souDono && (
+                    {pode(servidor, Permissao.GerenciarServidor) && (
                         <button
                             type="button"
                             onClick={abrirRenomear}

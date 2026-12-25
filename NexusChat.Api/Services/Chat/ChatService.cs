@@ -1,5 +1,6 @@
 using NexusChat.DTOs.Request;
 using NexusChat.DTOs.Response;
+using NexusChat.Enums;
 using NexusChat.Repositorio.Chats;
 
 namespace NexusChat.Services;
@@ -7,10 +8,12 @@ namespace NexusChat.Services;
 public class ChatService : IChatService
 {
     private readonly IChatRepositorio _chatRepositorio;
+    private readonly ServidorService _servidorService;
 
-    public ChatService(IChatRepositorio chatRepositorio)
+    public ChatService(IChatRepositorio chatRepositorio, ServidorService servidorService)
     {
         _chatRepositorio = chatRepositorio;
+        _servidorService = servidorService;
     }
 
     // null se não fizer parte do servidor
@@ -23,10 +26,11 @@ public class ChatService : IChatService
         return chats.Select(c => new ChatResponse { Id = c.Id, Nome = c.Nome, ServidorId = c.ServidorId }).ToList();
     }
 
-    // null se não fizer parte do servidor
+    // null se não puder gerenciar os chats do servidor
     public async Task<ChatResponse?> CriarChat(string usuarioId, CriarChatRequest request)
     {
-        if (!await _chatRepositorio.EhMembroDoServidor(usuarioId, request.ServidorId))
+        var permissoes = await _servidorService.ObterPermissoes(usuarioId, request.ServidorId);
+        if (!permissoes.HasFlag(Permissao.GerenciarChats))
             return null;
 
         var chat = await _chatRepositorio.Criar(request.Nome.Trim(), request.ServidorId);

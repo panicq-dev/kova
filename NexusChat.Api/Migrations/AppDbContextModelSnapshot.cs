@@ -284,6 +284,9 @@ namespace NexusChat.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<int>("Permissoes")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ServidorId")
                         .IsRequired()
                         .HasColumnType("text");
