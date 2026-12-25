@@ -8,7 +8,7 @@ import ChatPrivado from "./components/chat/ChatPrivado";
 import ChatServidor from "./components/chat/ChatServidor";
 import PainelChats from "./components/servidores/PainelChats";
 import PainelMembros from "./components/servidores/PainelMembros";
-import { Chat, listarServidores, Servidor } from "@/services/servidorService";
+import { Chat, listarMembros, listarServidores, Membro, Servidor } from "@/services/servidorService";
 import Avatar from "./components/Avatar";
 import PreviaConversa from "./components/PreviaConversa";
 import ListaServidores from "./components/servidores/ListaServidores";
@@ -102,6 +102,21 @@ export default function Home() {
     const [servidorId, setServidorId] = useState<string | null>(null);
     const servidor = servidores.find((s) => s.id === servidorId);
     const [chat, setChat] = useState<Chat | null>(null);
+    // Por código de convite. O painel e o chat usam a mesma lista, para a cor do cargo bater nos dois.
+    const [membrosPorServidor, setMembrosPorServidor] = useState<Record<string, Membro[] | "erro">>({});
+    const codigoConvite = servidor?.codigoConvite;
+    const membros = codigoConvite ? membrosPorServidor[codigoConvite] : undefined;
+
+    const carregarMembros = (codigo: string) =>
+        listarMembros(codigo).then((lista) => setMembrosPorServidor((atuais) => ({ ...atuais, [codigo]: lista })));
+
+    const recarregarMembros = async () => { if (codigoConvite) await carregarMembros(codigoConvite); };
+
+    useEffect(() => {
+        if (!codigoConvite) return;
+        carregarMembros(codigoConvite).catch(() =>
+            setMembrosPorServidor((atuais) => ({ ...atuais, [codigoConvite]: atuais[codigoConvite] ?? "erro" })));
+    }, [codigoConvite]);
 
     function abrirServidor(novo: Servidor) {
         if (novo.id === servidorId) return;
@@ -173,7 +188,7 @@ export default function Home() {
             <aside className="flex w-60 shrink-0 flex-col bg-painel">
 
                 {servidor ? (
-                    <PainelChats key={servidor.id} servidor={servidor} chatAtivo={chat} onSelecionar={setChat} onRenomear={servidorRenomeado} />
+                    <PainelChats key={servidor.id} servidor={servidor} chatAtivo={chat} onSelecionar={setChat} onRenomear={servidorRenomeado} onMudarCargos={recarregarMembros} />
                 ) : (
                     <>
                 <div className="shrink-0 border-b border-linha p-3">
@@ -245,7 +260,7 @@ export default function Home() {
             {/* ── Área principal ── */}
             <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
                 {servidor ? (
-                    chat && <ChatServidor key={chat.id} chat={chat} />
+                    chat && <ChatServidor key={chat.id} chat={chat} membros={Array.isArray(membros) ? membros : []} />
                 ) : selecionado ? (
                     <ChatPrivado amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} />
                 ) : tela === "amigos" ? (
@@ -256,7 +271,7 @@ export default function Home() {
             </main>
 
             {/* ── Membros do servidor ── */}
-            {servidor?.codigoConvite && <PainelMembros servidor={servidor} codigoConvite={servidor.codigoConvite} />}
+            {servidor?.codigoConvite && <PainelMembros servidor={servidor} membros={membros} onMudar={recarregarMembros} />}
         </div>
     );
 }

@@ -112,7 +112,10 @@ public class ServidorService : IServidorService
     {
         if (!await PodeMexer(usuarioId, servidorId, request.Permissoes)) return null;
 
-        var cargo = new Cargo { Nome = request.Nome.Trim(), Permissoes = request.Permissoes, ServidorId = servidorId };
+        // Cargo novo entra embaixo dos outros.
+        var cargos = await _servidorRepositorio.ListarCargos(servidorId);
+        var cargo = new Cargo { ServidorId = servidorId, Posicao = cargos.Select(c => c.Posicao).DefaultIfEmpty(-1).Max() + 1 };
+        Preencher(cargo, request);
         await _servidorRepositorio.CriarCargo(cargo);
         return ParaResponse(cargo);
     }
@@ -123,10 +126,23 @@ public class ServidorService : IServidorService
         var cargo = await BuscarCargoSePuder(usuarioId, servidorId, cargoId);
         if (cargo is null || !await PodeMexer(usuarioId, servidorId, request.Permissoes)) return null;
 
-        cargo.Nome = request.Nome.Trim();
-        cargo.Permissoes = request.Permissoes;
+        Preencher(cargo, request);
         await _servidorRepositorio.Salvar();
         return ParaResponse(cargo);
+    }
+
+    // A ordem só muda a aparência, então basta poder gerenciar cargos.
+    // false se não puder ou se a lista não tiver exatamente os cargos do servidor
+    public async Task<bool> OrdenarCargos(string usuarioId, string servidorId, List<string> cargoIds)
+    {
+        if (!(await ObterPermissoes(usuarioId, servidorId)).HasFlag(Permissao.GerenciarCargos)) return false;
+
+        var cargos = await _servidorRepositorio.ListarCargos(servidorId);
+        if (cargos.Count != cargoIds.Count || cargos.Any(c => !cargoIds.Contains(c.Id))) return false;
+
+        foreach (var cargo in cargos) cargo.Posicao = cargoIds.IndexOf(cargo.Id);
+        await _servidorRepositorio.Salvar();
+        return true;
     }
 
     // false se não puder mexer no cargo
@@ -193,7 +209,7 @@ public class ServidorService : IServidorService
     }
 
     // Ninguém mexe em cargo com mais poder do que tem, e só o dono mexe em cargo de administrador.
-    // shortcut: cargos não têm ordem como no Discord; criar uma posição quando precisar de hierarquia entre iguais.
+    // shortcut: a posição do cargo não limita quem mexe em quem; usar Posicao aqui quando precisar de hierarquia entre iguais.
     private async Task<bool> PodeMexer(string usuarioId, string servidorId, Permissao doCargo)
     {
         var servidor = await _servidorRepositorio.BuscarPorId(servidorId);
@@ -211,11 +227,22 @@ public class ServidorService : IServidorService
         return cargo is not null && await PodeMexer(usuarioId, servidorId, cargo.Permissoes) ? cargo : null;
     }
 
+    private static void Preencher(Cargo cargo, SalvarCargoRequest request)
+    {
+        cargo.Nome = request.Nome.Trim();
+        cargo.Permissoes = request.Permissoes;
+        cargo.Cor = request.Cor;
+        cargo.Icone = string.IsNullOrWhiteSpace(request.Icone) ? null : request.Icone;
+    }
+
     private static CargoResponse ParaResponse(Cargo cargo) => new()
     {
         Id = cargo.Id,
         Nome = cargo.Nome,
-        Permissoes = cargo.Permissoes
+        Permissoes = cargo.Permissoes,
+        Cor = cargo.Cor,
+        Icone = cargo.Icone,
+        Posicao = cargo.Posicao
     };
 
     private async Task<ServidorResponse> ParaResponse(Servidor servidor, string usuarioId) =>

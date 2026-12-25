@@ -1,20 +1,24 @@
 "use client";
 
 import { FormEvent, useRef, useState } from "react";
-import { Check, Link2, MoreHorizontal, Pencil } from "lucide-react";
+import { Check, Link2, MoreHorizontal, Pencil, Tag } from "lucide-react";
 import { Permissao, pode, renomearServidor, Servidor } from "@/services/servidorService";
+import DialogoCargos from "./DialogoCargos";
 
 // Três pontinhos no topo do servidor aberto.
 export default function MenuServidor({
     servidor,
     codigoConvite,
     onRenomear,
+    onMudarCargos,
 }: {
     servidor: Servidor;
     codigoConvite: string;
     onRenomear: (servidor: Servidor) => void;
+    onMudarCargos: () => Promise<void>;
 }) {
     const [aberto, setAberto] = useState(false);
+    const [verCargos, setVerCargos] = useState(false);
     const [resultado, setResultado] = useState<"copiado" | "erro" | null>(null);
     const [nome, setNome] = useState("");
     const [salvando, setSalvando] = useState(false);
@@ -97,6 +101,16 @@ export default function MenuServidor({
                             Renomear servidor
                         </button>
                     )}
+                    {pode(servidor, Permissao.GerenciarCargos) && (
+                        <button
+                            type="button"
+                            onClick={() => { setAberto(false); setVerCargos(true); }}
+                            className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm transition-colors hover:bg-destaque hover:text-white"
+                        >
+                            <Tag size={16} strokeWidth={1.5} />
+                            Cargos
+                        </button>
+                    )}
                     {resultado === "erro" && (
                         <p role="alert" className="break-all px-2 py-1 text-xs text-texto-2">
                             Não foi possível copiar. O link é {linkConvite()}
@@ -104,6 +118,8 @@ export default function MenuServidor({
                     )}
                 </div>
             )}
+
+            {verCargos && <DialogoCargos servidor={servidor} onMudar={onMudarCargos} onFechar={() => setVerCargos(false)} />}
 
             <dialog
                 ref={dialogo}

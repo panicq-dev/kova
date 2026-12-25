@@ -1,15 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { PanelRightClose, Tag, Users } from "lucide-react";
-import Avatar, { corDoNome } from "../Avatar";
-import DialogoCargos from "./DialogoCargos";
-import { listarMembros, Membro, Permissao, pode, Servidor } from "@/services/servidorService";
+import Avatar from "../Avatar";
+import DialogoCargosDoMembro from "./DialogoCargosDoMembro";
+import { Cargo, Membro, Permissao, pode, Servidor } from "@/services/servidorService";
 
 const botao = "flex h-8 w-8 items-center justify-center rounded-md text-texto-3 transition-colors hover:bg-elevado hover:text-texto";
 
+interface Props {
+    servidor: Servidor;
+    membros?: Membro[] | "erro"; // sem valor enquanto carrega
+    onMudar: () => Promise<void>;
+}
+
 // Aba da direita do servidor aberto: abre e fecha.
-export default function PainelMembros({ servidor, codigoConvite }: { servidor: Servidor; codigoConvite: string }) {
+export default function PainelMembros(props: Props) {
     const [aberto, setAberto] = useState(true);
     const rotulo = aberto ? "Fechar membros" : "Abrir membros";
 
@@ -32,76 +38,71 @@ export default function PainelMembros({ servidor, codigoConvite }: { servidor: S
                 </button>
             </div>
 
-            {aberto && <ListaMembros key={codigoConvite} servidor={servidor} codigoConvite={codigoConvite} />}
+            {aberto && <ListaMembros key={props.servidor.id} {...props} />}
         </aside>
     );
 }
 
-function ListaMembros({ servidor, codigoConvite }: { servidor: Servidor; codigoConvite: string }) {
-    const [membros, setMembros] = useState<Membro[]>([]);
-    const [editandoId, setEditandoId] = useState<string | null>(null);
-    const editando = membros.find((m) => m.id === editandoId);
-    const [carregando, setCarregando] = useState(true);
-    const [erro, setErro] = useState("");
+// Cada pessoa aparece uma vez, no grupo do cargo mais alto que tem; quem não tem cargo fica no fim.
+function agrupar(membros: Membro[]) {
+    const grupos = new Map<string, { cargo?: Cargo; membros: Membro[] }>();
+    for (const membro of membros) {
+        const cargo = membro.cargos[0];
+        const id = cargo?.id ?? "";
+        if (!grupos.has(id)) grupos.set(id, { cargo, membros: [] });
+        grupos.get(id)!.membros.push(membro);
+    }
+    return [...grupos.values()].sort((a, b) => (a.cargo?.posicao ?? Infinity) - (b.cargo?.posicao ?? Infinity));
+}
 
-    useEffect(() => {
-        listarMembros(codigoConvite)
-            .then(setMembros)
-            .catch(() => setErro("Não foi possível carregar os membros"))
-            .finally(() => setCarregando(false));
-    }, [codigoConvite]);
+function ListaMembros({ servidor, membros, onMudar }: Props) {
+    const [editandoId, setEditandoId] = useState<string | null>(null);
+    const editando = Array.isArray(membros) ? membros.find((m) => m.id === editandoId) : undefined;
 
     return (
         <div className="flex-1 overflow-y-auto overflow-x-hidden px-2 py-2">
-            {carregando && <p className="px-2 py-1 text-sm text-texto-3">Carregando…</p>}
-            {erro && <p role="alert" className="px-2 py-1 text-sm text-erro">{erro}</p>}
+            {!membros && <p className="px-2 py-1 text-sm text-texto-3">Carregando…</p>}
+            {membros === "erro" && <p role="alert" className="px-2 py-1 text-sm text-erro">Não foi possível carregar os membros</p>}
 
-            {membros.length > 0 && (
-                <p className="mb-2 mt-2 px-2 text-xs font-medium tabular-nums text-texto-3">
-                    {membros.length} {membros.length === 1 ? "membro" : "membros"}
-                </p>
-            )}
-            <ul className="flex flex-col gap-0.5">
-                {membros.map((membro) => (
-                    <li key={membro.id} className="flex min-h-9 items-center gap-2 px-2 py-1 text-sm font-medium text-texto-2">
-                        <Avatar nome={membro.nome} tamanho={24} />
-                        <div className="min-w-0 flex-1">
-                            <p className="truncate">{membro.nome}</p>
-                            {membro.cargos.length > 0 && (
-                                <p className="flex flex-wrap gap-1 pt-0.5">
-                                    {membro.cargos.map((cargo) => (
-                                        <span
-                                            key={cargo.id}
-                                            title={cargo.nome}
-                                            className="max-w-full truncate rounded bg-elevado px-1.5 py-0.5 text-[11px]"
-                                            style={{ color: corDoNome(cargo.nome) }}
-                                        >
-                                            {cargo.nome}
-                                        </span>
-                                    ))}
+            {Array.isArray(membros) && agrupar(membros).map(({ cargo, membros: doGrupo }) => (
+                <section key={cargo?.id ?? ""} className="mb-4">
+                    <h3 className="mb-1 mt-2 flex gap-1 px-2 text-xs font-medium tabular-nums text-texto-3">
+                        <span className="truncate" title={cargo?.nome}>{cargo ? <>{cargo.icone} {cargo.nome}</> : "Membros"}</span>
+                        <span className="shrink-0">— {doGrupo.length}</span>
+                    </h3>
+                    <ul className="flex flex-col gap-0.5">
+                        {doGrupo.map((membro) => (
+                            <li key={membro.id} className="flex min-h-9 items-center gap-2 px-2 py-1 text-sm font-medium text-texto-2">
+                                <Avatar nome={membro.nome} tamanho={24} />
+                                <p
+                                    className="min-w-0 flex-1 truncate"
+                                    style={{ color: cargo?.cor }}
+                                    title={membro.cargos.map((c) => c.nome).join(", ") || undefined}
+                                >
+                                    {membro.nome} {cargo?.icone}
                                 </p>
-                            )}
-                        </div>
-                        {pode(servidor, Permissao.GerenciarCargos) && (
-                            <button
-                                type="button"
-                                aria-label={`Cargos de ${membro.nome}`}
-                                title="Cargos"
-                                onClick={() => setEditandoId(membro.id)}
-                                className={`${botao} shrink-0`}
-                            >
-                                <Tag size={16} strokeWidth={1.5} />
-                            </button>
-                        )}
-                    </li>
-                ))}
-            </ul>
+                                {pode(servidor, Permissao.GerenciarCargos) && (
+                                    <button
+                                        type="button"
+                                        aria-label={`Cargos de ${membro.nome}`}
+                                        title="Cargos"
+                                        onClick={() => setEditandoId(membro.id)}
+                                        className={`${botao} shrink-0`}
+                                    >
+                                        <Tag size={16} strokeWidth={1.5} />
+                                    </button>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            ))}
 
             {editando && (
-                <DialogoCargos
+                <DialogoCargosDoMembro
                     servidor={servidor}
                     membro={editando}
-                    onMudar={() => listarMembros(codigoConvite).then(setMembros)}
+                    onMudar={onMudar}
                     onFechar={() => setEditandoId(null)}
                 />
             )}

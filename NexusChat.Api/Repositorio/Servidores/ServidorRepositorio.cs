@@ -44,14 +44,14 @@ public class ServidorRepositorio : IServidorRepositorio
         return _db.Users
             .AsNoTracking()
             .Where(u => u.UserName != null && u.Servidores.Any(s => s.Id == servidorId))
-            .Include(u => u.Cargos.Where(c => c.ServidorId == servidorId).OrderBy(c => c.CriadoEm))
+            .Include(u => u.Cargos.Where(c => c.ServidorId == servidorId).OrderBy(c => c.Posicao).ThenBy(c => c.CriadoEm))
             .OrderBy(u => u.UserName)
             .ToListAsync();
     }
 
     public Task<List<Cargo>> ListarCargos(string servidorId)
     {
-        return _db.Cargos.Where(c => c.ServidorId == servidorId).OrderBy(c => c.CriadoEm).ToListAsync();
+        return _db.Cargos.Where(c => c.ServidorId == servidorId).OrderBy(c => c.Posicao).ThenBy(c => c.CriadoEm).ToListAsync();
     }
 
     // De todos os servidores em que o usuário está.

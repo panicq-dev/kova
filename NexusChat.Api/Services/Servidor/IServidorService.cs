@@ -15,6 +15,7 @@ public interface IServidorService
     public Task<List<CargoResponse>?> ListarCargos(string usuarioId, string servidorId);
     public Task<CargoResponse?> CriarCargo(string usuarioId, string servidorId, SalvarCargoRequest request);
     public Task<CargoResponse?> EditarCargo(string usuarioId, string servidorId, string cargoId, SalvarCargoRequest request);
+    public Task<bool> OrdenarCargos(string usuarioId, string servidorId, List<string> cargoIds);
     public Task<bool> ExcluirCargo(string usuarioId, string servidorId, string cargoId);
     public Task<Permissao> ObterPermissoes(string usuarioId, string servidorId);
     public Task<bool> AtribuirCargo(string usuarioId, string servidorId, string cargoId, string membroId);

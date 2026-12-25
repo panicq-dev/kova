@@ -3,12 +3,12 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Hash } from "lucide-react";
 import { chatService } from "@/services/chatGeralService";
-import { Chat } from "@/services/servidorService";
+import { Chat, Membro } from "@/services/servidorService";
 import ListaMensagens, { Mensagem, paraTela } from "./ListaMensagens";
 
 type Status = "conectando" | "conectado" | "offline";
 
-export default function ChatServidor({ chat }: { chat: Chat }) {
+export default function ChatServidor({ chat, membros }: { chat: Chat; membros: Membro[] }) {
     const { id: chatId, nome } = chat;
     const [status, setStatus] = useState<Status>("conectando");
     const [mensagens, setMensagens] = useState<Mensagem[]>([]);
@@ -85,7 +85,7 @@ export default function ChatServidor({ chat }: { chat: Chat }) {
                     {status === "conectado" && mensagens.length === 0 && (
                         <p className="mt-1 px-4 text-sm text-texto-3">Nenhuma mensagem ainda</p>
                     )}
-                    <ListaMensagens mensagens={mensagens} />
+                    <ListaMensagens mensagens={mensagens} membros={membros} />
                 </div>
             </div>
 

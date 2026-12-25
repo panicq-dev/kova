@@ -22,16 +22,26 @@ export function pode(servidor: Servidor, permissao: number): boolean {
     return (servidor.permissoes & permissao) !== 0;
 }
 
+// Mesma regra da API: só mexe em cargo até o que a pessoa tem, e em administrador só o dono.
+export function podeMexer(servidor: Servidor, permissoes: number): boolean {
+    return servidor.souDono || (!(permissoes & Permissao.Administrador) && (permissoes & ~servidor.permissoes) === 0);
+}
+
 export interface Cargo {
     id: string;
     nome: string;
     permissoes: number;
+    cor: string; // #rrggbb
+    icone: string | null; // um emoji
+    posicao: number; // 0 é o topo
 }
+
+export type CargoEditado = Omit<Cargo, "id" | "posicao"> & { id?: string };
 
 export interface Membro {
     id: string;
     nome: string;
-    cargos: Cargo[];
+    cargos: Cargo[]; // do mais alto para o mais baixo
 }
 
 export async function listarServidores(): Promise<Servidor[]> {
@@ -80,14 +90,22 @@ export async function listarCargos(servidorId: string): Promise<Cargo[]> {
 }
 
 // Sem id, cria.
-export async function salvarCargo(servidorId: string, cargo: Omit<Cargo, "id"> & { id?: string }): Promise<Cargo> {
+export async function salvarCargo(servidorId: string, cargo: CargoEditado): Promise<Cargo> {
     const base = `/api/servidor/${encodeURIComponent(servidorId)}/cargos`;
     const response = await fetchAutenticado(cargo.id ? `${base}/${encodeURIComponent(cargo.id)}` : base, {
         method: cargo.id ? "PUT" : "POST",
-        body: JSON.stringify({ nome: cargo.nome, permissoes: cargo.permissoes }),
+        body: JSON.stringify({ nome: cargo.nome, permissoes: cargo.permissoes, cor: cargo.cor, icone: cargo.icone }),
     });
     if (!response.ok) throw new Error("Não foi possível salvar o cargo.");
     return response.json();
+}
+
+export async function ordenarCargos(servidorId: string, cargoIds: string[]): Promise<void> {
+    const response = await fetchAutenticado(`/api/servidor/${encodeURIComponent(servidorId)}/cargos/ordem`, {
+        method: "PUT",
+        body: JSON.stringify(cargoIds),
+    });
+    if (!response.ok) throw new Error("Não foi possível mudar a ordem dos cargos.");
 }
 
 export async function excluirCargo(servidorId: string, cargoId: string): Promise<void> {

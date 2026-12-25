@@ -1,4 +1,5 @@
 import { MensagemSalva } from "@/services/chatPrivadoService";
+import { Membro } from "@/services/servidorService";
 import Avatar, { corDoNome } from "../Avatar";
 import { enderecoDoLink, separarLinks } from "./links";
 
@@ -21,7 +22,10 @@ export function paraTela(m: MensagemSalva): Mensagem {
 }
 
 // Mensagens seguidas da mesma pessoa ficam agrupadas. Usada no chat privado e no de servidor.
-export default function ListaMensagens({ mensagens }: { mensagens: Mensagem[] }) {
+// No servidor (com membros), o nome tem a cor do cargo mais alto; sem cargo, a cor normal do texto.
+export default function ListaMensagens({ mensagens, membros }: { mensagens: Mensagem[]; membros?: Membro[] }) {
+    const cargos = new Map(membros?.map((m) => [m.id, m.cargos[0]]));
+
     function iniciaGrupo(index: number): boolean {
         if (index === 0) return true;
         return mensagens[index].remetenteId !== mensagens[index - 1].remetenteId;
@@ -50,8 +54,8 @@ export default function ListaMensagens({ mensagens }: { mensagens: Mensagem[] })
                         <div className="min-w-0 flex-1">
                             {grupo && (
                                 <div className="flex items-baseline gap-2">
-                                    <span className="text-sm font-medium" style={{ color: corDoNome(msg.remetenteNome) }}>
-                                        {msg.remetenteNome}
+                                    <span className="text-sm font-medium" style={{ color: membros ? cargos.get(msg.remetenteId)?.cor : corDoNome(msg.remetenteNome) }}>
+                                        {msg.remetenteNome} {cargos.get(msg.remetenteId)?.icone}
                                     </span>
                                     <span className="text-xs tabular-nums text-texto-3">{msg.hora}</span>
                                 </div>

@@ -114,6 +114,15 @@ public class ServidorController : ControllerBase
         return Ok(cargo);
     }
 
+    [HttpPut("{id}/cargos/ordem")]
+    public async Task<IActionResult> OrdenarCargos(string id, List<string> cargoIds)
+    {
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
+
+        return await _servidorService.OrdenarCargos(meuId, id, cargoIds) ? NoContent() : Forbid();
+    }
+
     [HttpDelete("{id}/cargos/{cargoId}")]
     public async Task<IActionResult> ExcluirCargo(string id, string cargoId)
     {

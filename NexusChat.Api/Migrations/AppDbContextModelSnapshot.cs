@@ -276,8 +276,17 @@ namespace NexusChat.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("text");
 
+                    b.Property<string>("Cor")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
                     b.Property<DateTime>("CriadoEm")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Icone")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.Property<string>("Nome")
                         .IsRequired()
@@ -285,6 +294,9 @@ namespace NexusChat.Migrations
                         .HasColumnType("character varying(50)");
 
                     b.Property<int>("Permissoes")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Posicao")
                         .HasColumnType("integer");
 
                     b.Property<string>("ServidorId")
