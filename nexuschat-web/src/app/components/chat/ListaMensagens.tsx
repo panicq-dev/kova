@@ -2,6 +2,7 @@ import { MensagemSalva } from "@/services/chatPrivadoService";
 import { Membro } from "@/services/servidorService";
 import Avatar, { corDoNome } from "../Avatar";
 import { enderecoDoLink, separarLinks } from "./links";
+import { menciona, separarMencoes } from "./mencoes";
 
 export interface Mensagem {
     id: string;
@@ -23,8 +24,14 @@ export function paraTela(m: MensagemSalva): Mensagem {
 
 // Mensagens seguidas da mesma pessoa ficam agrupadas. Usada no chat privado e no de servidor.
 // No servidor (com membros), o nome tem a cor do cargo mais alto; sem cargo, a cor normal do texto.
-export default function ListaMensagens({ mensagens, membros }: { mensagens: Mensagem[]; membros?: Membro[] }) {
+// Lá também valem as menções, e a mensagem que menciona meuNome fica destacada.
+export default function ListaMensagens({ mensagens, membros, meuNome = "" }: {
+    mensagens: Mensagem[];
+    membros?: Membro[];
+    meuNome?: string;
+}) {
     const cargos = new Map(membros?.map((m) => [m.id, m.cargos[0]]));
+    const nomes = membros?.map((m) => m.nome) ?? [];
 
     function iniciaGrupo(index: number): boolean {
         if (index === 0) return true;
@@ -35,11 +42,12 @@ export default function ListaMensagens({ mensagens, membros }: { mensagens: Mens
         <>
             {mensagens.map((msg, index) => {
                 const grupo = iniciaGrupo(index);
+                const paraMim = menciona(msg.texto, meuNome);
 
                 return (
                     <div
                         key={msg.id}
-                        className={`group flex gap-4 px-4 py-0.5 transition-colors hover:bg-painel ${grupo ? "mt-4" : ""}`}
+                        className={`group flex gap-4 px-4 py-0.5 transition-colors ${paraMim ? "bg-mencao/10 shadow-[inset_2px_0_0_var(--color-mencao)] hover:bg-mencao/15" : "hover:bg-painel"} ${grupo ? "mt-4" : ""}`}
                     >
                         <div className="w-10 shrink-0">
                             {grupo ? (
@@ -73,7 +81,13 @@ export default function ListaMensagens({ mensagens, membros }: { mensagens: Mens
                                             {parte}
                                         </a>
                                     ) : (
-                                        parte
+                                        separarMencoes(parte, nomes).map((pedaco, j) =>
+                                            j % 2 === 1 ? (
+                                                <span key={j} className="rounded bg-destaque/25 px-1 font-medium text-destaque-texto">{pedaco}</span>
+                                            ) : (
+                                                pedaco
+                                            ),
+                                        )
                                     ),
                                 )}
                             </p>

@@ -99,12 +99,14 @@ export default function PainelChats({
         </div>
     );
 
+    const criar = (tipo: Editado["tipo"], categoriaId: string | null = null) => setEditando({ tipo, nome: "", categoriaId });
+
     const criarChatEm = (categoriaId: string | null, rotulo: string) => (
         <button
             type="button"
             aria-label={rotulo}
             title="Criar chat"
-            onClick={() => setEditando({ tipo: "chat", nome: "", categoriaId })}
+            onClick={() => criar("chat", categoriaId)}
             className={botao}
         >
             <Plus size={16} strokeWidth={1.5} />
@@ -116,7 +118,7 @@ export default function PainelChats({
             <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-linha pl-4 pr-2">
                 <h2 className="truncate font-titulo font-medium">{servidor.nome}</h2>
                 {servidor.codigoConvite && (
-                    <MenuServidor servidor={servidor} codigoConvite={servidor.codigoConvite} onRenomear={onRenomear} onMudarCargos={onMudarCargos} />
+                    <MenuServidor servidor={servidor} codigoConvite={servidor.codigoConvite} onRenomear={onRenomear} onMudarCargos={onMudarCargos} onCriar={criar} />
                 )}
             </div>
 
@@ -129,7 +131,7 @@ export default function PainelChats({
                                 type="button"
                                 aria-label="Criar categoria"
                                 title="Criar categoria"
-                                onClick={() => setEditando({ tipo: "categoria", nome: "", categoriaId: null })}
+                                onClick={() => criar("categoria")}
                                 className={botao}
                             >
                                 <FolderPlus size={16} strokeWidth={1.5} />

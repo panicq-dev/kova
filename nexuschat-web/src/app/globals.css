@@ -15,6 +15,7 @@
   --color-destaque-texto: #a690f5;
   --color-online: #5fb98a;
   --color-erro: #f0838f;
+  --color-mencao: #e0b04a;
 
   --font-sans: var(--fonte-corpo), ui-sans-serif, system-ui, sans-serif;
   --font-titulo: var(--fonte-titulo), ui-sans-serif, system-ui, sans-serif;

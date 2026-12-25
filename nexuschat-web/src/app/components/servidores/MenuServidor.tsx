@@ -1,9 +1,11 @@
 "use client";
 
 import { FormEvent, useRef, useState } from "react";
-import { Check, Link2, MoreHorizontal, Pencil, Tag } from "lucide-react";
+import { Check, CirclePlus, FolderPlus, MoreHorizontal, Settings, Shield, UserPlus } from "lucide-react";
 import { Permissao, pode, renomearServidor, Servidor } from "@/services/servidorService";
 import DialogoCargos from "./DialogoCargos";
+
+const item = "flex h-9 w-full items-center gap-3 rounded-md px-2 text-left text-sm font-medium text-texto-2 transition-colors hover:bg-destaque hover:text-white";
 
 // Três pontinhos no topo do servidor aberto.
 export default function MenuServidor({
@@ -11,11 +13,13 @@ export default function MenuServidor({
     codigoConvite,
     onRenomear,
     onMudarCargos,
+    onCriar,
 }: {
     servidor: Servidor;
     codigoConvite: string;
     onRenomear: (servidor: Servidor) => void;
     onMudarCargos: () => Promise<void>;
+    onCriar: (tipo: "chat" | "categoria") => void;
 }) {
     const [aberto, setAberto] = useState(false);
     const [verCargos, setVerCargos] = useState(false);
@@ -32,7 +36,7 @@ export default function MenuServidor({
         setAberto(!aberto);
     }
 
-    function abrirRenomear() {
+    function abrirConfig() {
         setNome(servidor.nome);
         setErro("");
         setAberto(false);
@@ -82,39 +86,40 @@ export default function MenuServidor({
             </button>
 
             {aberto && (
-                <div className="absolute right-0 top-9 z-10 w-52 rounded-lg border border-linha bg-elevado p-1">
-                    <button
-                        type="button"
-                        onClick={copiar}
-                        className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm transition-colors hover:bg-destaque hover:text-white"
-                    >
-                        {resultado === "copiado" ? <Check size={16} strokeWidth={1.5} /> : <Link2 size={16} strokeWidth={1.5} />}
-                        <span role="status">{resultado === "copiado" ? "Link copiado" : "Copiar link de convite"}</span>
+                <div className="absolute right-0 top-9 z-10 w-56 rounded-lg border border-linha bg-elevado p-1.5">
+                    <button type="button" onClick={copiar} className={item}>
+                        {resultado === "copiado" ? <Check size={18} strokeWidth={1.5} /> : <UserPlus size={18} strokeWidth={1.5} />}
+                        <span role="status">{resultado === "copiado" ? "Link copiado" : "Convidar para o servidor"}</span>
                     </button>
-                    {pode(servidor, Permissao.GerenciarServidor) && (
-                        <button
-                            type="button"
-                            onClick={abrirRenomear}
-                            className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm transition-colors hover:bg-destaque hover:text-white"
-                        >
-                            <Pencil size={16} strokeWidth={1.5} />
-                            Renomear servidor
-                        </button>
-                    )}
-                    {pode(servidor, Permissao.GerenciarCargos) && (
-                        <button
-                            type="button"
-                            onClick={() => { setAberto(false); setVerCargos(true); }}
-                            className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm transition-colors hover:bg-destaque hover:text-white"
-                        >
-                            <Tag size={16} strokeWidth={1.5} />
-                            Cargos
-                        </button>
-                    )}
                     {resultado === "erro" && (
                         <p role="alert" className="break-all px-2 py-1 text-xs text-texto-2">
                             Não foi possível copiar. O link é {linkConvite()}
                         </p>
+                    )}
+                    {pode(servidor, Permissao.GerenciarServidor) && (
+                        <button type="button" onClick={abrirConfig} className={item}>
+                            <Settings size={18} strokeWidth={1.5} />
+                            Config. do servidor
+                        </button>
+                    )}
+                    {pode(servidor, Permissao.GerenciarCargos) && (
+                        <button type="button" onClick={() => { setAberto(false); setVerCargos(true); }} className={item}>
+                            <Shield size={18} strokeWidth={1.5} />
+                            Cargos
+                        </button>
+                    )}
+                    {pode(servidor, Permissao.GerenciarChats) && (
+                        <>
+                            <div className="mx-2 my-1.5 h-px bg-linha" />
+                            <button type="button" onClick={() => { setAberto(false); onCriar("chat"); }} className={item}>
+                                <CirclePlus size={18} strokeWidth={1.5} />
+                                Criar chat
+                            </button>
+                            <button type="button" onClick={() => { setAberto(false); onCriar("categoria"); }} className={item}>
+                                <FolderPlus size={18} strokeWidth={1.5} />
+                                Criar categoria
+                            </button>
+                        </>
                     )}
                 </div>
             )}
@@ -123,16 +128,16 @@ export default function MenuServidor({
 
             <dialog
                 ref={dialogo}
-                aria-labelledby="titulo-renomear-servidor"
+                aria-labelledby="titulo-config-servidor"
                 className="m-auto w-[min(360px,calc(100vw-32px))] rounded-2xl border border-linha bg-painel p-6 text-texto backdrop:bg-black/60"
             >
                 <form onSubmit={renomear} className="flex flex-col gap-4">
-                    <h2 id="titulo-renomear-servidor" className="font-titulo text-xl font-medium">Renomear servidor</h2>
+                    <h2 id="titulo-config-servidor" className="font-titulo text-xl font-medium">Configurações do servidor</h2>
 
+                    <label htmlFor="nome-servidor" className="-mb-2 text-xs font-medium text-texto-3">Nome do servidor</label>
                     <input
+                        id="nome-servidor"
                         type="text"
-                        aria-label="Nome do servidor"
-                        placeholder="Nome do servidor"
                         value={nome}
                         onChange={(e) => setNome(e.target.value)}
                         maxLength={50}

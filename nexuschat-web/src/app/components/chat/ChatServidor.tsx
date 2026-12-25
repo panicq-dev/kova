@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { Hash } from "lucide-react";
 import { chatService } from "@/services/chatGeralService";
 import { Chat, Membro } from "@/services/servidorService";
+import CampoComMencoes from "./CampoComMencoes";
 import ListaMensagens, { Mensagem, paraTela } from "./ListaMensagens";
 
 type Status = "conectando" | "conectado" | "offline";
@@ -12,6 +13,7 @@ export default function ChatServidor({ chat, membros }: { chat: Chat; membros: M
     const { id: chatId, nome } = chat;
     const [status, setStatus] = useState<Status>("conectando");
     const [mensagens, setMensagens] = useState<Mensagem[]>([]);
+    const [meuNome] = useState(() => localStorage.getItem("nexus_username") ?? "");
     const [texto, setTexto] = useState("");
     const [erroEnvio, setErroEnvio] = useState("");
 
@@ -85,23 +87,19 @@ export default function ChatServidor({ chat, membros }: { chat: Chat; membros: M
                     {status === "conectado" && mensagens.length === 0 && (
                         <p className="mt-1 px-4 text-sm text-texto-3">Nenhuma mensagem ainda</p>
                     )}
-                    <ListaMensagens mensagens={mensagens} membros={membros} />
+                    <ListaMensagens mensagens={mensagens} membros={membros} meuNome={meuNome} />
                 </div>
             </div>
 
             <form className="shrink-0 px-4 pb-6" onSubmit={enviar}>
                 {erroEnvio && <p role="alert" className="mb-2 text-sm text-erro">{erroEnvio}</p>}
                 <div className="flex h-12 items-center rounded-lg border border-linha bg-superficie px-3 transition-colors focus-within:border-destaque">
-                    <input
-                        type="text"
-                        value={texto}
-                        onChange={(e) => setTexto(e.target.value)}
-                        maxLength={2000}
-                        aria-label="Mensagem"
+                    <CampoComMencoes
+                        texto={texto}
+                        onMudar={setTexto}
+                        membros={membros}
                         placeholder={`Conversar em #${nome}`}
                         disabled={status !== "conectado"}
-                        autoComplete="off"
-                        className="min-w-0 flex-1 bg-transparent text-sm text-texto outline-none placeholder:text-texto-3 disabled:cursor-not-allowed disabled:opacity-50"
                     />
                 </div>
             </form>
