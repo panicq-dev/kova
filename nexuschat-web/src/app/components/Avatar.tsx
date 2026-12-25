@@ -1,4 +1,5 @@
 import { Status, STATUS } from "@/types/usuario";
+import IconeStatus from "./IconeStatus";
 
 // Cada amigo tem sempre a mesma cor, derivada do nome.
 const CORES = ["#e0856b", "#6bb5a6", "#c99bd9", "#d9b45f", "#7fa7e0", "#9cc27a"];
@@ -20,7 +21,8 @@ export default function Avatar({
     status?: Status; // sem valor, não mostra a bolinha
     borda?: string;
 }) {
-    const canto = Math.max(-2, tamanho * 0.146 - 7); // mantém a bolinha sobre a borda do círculo nos avatares grandes
+    const bolinha = Math.max(9, Math.round(tamanho * 0.25));
+    const canto = Math.max(-3, tamanho * 0.146 - bolinha / 2 - 2); // mantém a bolinha sobre a borda do círculo
     return (
         <div className="relative shrink-0" style={{ width: tamanho, height: tamanho }}>
             <div
@@ -34,9 +36,11 @@ export default function Avatar({
                     role="img"
                     aria-label={STATUS[status].nome}
                     title={STATUS[status].nome}
-                    className={`absolute h-3 w-3 rounded-full border-2 ${STATUS[status].cor}`}
-                    style={{ borderColor: borda, right: canto, bottom: canto }}
-                />
+                    className="absolute rounded-full p-0.5"
+                    style={{ backgroundColor: borda, right: canto, bottom: canto }}
+                >
+                    <IconeStatus status={status} tamanho={bolinha} />
+                </span>
             )}
         </div>
     );

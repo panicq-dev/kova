@@ -4,10 +4,10 @@ export type Status = (typeof Status)[keyof typeof Status];
 
 // Na ordem dos valores: STATUS[Status.Ausente].
 export const STATUS = [
-    { nome: "Online", cor: "bg-online" },
-    { nome: "Ausente", cor: "bg-ausente" },
-    { nome: "Não perturbe", cor: "bg-ocupado" },
-    { nome: "Offline", cor: "bg-texto-3" },
+    { nome: "Online", cor: "text-online" },
+    { nome: "Ausente", cor: "text-ausente" },
+    { nome: "Não perturbe", cor: "text-ocupado" },
+    { nome: "Offline", cor: "text-texto-3" },
 ];
 
 export interface UsuarioResponse {

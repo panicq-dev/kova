@@ -7,6 +7,8 @@ using NexusChat.Services;
 
 namespace NexusChat.Hubs;
 
+// Sem isto, um token recusado viraria uma conexão anônima: aberta, mas sem presença nem avisos.
+[Authorize]
 public class ChatHub : Hub
 {
     private const int TamanhoMaximo = 2000;
@@ -74,7 +76,6 @@ public class ChatHub : Hub
         return texto;
     }
 
-    [Authorize]
     public async Task EntrarNoChat(string chatId)
     {
         if (!await _mensagemService.PodeAcessarChat(Context.UserIdentifier!, chatId))
@@ -83,7 +84,6 @@ public class ChatHub : Hub
         await Groups.AddToGroupAsync(Context.ConnectionId, chatId);
     }
 
-    [Authorize]
     public async Task EnviarMensagem(string chatId, string mensagem)
     {
         var texto = Validar(mensagem);
@@ -95,7 +95,6 @@ public class ChatHub : Hub
         await Clients.Group(chatId).SendAsync("ReceberMensagemGeral", nova);
     }
 
-    [Authorize]
     public async Task EnviarMensagemPrivada(string destinatarioId, string mensagem)
     {
         var remetenteId = Context.UserIdentifier!;

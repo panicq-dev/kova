@@ -8,6 +8,7 @@ import { Cargo, contarServidoresEmComum } from "@/services/servidorService";
 import { buscarUsuarioPorId, salvarPerfil } from "@/services/usuarioService";
 import { Status, STATUS } from "@/types/usuario";
 import Avatar, { corDoNome } from "./Avatar";
+import IconeStatus from "./IconeStatus";
 
 // alvo é o elemento clicado: o perfil abre ao lado dele.
 export type AbrirPerfil = (usuario: { id: string; nome: string }, alvo: HTMLElement) => void;
@@ -212,7 +213,7 @@ export default function PerfilUsuario({ usuario, posicao, status, cargos = [], s
                             onClick={() => setEscolhendoStatus(!escolhendoStatus)}
                             className={`${botao} flex w-full items-center gap-3`}
                         >
-                            <span className={`mx-0.5 h-2.5 w-2.5 rounded-full ${STATUS[status].cor}`} />
+                            <IconeStatus status={status} tamanho={14} />
                             <span className="flex-1 text-left">{STATUS[status].nome}</span>
                             <ChevronDown size={14} strokeWidth={1.5} className={escolhendoStatus ? "rotate-180" : ""} />
                         </button>
@@ -227,7 +228,7 @@ export default function PerfilUsuario({ usuario, posicao, status, cargos = [], s
                                         onClick={() => mudarStatus(opcao)}
                                         className={`${botao} flex w-full items-center gap-3`}
                                     >
-                                        <span className={`mx-0.5 h-2.5 w-2.5 rounded-full ${STATUS[opcao].cor}`} />
+                                        <IconeStatus status={opcao} tamanho={14} />
                                         <span className="flex-1 text-left">{STATUS[opcao].nome}</span>
                                         {status === opcao && <Check size={14} strokeWidth={1.5} />}
                                     </button>

@@ -1,5 +1,5 @@
 import * as signalR from "@microsoft/signalr";
-import {fetchAutenticado, obterTokenValido} from "@/services/authService";
+import {fetchAutenticado, obterTokenValido, renovarSessao} from "@/services/authService";
 import {AmigoResponse, Status, UsuarioResponse} from "@/types/usuario";
 
 export interface SolicitacaoAmizadeResponse {
@@ -76,6 +76,13 @@ export async function aceitarPedido(amizadeId: string): Promise<SolicitacaoAmiza
     return data;
 }
 
+const espera = (tentativa: number) => Math.min(1000 * 2 ** tentativa, 10_000);
+
+// O token pode parecer válido aqui e a API recusar: pede outro para a próxima tentativa.
+function renovarSeRecusado(erro: unknown) {
+    if (String(erro).includes("401")) renovarSessao();
+}
+
 // Enquanto está aberta, esta conexão também é o que me deixa online para os outros.
 // Devolve a função que para de escutar.
 export function ouvirAvisos({ aoAceitarAmizade, aoMudarPresenca, aoMencionar, aoMudarServidores, aoConectar }: {
@@ -89,7 +96,12 @@ export function ouvirAvisos({ aoAceitarAmizade, aoMudarPresenca, aoMencionar, ao
     const conexao = new signalR.HubConnectionBuilder()
         .withUrl(`${process.env.NEXT_PUBLIC_API_URL}/chat`, { accessTokenFactory: obterTokenValido })
         .configureLogging(signalR.LogLevel.None)
-        .withAutomaticReconnect()
+        .withAutomaticReconnect({
+            nextRetryDelayInMilliseconds: ({ previousRetryCount, retryReason }) => {
+                renovarSeRecusado(retryReason);
+                return espera(previousRetryCount); // nunca desiste
+            },
+        })
         .build();
 
     conexao.on("AmizadeAceita", aoAceitarAmizade);
@@ -97,9 +109,24 @@ export function ouvirAvisos({ aoAceitarAmizade, aoMudarPresenca, aoMencionar, ao
     conexao.on("Mencionado", aoMencionar);
     conexao.on("ServidoresMudaram", aoMudarServidores);
     conexao.onreconnected(aoConectar);
-    conexao.start().then(aoConectar).catch(() => {});
 
-    return () => { conexao.stop().catch(() => {}); };
+    let parado = false;
+    async function iniciar() {
+        for (let tentativa = 0; !parado; tentativa++) {
+            try {
+                await conexao.start();
+                if (!parado) aoConectar();
+                return;
+            } catch (erro) {
+                if (parado) return;
+                renovarSeRecusado(erro);
+                await new Promise((pronto) => setTimeout(pronto, espera(tentativa)));
+            }
+        }
+    }
+    iniciar();
+
+    return () => { parado = true; conexao.stop().catch(() => {}); };
 }
 
 export async function recusarPedido(amizadeId: string): Promise<SolicitacaoAmizadeResponse> {
