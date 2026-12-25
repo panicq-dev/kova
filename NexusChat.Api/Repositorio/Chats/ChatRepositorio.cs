@@ -28,15 +28,54 @@ public class ChatRepositorio : IChatRepositorio
         return _db.Chats.Where(c => c.ServidorId == servidorId).OrderBy(c => c.CriadoEm).ToListAsync();
     }
 
-    public async Task<Chat> Criar(string nome, string servidorId)
+    public async Task<Chat> Criar(string nome, string servidorId, string? categoriaId)
     {
         var chat = new Chat()
         {
             ServidorId = servidorId,
-            Nome = nome
+            Nome = nome,
+            CategoriaId = categoriaId
         };
         await _db.Chats.AddAsync(chat);
         await _db.SaveChangesAsync();
         return chat;
+    }
+
+    public Task<Chat?> Buscar(string chatId)
+    {
+        return _db.Chats.FirstOrDefaultAsync(c => c.Id == chatId);
+    }
+
+    public async Task Excluir(Chat chat)
+    {
+        _db.Chats.Remove(chat);
+        await _db.SaveChangesAsync();
+    }
+
+    public Task<List<Categoria>> ListarCategorias(string servidorId)
+    {
+        return _db.Categorias.Where(c => c.ServidorId == servidorId).OrderBy(c => c.CriadoEm).ToListAsync();
+    }
+
+    public Task<Categoria?> BuscarCategoria(string categoriaId, string servidorId)
+    {
+        return _db.Categorias.FirstOrDefaultAsync(c => c.Id == categoriaId && c.ServidorId == servidorId);
+    }
+
+    public async Task CriarCategoria(Categoria categoria)
+    {
+        _db.Categorias.Add(categoria);
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task ExcluirCategoria(Categoria categoria)
+    {
+        _db.Categorias.Remove(categoria);
+        await _db.SaveChangesAsync();
+    }
+
+    public Task Salvar()
+    {
+        return _db.SaveChangesAsync();
     }
 }

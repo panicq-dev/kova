@@ -15,7 +15,7 @@ export default function Avatar({
 }: {
     nome: string;
     tamanho?: number;
-    online?: boolean;
+    online?: boolean; // sem valor, não mostra a bolinha
     borda?: string;
 }) {
     return (
@@ -26,9 +26,12 @@ export default function Avatar({
             >
                 {nome.charAt(0).toUpperCase()}
             </div>
-            {online && (
+            {online !== undefined && (
                 <span
-                    className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 bg-online"
+                    role="img"
+                    aria-label={online ? "Online" : "Offline"}
+                    title={online ? "Online" : "Offline"}
+                    className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 ${online ? "bg-online" : "bg-texto-3"}`}
                     style={{ borderColor: borda }}
                 />
             )}

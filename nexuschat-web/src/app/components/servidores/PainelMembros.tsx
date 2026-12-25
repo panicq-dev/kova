@@ -73,7 +73,7 @@ function ListaMembros({ servidor, membros, onMudar }: Props) {
                     <ul className="flex flex-col gap-0.5">
                         {doGrupo.map((membro) => (
                             <li key={membro.id} className="flex min-h-9 items-center gap-2 px-2 py-1 text-sm font-medium text-texto-2">
-                                <Avatar nome={membro.nome} tamanho={24} />
+                                <Avatar nome={membro.nome} tamanho={24} online={membro.online} />
                                 <p
                                     className="min-w-0 flex-1 truncate"
                                     style={{ color: cargo?.cor }}

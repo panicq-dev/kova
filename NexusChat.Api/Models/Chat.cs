@@ -12,6 +12,8 @@ public class Chat
     public string ServidorId { get; set; } = string.Empty;
 
     public Servidor Servidor { get; set; } = null!;
+    public string? CategoriaId { get; set; }
+    public Categoria? Categoria { get; set; }
     public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
     public List<Mensagem> Mensagens { get; set; } = new();
 }

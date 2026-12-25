@@ -7,5 +7,6 @@ export interface UsuarioResponse {
 export interface AmigoResponse {
     id: string;
     nome: string;
+    online: boolean;
 }
 

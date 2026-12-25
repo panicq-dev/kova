@@ -76,8 +76,13 @@ export async function aceitarPedido(amizadeId: string): Promise<SolicitacaoAmiza
     return data;
 }
 
-// Avisa quando alguém aceita um pedido que eu enviei. Devolve a função que para de escutar.
-export function ouvirAmizadeAceita(callback: () => void): () => void {
+// Enquanto está aberta, esta conexão também é o que me deixa online para os outros.
+// Devolve a função que para de escutar.
+export function ouvirAvisos({ aoAceitarAmizade, aoMudarPresenca, aoConectar }: {
+    aoAceitarAmizade: () => void; // alguém aceitou um pedido que eu enviei
+    aoMudarPresenca: (usuarioId: string, online: boolean) => void;
+    aoConectar: () => void; // também ao reconectar: avisos podem ter se perdido enquanto estava sem conexão
+}): () => void {
     // Conexão própria: a do chat privado só existe com uma conversa aberta.
     const conexao = new signalR.HubConnectionBuilder()
         .withUrl(`${process.env.NEXT_PUBLIC_API_URL}/chat`, { accessTokenFactory: obterTokenValido })
@@ -85,9 +90,10 @@ export function ouvirAmizadeAceita(callback: () => void): () => void {
         .withAutomaticReconnect()
         .build();
 
-    conexao.on("AmizadeAceita", callback);
-    conexao.onreconnected(callback); // o aviso pode ter chegado enquanto estava sem conexão
-    conexao.start().catch(() => {});
+    conexao.on("AmizadeAceita", aoAceitarAmizade);
+    conexao.on("PresencaMudou", aoMudarPresenca);
+    conexao.onreconnected(aoConectar);
+    conexao.start().then(aoConectar).catch(() => {});
 
     return () => { conexao.stop().catch(() => {}); };
 }

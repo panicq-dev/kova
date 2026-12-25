@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using NexusChat.Repositorio;
 using NexusChat.Services;
 
 namespace NexusChat.Hubs;
@@ -10,10 +11,47 @@ public class ChatHub : Hub
     private const int TamanhoMaximo = 2000;
 
     private readonly MensagemService _mensagemService;
+    private readonly IUsuarioRepositorio _usuarioRepositorio;
+    private readonly Presenca _presenca;
+    private readonly ILogger<ChatHub> _logger;
 
-    public ChatHub(MensagemService mensagemService)
+    public ChatHub(
+        MensagemService mensagemService,
+        IUsuarioRepositorio usuarioRepositorio,
+        Presenca presenca,
+        ILogger<ChatHub> logger)
     {
         _mensagemService = mensagemService;
+        _usuarioRepositorio = usuarioRepositorio;
+        _presenca = presenca;
+        _logger = logger;
+    }
+
+    public override async Task OnConnectedAsync()
+    {
+        if (Context.UserIdentifier is { } id && _presenca.Entrar(id)) await AvisarPresenca(id);
+        await base.OnConnectedAsync();
+    }
+
+    public override async Task OnDisconnectedAsync(Exception? exception)
+    {
+        if (Context.UserIdentifier is { } id && _presenca.Sair(id)) await AvisarPresenca(id);
+        await base.OnDisconnectedAsync(exception);
+    }
+
+    // Só amigos e colegas de servidor ficam sabendo.
+    private async Task AvisarPresenca(string id)
+    {
+        try
+        {
+            var contatos = await _usuarioRepositorio.ListarContatos(id);
+            await Clients.Users([.. contatos, id]).SendAsync("PresencaMudou", id, _presenca.Online(id));
+        }
+        catch (Exception erro)
+        {
+            // Um erro aqui não pode derrubar a conexão nem deixar a contagem errada.
+            _logger.LogWarning(erro, "Não foi possível avisar a presença.");
+        }
     }
 
     // O nome vem do token, nunca do cliente, para ninguém se passar por outra pessoa.

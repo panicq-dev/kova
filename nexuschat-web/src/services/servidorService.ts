@@ -15,7 +15,7 @@ export const PERMISSOES = [
     { valor: Permissao.Administrador, nome: "Administrador", descricao: "Tem todas as permissões. Só o dono pode dar." },
     { valor: Permissao.GerenciarServidor, nome: "Gerenciar servidor", descricao: "Mudar o nome do servidor." },
     { valor: Permissao.GerenciarCargos, nome: "Gerenciar cargos", descricao: "Criar, editar e atribuir cargos, até o limite das próprias permissões." },
-    { valor: Permissao.GerenciarChats, nome: "Gerenciar chats", descricao: "Criar chats." },
+    { valor: Permissao.GerenciarChats, nome: "Gerenciar chats", descricao: "Criar, editar e excluir chats e categorias." },
 ];
 
 export function pode(servidor: Servidor, permissao: number): boolean {
@@ -41,6 +41,7 @@ export type CargoEditado = Omit<Cargo, "id" | "posicao"> & { id?: string };
 export interface Membro {
     id: string;
     nome: string;
+    online: boolean;
     cargos: Cargo[]; // do mais alto para o mais baixo
 }
 
@@ -133,6 +134,12 @@ export interface Chat {
     id: string;
     nome: string;
     servidorId: string;
+    categoriaId: string | null;
+}
+
+export interface Categoria {
+    id: string;
+    nome: string;
 }
 
 export async function listarChats(servidorId: string): Promise<Chat[]> {
@@ -141,11 +148,42 @@ export async function listarChats(servidorId: string): Promise<Chat[]> {
     return response.json();
 }
 
-export async function criarChat(nome: string, servidorId: string): Promise<Chat> {
-    const response = await fetchAutenticado("/api/chat", {
-        method: "POST",
-        body: JSON.stringify({ nome, servidorId }),
+// Sem id, cria.
+export async function salvarChat(servidorId: string, chat: Pick<Chat, "nome" | "categoriaId"> & { id?: string }): Promise<Chat> {
+    const { id, nome, categoriaId } = chat;
+    const response = await fetchAutenticado(id ? `/api/chat/${encodeURIComponent(id)}` : "/api/chat", {
+        method: id ? "PUT" : "POST",
+        body: JSON.stringify(id ? { nome, categoriaId } : { nome, categoriaId, servidorId }),
     });
-    if (!response.ok) throw new Error("Não foi possível criar o chat.");
+    if (!response.ok) throw new Error("Não foi possível salvar o chat.");
     return response.json();
+}
+
+export async function excluirChat(chatId: string): Promise<void> {
+    const response = await fetchAutenticado(`/api/chat/${encodeURIComponent(chatId)}`, { method: "DELETE" });
+    if (!response.ok) throw new Error("Não foi possível excluir o chat.");
+}
+
+const urlCategorias = (servidorId: string) => `/api/servidor/${encodeURIComponent(servidorId)}/categorias`;
+
+export async function listarCategorias(servidorId: string): Promise<Categoria[]> {
+    const response = await fetchAutenticado(urlCategorias(servidorId));
+    if (!response.ok) throw new Error("Não foi possível carregar as categorias.");
+    return response.json();
+}
+
+// Sem id, cria.
+export async function salvarCategoria(servidorId: string, nome: string, id?: string): Promise<Categoria> {
+    const base = urlCategorias(servidorId);
+    const response = await fetchAutenticado(id ? `${base}/${encodeURIComponent(id)}` : base, {
+        method: id ? "PUT" : "POST",
+        body: JSON.stringify({ nome }),
+    });
+    if (!response.ok) throw new Error("Não foi possível salvar a categoria.");
+    return response.json();
+}
+
+export async function excluirCategoria(servidorId: string, id: string): Promise<void> {
+    const response = await fetchAutenticado(`${urlCategorias(servidorId)}/${encodeURIComponent(id)}`, { method: "DELETE" });
+    if (!response.ok) throw new Error("Não foi possível excluir a categoria.");
 }

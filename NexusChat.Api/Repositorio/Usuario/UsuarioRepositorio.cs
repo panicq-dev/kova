@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using NexusChat.Api.Models;
+using NexusChat.Enums;
 
 namespace NexusChat.Repositorio;
 
@@ -35,5 +37,17 @@ public class UsuarioRepositorio : IUsuarioRepositorio
     public Task<IdentityResult> Atualizar(Usuario usuario)
     {
         return _userManager.UpdateAsync(usuario);
+    }
+
+    // Ids dos amigos e de quem divide algum servidor com o usuário.
+    public Task<List<string>> ListarContatos(string id)
+    {
+        return _userManager.Users
+            .Where(u => u.Id != id && (
+                u.Servidores.Any(s => s.Membros.Any(m => m.Id == id)) ||
+                u.PedidosEnviados.Any(a => a.DestinatarioId == id && a.Status == AmizadeStatus.Aceito) ||
+                u.PedidosRecebidos.Any(a => a.SolicitanteId == id && a.Status == AmizadeStatus.Aceito)))
+            .Select(u => u.Id)
+            .ToListAsync();
     }
 }

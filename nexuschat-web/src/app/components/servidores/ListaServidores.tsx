@@ -1,20 +1,9 @@
 "use client";
 
 import { FormEvent, useRef, useState } from "react";
-import { Plus } from "lucide-react";
+import { Camera, Plus, X } from "lucide-react";
 import { corDoNome } from "../Avatar";
 import { criarServidor, Servidor } from "@/services/servidorService";
-
-function IconeServidor({ nome, className }: { nome: string; className: string }) {
-    return (
-        <div
-            className={`flex shrink-0 items-center justify-center rounded-2xl font-titulo font-medium ${className}`}
-            style={nome ? { backgroundColor: corDoNome(nome), color: "var(--color-fundo)" } : undefined}
-        >
-            {nome ? nome.charAt(0).toUpperCase() : <Plus size={24} strokeWidth={1.5} />}
-        </div>
-    );
-}
 
 export default function ListaServidores({
     servidores,
@@ -31,6 +20,11 @@ export default function ListaServidores({
     const [criando, setCriando] = useState(false);
     const [erro, setErro] = useState("");
     const dialogo = useRef<HTMLDialogElement>(null);
+
+    function abrir() {
+        setNome(`Servidor de ${localStorage.getItem("nexus_username") ?? ""}`.trim().slice(0, 50));
+        dialogo.current?.showModal();
+    }
 
     async function criar(e: FormEvent) {
         e.preventDefault();
@@ -61,7 +55,12 @@ export default function ListaServidores({
                         onClick={() => onSelecionar(s)}
                         className="rounded-2xl border-2 border-transparent aria-[current=true]:border-texto"
                     >
-                        <IconeServidor nome={s.nome} className="h-12 w-12 text-lg" />
+                        <div
+                            className="flex h-12 w-12 items-center justify-center rounded-2xl font-titulo text-lg font-medium text-fundo"
+                            style={{ backgroundColor: corDoNome(s.nome) }}
+                        >
+                            {s.nome.charAt(0).toUpperCase()}
+                        </div>
                     </button>
                 ))}
             </div>
@@ -70,7 +69,7 @@ export default function ListaServidores({
                 type="button"
                 aria-label="Criar servidor"
                 title="Criar servidor"
-                onClick={() => dialogo.current?.showModal()}
+                onClick={abrir}
                 className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-superficie text-texto-2 transition-colors hover:bg-destaque hover:text-white"
             >
                 <Plus size={20} strokeWidth={1.5} />
@@ -79,41 +78,67 @@ export default function ListaServidores({
             {/* <dialog> nativo: já centraliza, prende o foco e fecha com Esc */}
             <dialog
                 ref={dialogo}
-                onClose={() => { setNome(""); setErro(""); }}
+                onClose={() => setErro("")}
                 aria-labelledby="titulo-novo-servidor"
-                className="m-auto w-[min(360px,calc(100vw-32px))] rounded-2xl border border-linha bg-painel p-6 text-texto backdrop:bg-black/60"
+                className="m-auto w-[min(440px,calc(100vw-32px))] rounded-2xl border border-linha bg-painel text-texto backdrop:bg-black/60"
             >
-                <form onSubmit={criar} className="flex flex-col items-center gap-5">
-                    <h2 id="titulo-novo-servidor" className="font-titulo text-xl font-medium">Criar servidor</h2>
+                <form onSubmit={criar} className="relative flex flex-col gap-6 p-6">
+                    <button
+                        type="button"
+                        aria-label="Fechar"
+                        onClick={() => dialogo.current?.close()}
+                        className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-md text-texto-3 transition-colors hover:text-texto"
+                    >
+                        <X size={20} strokeWidth={1.5} />
+                    </button>
 
-                    <IconeServidor nome={nome.trim()} className="h-20 w-20 border border-linha text-3xl text-texto-3" />
+                    <div className="px-4 pt-2 text-center">
+                        <h2 id="titulo-novo-servidor" className="font-titulo text-2xl font-medium">Personalize o seu servidor</h2>
+                        <p className="mt-2 text-sm text-texto-2">
+                            Deixe seu novo servidor com a sua cara dando um nome e um ícone a ele. Se quiser, é possível mudar depois.
+                        </p>
+                    </div>
 
-                    <input
-                        type="text"
-                        aria-label="Nome do servidor"
-                        placeholder="Nome do servidor"
-                        value={nome}
-                        onChange={(e) => setNome(e.target.value)}
-                        maxLength={50}
-                        autoComplete="off"
-                        autoFocus
-                        className="h-11 w-full rounded-lg border border-linha bg-fundo px-3 text-sm outline-none focus:border-destaque"
-                    />
+                    {/* shortcut: só representa a imagem, não envia nada; trocar por um campo de arquivo quando a API guardar ícones. */}
+                    <div aria-hidden="true" className="relative mx-auto flex h-20 w-20 flex-col items-center justify-center rounded-full border-2 border-dashed border-texto-3 text-texto-2">
+                        <Camera size={24} strokeWidth={1.5} />
+                        <span className="text-[11px] font-medium">Enviar</span>
+                        <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-destaque text-white">
+                            <Plus size={16} strokeWidth={2} />
+                        </span>
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                        <label htmlFor="nome-novo-servidor" className="text-sm font-medium">
+                            Nome do servidor <span aria-hidden="true" className="text-erro">*</span>
+                        </label>
+                        <input
+                            id="nome-novo-servidor"
+                            type="text"
+                            required
+                            value={nome}
+                            onChange={(e) => setNome(e.target.value)}
+                            maxLength={50}
+                            autoComplete="off"
+                            autoFocus
+                            className="h-11 w-full rounded-lg border border-linha bg-fundo px-3 text-sm outline-none focus:border-destaque"
+                        />
+                    </div>
 
                     {erro && <p role="alert" className="w-full text-sm text-erro">{erro}</p>}
 
-                    <div className="flex w-full justify-end gap-2">
+                    <div className="flex justify-between gap-2">
                         <button
                             type="button"
                             onClick={() => dialogo.current?.close()}
-                            className="h-10 rounded-lg px-4 text-sm font-medium text-texto-2 transition-colors hover:bg-elevado hover:text-texto"
+                            className="h-10 rounded-lg px-2 text-sm font-medium text-texto-2 transition-colors hover:bg-elevado hover:text-texto"
                         >
-                            Cancelar
+                            Voltar
                         </button>
                         <button
                             type="submit"
                             disabled={!nome.trim() || criando}
-                            className="h-10 rounded-lg bg-destaque px-4 text-sm font-medium text-white transition-colors hover:bg-destaque-hover disabled:cursor-not-allowed disabled:opacity-50"
+                            className="h-10 rounded-lg bg-destaque px-8 text-sm font-medium text-white transition-colors hover:bg-destaque-hover disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {criando ? "Criando…" : "Criar"}
                         </button>

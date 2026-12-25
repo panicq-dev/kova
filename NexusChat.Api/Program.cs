@@ -86,6 +86,8 @@ builder.Services.AddScoped<ServidorService>();
 builder.Services.AddScoped<IMensagemRepositorio, MensagemRepositorio>();
 builder.Services.AddScoped<MensagemService>();
 
+builder.Services.AddSingleton<Presenca>();
+
 builder.Services.AddSignalR();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();

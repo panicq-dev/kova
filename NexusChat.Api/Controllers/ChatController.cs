@@ -42,4 +42,25 @@ public class ChatController : ControllerBase
 
         return Ok(chat);
     }
+
+    [HttpPut("{id}")]
+    public async Task<IActionResult> EditarChat(string id, EditarChatRequest request)
+    {
+        var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        if (usuarioId is null) return Unauthorized();
+
+        var chat = await _chatService.EditarChat(usuarioId, id, request);
+        if (chat is null) return Forbid();
+
+        return Ok(chat);
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> ExcluirChat(string id)
+    {
+        var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        if (usuarioId is null) return Unauthorized();
+
+        return await _chatService.ExcluirChat(usuarioId, id) ? NoContent() : Forbid();
+    }
 }

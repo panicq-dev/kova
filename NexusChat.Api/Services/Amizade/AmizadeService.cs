@@ -12,12 +12,14 @@ public class AmizadeService : IAmizadeService
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly IAmizadeRepositorio _amizadeRepositorio;
     private readonly IHubContext<ChatHub> _hub;
+    private readonly Presenca _presenca;
 
-    public AmizadeService(IUsuarioRepositorio usuarioRepositorio, IAmizadeRepositorio amizadeRepositorio, IHubContext<ChatHub> hub)
+    public AmizadeService(IUsuarioRepositorio usuarioRepositorio, IAmizadeRepositorio amizadeRepositorio, IHubContext<ChatHub> hub, Presenca presenca)
     {
         _usuarioRepositorio = usuarioRepositorio;
         _amizadeRepositorio = amizadeRepositorio;
         _hub = hub;
+        _presenca = presenca;
     }
 
     public async Task<SolicitacaoAmizadeResponse> EnviarPedido(string solicitanteId, string destinatarioId)
@@ -279,7 +281,8 @@ public class AmizadeService : IAmizadeService
                 amigos.Add(new AmigosResponse()
                 {
                     Id = usuario.Id,
-                    Nome = usuario.UserName ?? string.Empty
+                    Nome = usuario.UserName ?? string.Empty,
+                    Online = _presenca.Online(usuario.Id)
                 });
             }
         }

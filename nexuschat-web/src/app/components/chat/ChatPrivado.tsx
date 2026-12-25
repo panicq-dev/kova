@@ -21,11 +21,12 @@ import {
 
 export interface ChatPrivadoProps {
     amigo: { id: string; nomeDeUsuario: string };
+    online?: boolean;
 }
 
 // ─── Componente ───────────────────────────────────────────────────────────────
 
-export default function ChatPrivado({ amigo }: ChatPrivadoProps) {
+export default function ChatPrivado({ amigo, online }: ChatPrivadoProps) {
 
     const [texto, setTexto] = useState("");
     const [mensagens, setMensagens] = useState<Mensagem[]>([]);
@@ -128,7 +129,7 @@ export default function ChatPrivado({ amigo }: ChatPrivadoProps) {
             {/* ── Topo ── */}
             <header className="flex h-12 shrink-0 items-center justify-between border-b border-linha px-4">
                 <div className="flex items-center gap-2">
-                    <Avatar nome={amigo.nomeDeUsuario} tamanho={24} online borda="var(--color-fundo)" />
+                    <Avatar nome={amigo.nomeDeUsuario} tamanho={24} online={online} borda="var(--color-fundo)" />
                     <span className="text-sm font-medium text-texto">{amigo.nomeDeUsuario}</span>
                 </div>
 

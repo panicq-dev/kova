@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { listarAmigos, ouvirAmizadeAceita } from "@/services/amigoService";
+import { listarAmigos, ouvirAvisos } from "@/services/amigoService";
 import { AmigoResponse } from "@/types/usuario";
 import ChatPrivado from "./components/chat/ChatPrivado";
 import ChatServidor from "./components/chat/ChatServidor";
@@ -104,6 +104,7 @@ export default function Home() {
     const [chat, setChat] = useState<Chat | null>(null);
     // Por código de convite. O painel e o chat usam a mesma lista, para a cor do cargo bater nos dois.
     const [membrosPorServidor, setMembrosPorServidor] = useState<Record<string, Membro[] | "erro">>({});
+    const [conexoes, setConexoes] = useState(0); // cada conexão nova busca os membros de novo
     const codigoConvite = servidor?.codigoConvite;
     const membros = codigoConvite ? membrosPorServidor[codigoConvite] : undefined;
 
@@ -116,7 +117,7 @@ export default function Home() {
         if (!codigoConvite) return;
         carregarMembros(codigoConvite).catch(() =>
             setMembrosPorServidor((atuais) => ({ ...atuais, [codigoConvite]: atuais[codigoConvite] ?? "erro" })));
-    }, [codigoConvite]);
+    }, [codigoConvite, conexoes]);
 
     function abrirServidor(novo: Servidor) {
         if (novo.id === servidorId) return;
@@ -128,6 +129,13 @@ export default function Home() {
 
     function servidorRenomeado(novo: Servidor) {
         setServidores((atuais) => atuais.map((s) => (s.id === novo.id ? novo : s)));
+    }
+
+    function mudarPresenca(id: string, online: boolean) {
+        const trocar = <T extends { id: string; online: boolean }>(lista: T[]) => lista.map((x) => (x.id === id ? { ...x, online } : x));
+        setAmigos(trocar);
+        setMembrosPorServidor((atuais) =>
+            Object.fromEntries(Object.entries(atuais).map(([codigo, lista]) => [codigo, lista === "erro" ? lista : trocar(lista)])));
     }
 
     function carregarAmigos() {
@@ -149,7 +157,11 @@ export default function Home() {
             .then((salvos) => setServidores((atuais) => [...salvos, ...atuais.filter((a) => !salvos.some((x) => x.id === a.id))]))
             .catch(console.error);
         carregarAmigos();
-        return ouvirAmizadeAceita(carregarAmigos);
+        return ouvirAvisos({
+            aoAceitarAmizade: carregarAmigos,
+            aoMudarPresenca: mudarPresenca,
+            aoConectar: () => { carregarAmigos(); setConexoes((n) => n + 1); },
+        });
     }, []);
 
     return (
@@ -231,7 +243,7 @@ export default function Home() {
                                                 : "text-texto-2 hover:bg-superficie hover:text-texto"
                                         }`}
                                     >
-                                        <Avatar nome={amigo.nome} online borda={ativo ? "var(--color-elevado)" : "var(--color-painel)"} />
+                                        <Avatar nome={amigo.nome} online={amigo.online} borda={ativo ? "var(--color-elevado)" : "var(--color-painel)"} />
                                         <span className="flex-1 truncate text-sm font-medium">{amigo.nome}</span>
                                         {ativo && (
                                             <X
@@ -262,7 +274,7 @@ export default function Home() {
                 {servidor ? (
                     chat && <ChatServidor key={chat.id} chat={chat} membros={Array.isArray(membros) ? membros : []} />
                 ) : selecionado ? (
-                    <ChatPrivado amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} />
+                    <ChatPrivado amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} online={amigos.find((a) => a.id === selecionado.id)?.online} />
                 ) : tela === "amigos" ? (
                     <TelaAmigos aoAceitar={carregarAmigos} />
                 ) : (

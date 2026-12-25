@@ -17,6 +17,7 @@ public class AppDbContext :  IdentityDbContext<Usuario>
     public DbSet<Servidor> Servidores { get; set; }
     public DbSet<Chat> Chats { get; set; }
     public DbSet<Cargo> Cargos { get; set; }
+    public DbSet<Categoria> Categorias { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -55,6 +56,19 @@ public class AppDbContext :  IdentityDbContext<Usuario>
         builder.Entity<Cargo>()
             .HasMany(c => c.Usuarios)
             .WithMany(u => u.Cargos);
+
+        builder.Entity<Chat>(entity =>
+        {
+            // Excluir o chat apaga as mensagens dele; excluir a categoria só solta os chats.
+            entity.HasMany(c => c.Mensagens)
+                .WithOne()
+                .HasForeignKey(m => m.ChatId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(c => c.Categoria)
+                .WithMany(c => c.Chats)
+                .HasForeignKey(c => c.CategoriaId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
 
         builder.Entity<Mensagem>(entity =>
         {

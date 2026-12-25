@@ -10,4 +10,6 @@ public class CriarChatRequest
 
     [Required(ErrorMessage = "Informe o servidor.")]
     public string ServidorId { get; set; } = string.Empty;
+
+    public string? CategoriaId { get; set; }
 }

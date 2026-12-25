@@ -10,4 +10,5 @@ public interface IUsuarioRepositorio
     Task<Usuario?> ObterPorNomeDeUsuario(string nomeDeUsuario);
     Task<bool> VerificarSenha(Usuario usuario, string senha);
     Task<IdentityResult> Atualizar(Usuario usuario);
+    Task<List<string>> ListarContatos(string id);
 }

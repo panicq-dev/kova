@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using NexusChat.DTOs.Request;
 using NexusChat.DTOs.Response;
 using NexusChat.Enums;
+using NexusChat.Hubs;
 using NexusChat.Models;
 using NexusChat.Repositorio;
 using NexusChat.Repositorio.Chats;
@@ -13,15 +14,18 @@ public class ServidorService : IServidorService
     private readonly IServidorRepositorio _servidorRepositorio;
     private readonly IUsuarioRepositorio _usuarioRepositorio;
     private readonly IChatRepositorio _chatRepositorio;
+    private readonly Presenca _presenca;
 
     public ServidorService(
         IServidorRepositorio servidorRepositorio,
         IUsuarioRepositorio usuarioRepositorio,
-        IChatRepositorio chatRepositorio)
+        IChatRepositorio chatRepositorio,
+        Presenca presenca)
     {
         _servidorRepositorio = servidorRepositorio;
         _usuarioRepositorio = usuarioRepositorio;
         _chatRepositorio = chatRepositorio;
+        _presenca = presenca;
     }
 
     public async Task<List<ServidorResponse>> Listar(string usuarioId)
@@ -81,6 +85,7 @@ public class ServidorService : IServidorService
         {
             Id = m.Id,
             Nome = m.UserName!,
+            Online = _presenca.Online(m.Id),
             Cargos = m.Cargos.Select(ParaResponse).ToList()
         }).ToList();
     }

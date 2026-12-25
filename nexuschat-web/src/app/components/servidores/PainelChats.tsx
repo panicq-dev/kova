@@ -1,11 +1,18 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
-import { Hash, Plus } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChevronDown, FolderPlus, Hash, Pencil, Plus } from "lucide-react";
+import DialogoChat, { Editado } from "./DialogoChat";
 import MenuServidor from "./MenuServidor";
-import { Chat, criarChat, listarChats, Permissao, pode, Servidor } from "@/services/servidorService";
+import {
+    Categoria, Chat, excluirCategoria, excluirChat, listarCategorias, listarChats, Permissao, pode, salvarCategoria, salvarChat, Servidor,
+} from "@/services/servidorService";
 
-// Painel lateral do servidor aberto: lista os chats e cria novos.
+const botao = "flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-texto-3 transition-colors hover:bg-elevado hover:text-texto";
+// O lápis só aparece com o mouse em cima ou pelo teclado; em tela de toque fica sempre visível.
+const lapis = `${botao} focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100`;
+
+// Painel lateral do servidor aberto: chats soltos em cima e, abaixo, os de cada categoria.
 export default function PainelChats({
     servidor,
     chatAtivo,
@@ -15,45 +22,94 @@ export default function PainelChats({
 }: {
     servidor: Servidor;
     chatAtivo: Chat | null;
-    onSelecionar: (chat: Chat) => void;
+    onSelecionar: (chat: Chat | null) => void;
     onRenomear: (servidor: Servidor) => void;
     onMudarCargos: () => Promise<void>;
 }) {
     const [chats, setChats] = useState<Chat[]>([]);
+    const [categorias, setCategorias] = useState<Categoria[]>([]);
+    const [fechadas, setFechadas] = useState<string[]>([]);
     const [carregando, setCarregando] = useState(true);
     const [erroLista, setErroLista] = useState("");
-    const [nome, setNome] = useState("");
-    const [criando, setCriando] = useState(false);
-    const [erro, setErro] = useState("");
-    const dialogo = useRef<HTMLDialogElement>(null);
+    const [editando, setEditando] = useState<Editado | null>(null);
+    const gerencia = pode(servidor, Permissao.GerenciarChats);
 
     useEffect(() => {
-        listarChats(servidor.id)
-            .then((lista) => {
+        Promise.all([listarChats(servidor.id), listarCategorias(servidor.id)])
+            .then(([lista, salvas]) => {
                 setChats(lista);
+                setCategorias(salvas);
                 if (lista[0]) onSelecionar(lista[0]); // abre no chat geral
             })
             .catch(() => setErroLista("Não foi possível carregar os chats"))
             .finally(() => setCarregando(false));
     }, [servidor.id]);
 
-    async function criar(e: FormEvent) {
-        e.preventDefault();
-        if (!nome.trim() || criando) return;
-
-        setCriando(true);
-        setErro("");
-        try {
-            const novo = await criarChat(nome.trim(), servidor.id);
-            setChats((atuais) => [...atuais, novo]);
-            onSelecionar(novo);
-            dialogo.current?.close();
-        } catch (err) {
-            setErro(err instanceof Error ? err.message : "Não foi possível criar o chat.");
-        } finally {
-            setCriando(false);
+    async function salvar({ tipo, id, nome, categoriaId }: Editado) {
+        if (tipo === "categoria") {
+            const salva = await salvarCategoria(servidor.id, nome, id);
+            setCategorias((atuais) => (id ? atuais.map((c) => (c.id === id ? salva : c)) : [...atuais, salva]));
+            return;
         }
+        const salvo = await salvarChat(servidor.id, { id, nome, categoriaId });
+        setChats((atuais) => (id ? atuais.map((c) => (c.id === id ? salvo : c)) : [...atuais, salvo]));
+        if (!id || chatAtivo?.id === id) onSelecionar(salvo);
     }
+
+    async function excluir({ tipo, id }: Editado) {
+        if (tipo === "categoria") {
+            await excluirCategoria(servidor.id, id!);
+            setCategorias((atuais) => atuais.filter((c) => c.id !== id));
+            setChats((atuais) => atuais.map((c) => (c.categoriaId === id ? { ...c, categoriaId: null } : c)));
+            return;
+        }
+        await excluirChat(id!);
+        const restantes = chats.filter((c) => c.id !== id);
+        setChats(restantes);
+        if (chatAtivo?.id === id) onSelecionar(restantes[0] ?? null);
+    }
+
+    const linha = (chat: Chat) => (
+        <div
+            key={chat.id}
+            className={`group flex h-9 items-center rounded-md pr-1 text-sm font-medium transition-colors ${
+                chatAtivo?.id === chat.id ? "bg-elevado text-texto" : "text-texto-2 hover:bg-superficie hover:text-texto"
+            }`}
+        >
+            <button
+                type="button"
+                title={chat.nome}
+                onClick={() => onSelecionar(chat)}
+                className="flex h-full min-w-0 flex-1 items-center gap-2 pl-2 text-left"
+            >
+                <Hash size={16} strokeWidth={1.5} className="shrink-0 text-texto-3" />
+                <span className="truncate">{chat.nome}</span>
+            </button>
+            {gerencia && (
+                <button
+                    type="button"
+                    aria-label={`Editar chat ${chat.nome}`}
+                    title="Editar chat"
+                    onClick={() => setEditando({ tipo: "chat", ...chat })}
+                    className={lapis}
+                >
+                    <Pencil size={14} strokeWidth={1.5} />
+                </button>
+            )}
+        </div>
+    );
+
+    const criarChatEm = (categoriaId: string | null, rotulo: string) => (
+        <button
+            type="button"
+            aria-label={rotulo}
+            title="Criar chat"
+            onClick={() => setEditando({ tipo: "chat", nome: "", categoriaId })}
+            className={botao}
+        >
+            <Plus size={16} strokeWidth={1.5} />
+        </button>
+    );
 
     return (
         <>
@@ -65,84 +121,76 @@ export default function PainelChats({
             </div>
 
             <div className="flex-1 overflow-y-auto px-2 pb-2">
-                <div className="mb-2 mt-4 flex items-center justify-between pl-2">
-                    <p className="text-xs font-medium text-texto-3">Chats</p>
-                    {pode(servidor, Permissao.GerenciarChats) && (
-                        <button
-                            type="button"
-                            aria-label="Criar chat"
-                            title="Criar chat"
-                            onClick={() => dialogo.current?.showModal()}
-                            className="flex h-6 w-6 items-center justify-center rounded-md text-texto-3 transition-colors hover:bg-elevado hover:text-texto"
-                        >
-                            <Plus size={16} strokeWidth={1.5} />
-                        </button>
+                <div className="mb-2 mt-4 flex items-center pl-2 pr-1">
+                    <p className="flex-1 text-xs font-medium text-texto-3">Chats</p>
+                    {gerencia && (
+                        <>
+                            <button
+                                type="button"
+                                aria-label="Criar categoria"
+                                title="Criar categoria"
+                                onClick={() => setEditando({ tipo: "categoria", nome: "", categoriaId: null })}
+                                className={botao}
+                            >
+                                <FolderPlus size={16} strokeWidth={1.5} />
+                            </button>
+                            {criarChatEm(null, "Criar chat")}
+                        </>
                     )}
                 </div>
 
                 {carregando && <p className="px-2 py-1 text-sm text-texto-3">Carregando…</p>}
                 {erroLista && <p role="alert" className="px-2 py-1 text-sm text-erro">{erroLista}</p>}
 
-                <div className="flex flex-col gap-0.5">
-                    {chats.map((chat) => (
-                        <button
-                            key={chat.id}
-                            type="button"
-                            onClick={() => onSelecionar(chat)}
-                            className={`flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-sm font-medium transition-colors ${
-                                chatAtivo?.id === chat.id
-                                    ? "bg-elevado text-texto"
-                                    : "text-texto-2 hover:bg-superficie hover:text-texto"
-                            }`}
-                        >
-                            <Hash size={16} strokeWidth={1.5} className="shrink-0 text-texto-3" />
-                            <span className="truncate">{chat.nome}</span>
-                        </button>
-                    ))}
-                </div>
+                <div className="flex flex-col gap-0.5">{chats.filter((c) => !c.categoriaId).map(linha)}</div>
+
+                {categorias.map((categoria) => {
+                    const fechada = fechadas.includes(categoria.id);
+                    // Fechada, a categoria ainda mostra o chat que está aberto.
+                    const visiveis = chats.filter((c) => c.categoriaId === categoria.id && (!fechada || c.id === chatAtivo?.id));
+                    return (
+                        <section key={categoria.id} className="mt-4">
+                            <div className="group mb-1 flex items-center pr-1">
+                                <button
+                                    type="button"
+                                    aria-expanded={!fechada}
+                                    title={categoria.nome}
+                                    onClick={() => setFechadas(fechada ? fechadas.filter((id) => id !== categoria.id) : [...fechadas, categoria.id])}
+                                    className="flex h-6 min-w-0 flex-1 items-center gap-1 text-left text-xs font-medium text-texto-3 transition-colors hover:text-texto"
+                                >
+                                    <ChevronDown size={12} strokeWidth={2} className={`shrink-0 ${fechada ? "-rotate-90" : ""}`} />
+                                    <span className="truncate">{categoria.nome}</span>
+                                </button>
+                                {gerencia && (
+                                    <>
+                                        <button
+                                            type="button"
+                                            aria-label={`Editar categoria ${categoria.nome}`}
+                                            title="Editar categoria"
+                                            onClick={() => setEditando({ tipo: "categoria", ...categoria, categoriaId: null })}
+                                            className={lapis}
+                                        >
+                                            <Pencil size={14} strokeWidth={1.5} />
+                                        </button>
+                                        {criarChatEm(categoria.id, `Criar chat em ${categoria.nome}`)}
+                                    </>
+                                )}
+                            </div>
+                            <div className="flex flex-col gap-0.5">{visiveis.map(linha)}</div>
+                        </section>
+                    );
+                })}
             </div>
 
-            <dialog
-                ref={dialogo}
-                onClose={() => { setNome(""); setErro(""); }}
-                aria-labelledby="titulo-novo-chat"
-                className="m-auto w-[min(360px,calc(100vw-32px))] rounded-2xl border border-linha bg-painel p-6 text-texto backdrop:bg-black/60"
-            >
-                <form onSubmit={criar} className="flex flex-col gap-4">
-                    <h2 id="titulo-novo-chat" className="font-titulo text-xl font-medium">Criar chat</h2>
-
-                    <input
-                        type="text"
-                        aria-label="Nome do chat"
-                        placeholder="Nome do chat"
-                        value={nome}
-                        onChange={(e) => setNome(e.target.value)}
-                        maxLength={120}
-                        autoComplete="off"
-                        autoFocus
-                        className="h-11 w-full rounded-lg border border-linha bg-fundo px-3 text-sm outline-none focus:border-destaque"
-                    />
-
-                    {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}
-
-                    <div className="flex justify-end gap-2">
-                        <button
-                            type="button"
-                            onClick={() => dialogo.current?.close()}
-                            className="h-10 rounded-lg px-4 text-sm font-medium text-texto-2 transition-colors hover:bg-elevado hover:text-texto"
-                        >
-                            Cancelar
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={!nome.trim() || criando}
-                            className="h-10 rounded-lg bg-destaque px-4 text-sm font-medium text-white transition-colors hover:bg-destaque-hover disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            {criando ? "Criando…" : "Criar"}
-                        </button>
-                    </div>
-                </form>
-            </dialog>
+            {editando && (
+                <DialogoChat
+                    inicial={editando}
+                    categorias={categorias}
+                    onSalvar={salvar}
+                    onExcluir={excluir}
+                    onFechar={() => setEditando(null)}
+                />
+            )}
         </>
     );
 }
