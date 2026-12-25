@@ -1,9 +1,9 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { chatPrivado } from "@/services/chatPrivadoService";
+import { chatPrivado, MensagemSalva } from "@/services/chatPrivadoService";
 import Avatar from "../Avatar";
-import ListaMensagens, { Mensagem, paraTela } from "./ListaMensagens";
+import ListaMensagens from "./ListaMensagens";
 import { AbrirPerfil } from "../PerfilUsuario";
 import { Status } from "@/types/usuario";
 import {
@@ -32,7 +32,7 @@ export interface ChatPrivadoProps {
 export default function ChatPrivado({ amigo, status, onAbrirPerfil }: ChatPrivadoProps) {
 
     const [texto, setTexto] = useState("");
-    const [mensagens, setMensagens] = useState<Mensagem[]>([]);
+    const [mensagens, setMensagens] = useState<MensagemSalva[]>([]);
     const [conectando, setConectando] = useState(false);
     const [conectado, setConectado] = useState(false);
     const [erroConexao, setErroConexao] = useState("");
@@ -67,7 +67,7 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil }: ChatPrivad
                     if (!dessaConversa) return;
 
                     setMensagens((prev) =>
-                        prev.some((x) => x.id === m.id) ? prev : [...prev, paraTela(m)]
+                        prev.some((x) => x.id === m.id) ? prev : [...prev, m]
                     );
                 });
 
@@ -77,7 +77,7 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil }: ChatPrivad
                 // historico primeiro
                 setMensagens((aoVivo) => {
                     const ids = new Set(historico.map((m) => m.id));
-                    return [...historico.map(paraTela), ...aoVivo.filter((m) => !ids.has(m.id))];
+                    return [...historico, ...aoVivo.filter((m) => !ids.has(m.id))];
                 });
 
                 setConectado(true);

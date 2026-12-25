@@ -218,7 +218,7 @@ export default function AbaCargos({
                     <div>
                         <h2 className="font-titulo text-xl font-medium">Cargos</h2>
                         {cargos.length > 1 && (
-                            <p className="mt-1 text-xs text-texto-3">Quem tem vários cargos aparece com a cor e no grupo do que está mais acima.</p>
+                            <p className="mt-1 text-xs text-texto-3">Quem tem vários cargos aparece com a cor do que está mais acima e, quando disponível, no grupo dele.</p>
                         )}
                     </div>
 

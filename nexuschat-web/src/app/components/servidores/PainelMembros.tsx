@@ -5,6 +5,7 @@ import { PanelRightClose, Tag, Users } from "lucide-react";
 import Avatar from "../Avatar";
 import { AbrirPerfil } from "../PerfilUsuario";
 import DialogoCargosDoMembro from "./DialogoCargosDoMembro";
+import { Status } from "@/types/usuario";
 import { Cargo, Membro, Permissao, pode, Servidor } from "@/services/servidorService";
 
 const botao = "flex h-8 w-8 items-center justify-center rounded-md text-texto-3 transition-colors hover:bg-elevado hover:text-texto";
@@ -45,16 +46,20 @@ export default function PainelMembros(props: Props) {
     );
 }
 
-// Cada pessoa aparece uma vez, no grupo do cargo mais alto que tem; quem não tem cargo fica no fim.
+// Quem está disponível vem primeiro, no grupo do cargo mais alto que tem ou em "Disponíveis"; os offline ficam no fim.
 function agrupar(membros: Membro[]) {
     const grupos = new Map<string, { cargo?: Cargo; membros: Membro[] }>();
-    for (const membro of membros) {
+    for (const membro of membros.filter((m) => m.status !== Status.Offline)) {
         const cargo = membro.cargos[0];
         const id = cargo?.id ?? "";
         if (!grupos.has(id)) grupos.set(id, { cargo, membros: [] });
         grupos.get(id)!.membros.push(membro);
     }
-    return [...grupos.values()].sort((a, b) => (a.cargo?.posicao ?? Infinity) - (b.cargo?.posicao ?? Infinity));
+    const disponiveis = [...grupos.entries()]
+        .map(([id, grupo]) => ({ id, nome: grupo.cargo ? `${grupo.cargo.icone ?? ""} ${grupo.cargo.nome}`.trim() : "Disponíveis", offline: false, ...grupo }))
+        .sort((a, b) => (a.cargo?.posicao ?? Infinity) - (b.cargo?.posicao ?? Infinity));
+    const offline = membros.filter((m) => m.status === Status.Offline);
+    return offline.length === 0 ? disponiveis : [...disponiveis, { id: "offline", nome: "Offline", offline: true, membros: offline }];
 }
 
 function ListaMembros({ servidor, membros, onMudar, onAbrirPerfil }: Props) {
@@ -66,10 +71,10 @@ function ListaMembros({ servidor, membros, onMudar, onAbrirPerfil }: Props) {
             {!membros && <p className="px-2 py-1 text-sm text-texto-3">Carregando…</p>}
             {membros === "erro" && <p role="alert" className="px-2 py-1 text-sm text-erro">Não foi possível carregar os membros</p>}
 
-            {Array.isArray(membros) && agrupar(membros).map(({ cargo, membros: doGrupo }) => (
-                <section key={cargo?.id ?? ""} className="mb-4">
+            {Array.isArray(membros) && agrupar(membros).map(({ id, nome, offline, membros: doGrupo }) => (
+                <section key={id} className="mb-4">
                     <h3 className="mb-1 mt-2 flex gap-1 px-2 text-xs font-medium tabular-nums text-texto-3">
-                        <span className="truncate" title={cargo?.nome}>{cargo ? <>{cargo.icone} {cargo.nome}</> : "Membros"}</span>
+                        <span className="truncate" title={nome}>{nome}</span>
                         <span className="shrink-0">— {doGrupo.length}</span>
                     </h3>
                     <ul className="flex flex-col gap-0.5">
@@ -79,11 +84,11 @@ function ListaMembros({ servidor, membros, onMudar, onAbrirPerfil }: Props) {
                                     type="button"
                                     onClick={(e) => onAbrirPerfil(membro, e.currentTarget)}
                                     title={membro.cargos.map((c) => c.nome).join(", ") || undefined}
-                                    className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left"
+                                    className={`flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left transition-opacity ${offline ? "opacity-50 hover:opacity-100 focus-visible:opacity-100" : ""}`}
                                 >
                                     <Avatar nome={membro.nome} tamanho={24} status={membro.status} />
-                                    <span className="min-w-0 flex-1 truncate" style={{ color: cargo?.cor }}>
-                                        {membro.nome} {cargo?.icone}
+                                    <span className="min-w-0 flex-1 truncate" style={{ color: membro.cargos[0]?.cor }}>
+                                        {membro.nome} {membro.cargos[0]?.icone}
                                     </span>
                                 </button>
                                 {pode(servidor, Permissao.GerenciarCargos) && (

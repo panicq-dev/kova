@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { MensagemSalva } from "@/services/chatPrivadoService";
 import { Membro } from "@/services/servidorService";
 import Avatar, { corDoNome } from "../Avatar";
@@ -5,29 +6,22 @@ import { AbrirPerfil } from "../PerfilUsuario";
 import { enderecoDoLink, separarLinks } from "./links";
 import { menciona, separarMencoes } from "./mencoes";
 
-export interface Mensagem {
-    id: string;
-    remetenteId: string;
-    remetenteNome: string;
-    texto: string;
-    hora: string;
+const horaDe = (m: MensagemSalva) => new Date(m.enviadaEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const diaDe = (m: MensagemSalva) => new Date(m.enviadaEm).toDateString();
+
+function nomeDoDia(dia: string): string {
+    const ontem = new Date();
+    ontem.setDate(ontem.getDate() - 1);
+    if (dia === new Date().toDateString()) return "Hoje";
+    if (dia === ontem.toDateString()) return "Ontem";
+    return new Date(dia).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
 }
 
-export function paraTela(m: MensagemSalva): Mensagem {
-    return {
-        id: m.id,
-        remetenteId: m.remetenteId,
-        remetenteNome: m.remetenteNome,
-        texto: m.texto,
-        hora: new Date(m.enviadaEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-    };
-}
-
-// Mensagens seguidas da mesma pessoa ficam agrupadas. Usada no chat privado e no de servidor.
+// Mensagens seguidas da mesma pessoa no mesmo dia ficam agrupadas. Usada no chat privado e no de servidor.
 // No servidor (com membros), o nome tem a cor do cargo mais alto; sem cargo, a cor normal do texto.
 // Lá também valem as menções, e a mensagem que menciona meuNome fica destacada.
 export default function ListaMensagens({ mensagens, membros, meuNome = "", onAbrirPerfil }: {
-    mensagens: Mensagem[];
+    mensagens: MensagemSalva[];
     membros?: Membro[];
     meuNome?: string;
     onAbrirPerfil: AbrirPerfil;
@@ -35,22 +29,26 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", onAbr
     const cargos = new Map(membros?.map((m) => [m.id, m.cargos[0]]));
     const nomes = membros?.map((m) => m.nome) ?? [];
 
-    function iniciaGrupo(index: number): boolean {
-        if (index === 0) return true;
-        return mensagens[index].remetenteId !== mensagens[index - 1].remetenteId;
-    }
-
     return (
         <>
             {mensagens.map((msg, index) => {
-                const grupo = iniciaGrupo(index);
+                const hora = horaDe(msg);
+                const novoDia = index === 0 || diaDe(msg) !== diaDe(mensagens[index - 1]);
+                const grupo = novoDia || msg.remetenteId !== mensagens[index - 1].remetenteId;
                 const partes = separarLinks(msg.texto);
                 const autor = { id: msg.remetenteId, nome: msg.remetenteNome };
                 const paraMim = partes.some((parte, i) => i % 2 === 0 && menciona(parte, meuNome));
 
                 return (
+                    <Fragment key={msg.id}>
+                    {novoDia && (
+                        <div className="mx-4 mt-6 flex items-center gap-3 text-xs font-medium text-texto-3">
+                            <span className="h-px flex-1 bg-linha" />
+                            <h3>{nomeDoDia(diaDe(msg))}</h3>
+                            <span className="h-px flex-1 bg-linha" />
+                        </div>
+                    )}
                     <div
-                        key={msg.id}
                         className={`group flex gap-4 px-4 py-0.5 transition-colors ${paraMim ? "bg-mencao/10 shadow-[inset_2px_0_0_var(--color-mencao)] hover:bg-mencao/15" : "hover:bg-painel"} ${grupo ? "mt-4" : ""}`}
                     >
                         <div className="w-10 shrink-0">
@@ -61,7 +59,7 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", onAbr
                                 </button>
                             ) : (
                                 <span className="flex h-6 items-center justify-end text-[11px] tabular-nums text-texto-3 opacity-0 transition-opacity group-hover:opacity-100">
-                                    {msg.hora}
+                                    {hora}
                                 </span>
                             )}
                         </div>
@@ -77,7 +75,7 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", onAbr
                                     >
                                         {msg.remetenteNome} {cargos.get(msg.remetenteId)?.icone}
                                     </button>
-                                    <span className="text-xs tabular-nums text-texto-3">{msg.hora}</span>
+                                    <span className="text-xs tabular-nums text-texto-3">{hora}</span>
                                 </div>
                             )}
                             <p className="break-words text-sm leading-6 text-texto">
@@ -105,6 +103,7 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", onAbr
                             </p>
                         </div>
                     </div>
+                    </Fragment>
                 );
             })}
         </>

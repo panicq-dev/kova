@@ -23,6 +23,14 @@
   --font-titulo: var(--fonte-titulo), ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Dentro de um servidor, o destaque vira a cor dele (--cor-servidor).
+   A luminosidade é limitada para o texto continuar legível com qualquer cor escolhida. */
+.tema-servidor {
+  --color-destaque: oklch(from var(--cor-servidor) min(l, 0.55) c h);
+  --color-destaque-hover: oklch(from var(--cor-servidor) min(l, 0.48) c h);
+  --color-destaque-texto: oklch(from var(--cor-servidor) max(l, 0.78) c h);
+}
+
 @layer base {
   body {
     background-color: var(--color-fundo);

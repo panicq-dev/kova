@@ -57,7 +57,7 @@ export default function MenuServidor({
                 title="Opções do servidor"
                 aria-expanded={aberto}
                 onClick={alternar}
-                className="flex h-8 w-8 items-center justify-center rounded-md text-texto-3 transition-colors hover:bg-elevado hover:text-texto"
+                className="flex h-8 w-8 items-center justify-center rounded-md text-texto/80 transition-colors hover:bg-elevado hover:text-texto"
             >
                 <MoreHorizontal size={18} strokeWidth={1.5} />
             </button>

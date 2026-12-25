@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { CSSProperties, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { lerMencoes, listarMencoes, MencoesDoChat } from "@/services/mencaoService";
 import { listarAmigos, ouvirAvisos } from "@/services/amigoService";
@@ -16,6 +16,7 @@ import Avatar from "./components/Avatar";
 import { somarMencoes } from "./components/ContadorMencoes";
 import PerfilUsuario, { AbrirPerfil } from "./components/PerfilUsuario";
 import PreviaConversa from "./components/PreviaConversa";
+import { corDoServidor } from "./components/servidores/IconeServidor";
 import ListaServidores from "./components/servidores/ListaServidores";
 import BuscarAmigo from "./components/amigos/BuscarAmigo";
 import PedidosRecebidos from "./components/amigos/PedidosRecebidos";
@@ -234,7 +235,10 @@ export default function Home() {
     }, []);
 
     return (
-        <div className="flex h-screen overflow-hidden bg-fundo text-texto">
+        <div
+            className={`flex h-screen overflow-hidden bg-fundo text-texto ${servidor ? "tema-servidor" : ""}`}
+            style={servidor && ({ "--cor-servidor": corDoServidor(servidor) } as CSSProperties)}
+        >
 
             {/* ── Barra lateral de ícones ── */}
             <nav className="flex w-[72px] shrink-0 flex-col items-center gap-2 border-r border-linha bg-fundo py-3">

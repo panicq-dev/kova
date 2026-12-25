@@ -1,11 +1,12 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { Hash } from "lucide-react";
+import { Hash, SendHorizontal } from "lucide-react";
 import { chatService } from "@/services/chatGeralService";
+import { MensagemSalva } from "@/services/chatPrivadoService";
 import { Chat, Membro } from "@/services/servidorService";
 import CampoComMencoes from "./CampoComMencoes";
-import ListaMensagens, { Mensagem, paraTela } from "./ListaMensagens";
+import ListaMensagens from "./ListaMensagens";
 import { AbrirPerfil } from "../PerfilUsuario";
 
 type Status = "conectando" | "conectado" | "offline";
@@ -13,7 +14,7 @@ type Status = "conectando" | "conectado" | "offline";
 export default function ChatServidor({ chat, membros, onAbrirPerfil }: { chat: Chat; membros: Membro[]; onAbrirPerfil: AbrirPerfil }) {
     const { id: chatId, nome } = chat;
     const [status, setStatus] = useState<Status>("conectando");
-    const [mensagens, setMensagens] = useState<Mensagem[]>([]);
+    const [mensagens, setMensagens] = useState<MensagemSalva[]>([]);
     const [meuNome] = useState(() => localStorage.getItem("nexus_username") ?? "");
     const [texto, setTexto] = useState("");
     const [erroEnvio, setErroEnvio] = useState("");
@@ -30,14 +31,14 @@ export default function ChatServidor({ chat, membros, onAbrirPerfil }: { chat: C
             try {
                 chatService.onMessage((m) => {
                     if (cancelado) return;
-                    setMensagens((atuais) => atuais.some((x) => x.id === m.id) ? atuais : [...atuais, paraTela(m)]);
+                    setMensagens((atuais) => atuais.some((x) => x.id === m.id) ? atuais : [...atuais, m]);
                 });
                 await chatService.entrar(chatId);
 
                 const historico = await chatService.getHistorico(chatId);
                 if (cancelado) return;
                 const ids = new Set(historico.map((m) => m.id));
-                setMensagens((aoVivo) => [...historico.map(paraTela), ...aoVivo.filter((m) => !ids.has(m.id))]);
+                setMensagens((aoVivo) => [...historico, ...aoVivo.filter((m) => !ids.has(m.id))]);
                 atualizar("conectado");
             } catch {
                 atualizar("offline");
@@ -102,6 +103,15 @@ export default function ChatServidor({ chat, membros, onAbrirPerfil }: { chat: C
                         placeholder={`Conversar em #${nome}`}
                         disabled={status !== "conectado"}
                     />
+                    <button
+                        type="submit"
+                        aria-label="Enviar"
+                        title="Enviar"
+                        disabled={status !== "conectado" || !texto.trim()}
+                        className="ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-destaque-texto transition-colors hover:bg-elevado disabled:text-texto-3 disabled:hover:bg-transparent"
+                    >
+                        <SendHorizontal size={18} strokeWidth={1.5} />
+                    </button>
                 </div>
             </form>
         </div>

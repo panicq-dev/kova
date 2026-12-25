@@ -6,6 +6,7 @@ import DialogoChat, { Editado } from "./DialogoChat";
 import MenuServidor from "./MenuServidor";
 import ContadorMencoes, { somarMencoes } from "../ContadorMencoes";
 import { MencoesDoChat } from "@/services/mencaoService";
+import { Status } from "@/types/usuario";
 import {
     Categoria, Chat, excluirCategoria, excluirChat, listarCategorias, listarChats, Membro, Permissao, pode, salvarCategoria, salvarChat, Servidor,
 } from "@/services/servidorService";
@@ -83,7 +84,7 @@ export default function PainelChats({
         <div
             key={chat.id}
             className={`group flex h-9 items-center rounded-md pr-1 text-sm font-medium transition-colors ${
-                chatAtivo?.id === chat.id ? "bg-elevado text-texto" : "text-texto-2 hover:bg-superficie hover:text-texto"
+                chatAtivo?.id === chat.id ? "bg-destaque/25 text-texto" : "text-texto-2 hover:bg-superficie hover:text-texto"
             }`}
         >
             <button
@@ -126,10 +127,14 @@ export default function PainelChats({
 
     return (
         <>
-            <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-linha pl-4 pr-2">
+            <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-linha bg-destaque/45 pl-4 pr-2">
                 <div className="min-w-0">
                     <h2 className="truncate font-titulo font-medium">{servidor.nome}</h2>
-                    {servidor.descricao && <p title={servidor.descricao} className="truncate text-xs text-texto-3">{servidor.descricao}</p>}
+                    {(servidor.descricao || membros.length > 0) && (
+                        <p title={servidor.descricao ?? undefined} className="truncate text-xs text-texto/80">
+                            {servidor.descricao || `${membros.filter((m) => m.status !== Status.Offline).length} online, ${membros.length} ${membros.length === 1 ? "membro" : "membros"}`}
+                        </p>
+                    )}
                 </div>
                 {servidor.codigoConvite && (
                     <MenuServidor
