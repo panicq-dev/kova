@@ -1,4 +1,5 @@
 using System.Text;
+using Livekit.Server.Sdk.Dotnet;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -81,6 +82,11 @@ builder.Services.AddScoped<AmizadeService>();
 builder.Services.AddScoped<AutenticacaoService>();
 builder.Services.AddScoped<IChatRepositorio, ChatRepositorio>();
 builder.Services.AddScoped<ChatService>();
+builder.Services.AddSingleton(sp =>
+{
+    var config = sp.GetRequiredService<IConfiguration>();
+    return new RoomServiceClient(config["LiveKit:Url"], config["LiveKit:Key"], config["LiveKit:Secret"]);
+});
 builder.Services.AddScoped<IServidorRepositorio, ServidorRepositorio>();
 builder.Services.AddScoped<ServidorService>();
 builder.Services.AddScoped<IMensagemRepositorio, MensagemRepositorio>();

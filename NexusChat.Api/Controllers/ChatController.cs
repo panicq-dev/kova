@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Livekit.Server.Sdk.Dotnet;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NexusChat.DTOs.Request;
@@ -62,6 +63,18 @@ public class ChatController : ControllerBase
         if (usuarioId is null) return Unauthorized();
 
         return await _chatService.ExcluirChat(usuarioId, id) ? NoContent() : Forbid();
+    }
+
+    [HttpGet("voz")]
+    public async Task<IActionResult> ListarNaVoz([FromQuery] string servidorId, [FromServices] RoomServiceClient salas)
+    {
+        var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        if (usuarioId is null) return Unauthorized();
+
+        var naVoz = await _chatService.ListarNaVoz(usuarioId, servidorId, salas);
+        if (naVoz is null) return Forbid();
+
+        return Ok(naVoz);
     }
 
     [HttpPost("voz/{chatId}")]

@@ -5,12 +5,13 @@ import { ChevronDown, FolderPlus, Hash, Pencil, Plus, Volume2 } from "lucide-rea
 import DialogoChat, { Editado } from "./DialogoChat";
 import MenuServidor from "./MenuServidor";
 import { corDoServidor } from "./IconeServidor";
+import Avatar from "../Avatar";
 import Capa from "../Capa";
 import ContadorMencoes, { somarMencoes } from "../ContadorMencoes";
 import { MencoesDoChat } from "@/services/mencaoService";
 import { Status } from "@/types/usuario";
 import {
-    Categoria, Chat, excluirCategoria, excluirChat, listarCategorias, listarChats, Membro, Permissao, pode, salvarCategoria, salvarChat, Servidor,
+    Categoria, Chat, excluirCategoria, excluirChat, listarCategorias, listarChats, listarNaVoz, Membro, Permissao, pode, salvarCategoria, salvarChat, Servidor,
 } from "@/services/servidorService";
 
 const botao = "flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-texto-3 transition-colors hover:bg-elevado hover:text-texto";
@@ -47,6 +48,7 @@ export default function PainelChats({
 }) {
     const [chats, setChats] = useState<Chat[]>([]);
     const [categorias, setCategorias] = useState<Categoria[]>([]);
+    const [naVoz, setNaVoz] = useState<Record<string, string[]>>({});
     const [fechadas, setFechadas] = useState<string[]>([]);
     const [carregando, setCarregando] = useState(true);
     const [erroLista, setErroLista] = useState("");
@@ -65,6 +67,21 @@ export default function PainelChats({
             .catch(() => setErroLista("Não foi possível carregar os chats"))
             .finally(() => setCarregando(false));
     }, [servidor.id]);
+
+    const temVoz = chats.some((c) => c.ehDeVoz);
+
+    // shortcut: consulta a cada 5 s, trocar por webhook do LiveKit + SignalR quando a API estiver publicada
+    useEffect(() => {
+        if (!temVoz) return;
+        let cancelado = false;
+        const atualizar = () => {
+            if (document.hidden) return;
+            listarNaVoz(servidor.id).then((lista) => { if (!cancelado) setNaVoz(lista); }).catch(() => {});
+        };
+        atualizar();
+        const intervalo = setInterval(atualizar, 5000);
+        return () => { cancelado = true; clearInterval(intervalo); };
+    }, [servidor.id, temVoz, vozId]);
 
     async function salvar({ tipo, id, nome, categoriaId, ehDeVoz = false }: Editado) {
         if (tipo === "categoria") {
@@ -99,8 +116,8 @@ export default function PainelChats({
     const mencoesDe = (chat: Chat) => somarMencoes(mencoes.filter((m) => m.chatId === chat.id));
 
     const linha = (chat: Chat) => (
+        <div key={chat.id}>
         <div
-            key={chat.id}
             className={`group flex h-9 items-center rounded-md pr-1 text-sm font-medium transition-colors ${
                 (chat.ehDeVoz ? vozId : chatAtivo?.id) === chat.id ? "bg-destaque/25 text-texto" : "text-texto-2 hover:bg-superficie hover:text-texto"
             }`}
@@ -128,6 +145,17 @@ export default function PainelChats({
                     <Pencil size={14} strokeWidth={1.5} />
                 </button>
             )}
+        </div>
+        {chat.ehDeVoz && chat.id !== vozId && naVoz[chat.id]?.length > 0 && (
+            <ul aria-label={`Na chamada ${chat.nome}`} className="pb-1 pl-8 pr-2">
+                {naVoz[chat.id].map((nome) => (
+                    <li key={nome} className="flex h-7 items-center gap-2 text-sm text-texto-2">
+                        <Avatar nome={nome} tamanho={20} />
+                        <span className="truncate">{nome}</span>
+                    </li>
+                ))}
+            </ul>
+        )}
         </div>
     );
 

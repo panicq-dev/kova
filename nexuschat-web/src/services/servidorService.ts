@@ -61,6 +61,12 @@ export async function listarServidores(): Promise<Servidor[]> {
     return response.json();
 }
 
+export async function listarNaVoz(servidorId: string): Promise<Record<string, string[]>> {
+    const response = await fetchAutenticado(`/api/chat/voz?servidorId=${encodeURIComponent(servidorId)}`);
+    if (!response.ok) throw new Error("Não foi possível listar quem está na voz.");
+    return response.json();
+}
+
 export async function entrarNaVoz(chatId: string): Promise<{ url: string; token: string }>{
     const response = await fetchAutenticado(`/api/chat/voz/${encodeURIComponent(chatId)}`, { method: "POST" });
     if (!response.ok){

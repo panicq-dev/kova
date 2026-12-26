@@ -113,6 +113,24 @@ public class ChatService : IChatService
         EhDeVoz = chat.EhDeVoz
     };
 
+    public async Task<Dictionary<string, List<string>>?> ListarNaVoz(string usuarioId, string servidorId, RoomServiceClient salas)
+    {
+        if (!await _chatRepositorio.EhMembroDoServidor(usuarioId, servidorId))
+            return null;
+
+        var naVoz = new Dictionary<string, List<string>>();
+        var canais = (await _chatRepositorio.ListarPorServidor(servidorId)).Where(c => c.EhDeVoz).Select(c => c.Id).ToList();
+        if (canais.Count == 0) return naVoz;
+
+        var abertas = await salas.ListRooms(new ListRoomsRequest { Names = { canais } });
+        foreach (var sala in abertas.Rooms)
+        {
+            var resposta = await salas.ListParticipants(new ListParticipantsRequest { Room = sala.Name });
+            naVoz[sala.Name] = resposta.Participants.Select(p => p.Name).Order().ToList();
+        }
+        return naVoz;
+    }
+
     public async Task<VozResponse?> EntrarNaVoz(string usuarioId, string nome, string chatId)
     {
         var chat = await _chatRepositorio.Buscar(chatId);
