@@ -122,6 +122,8 @@ export default function Home() {
     const [palco, setPalco] = useState<HTMLElement | null>(null);
     const [tocando, setTocando] = useState<Destino | null>(null);
     const voz = chamada && (!chamada.servidorId || servidores.some((s) => s.id === chamada.servidorId)) ? chamada : null;
+    const recebendo = tocando && tocando.id !== voz?.id ? tocando : null;
+    const naConversa = !servidor && !!recebendo && selecionado?.id === recebendo.id;
     const codigoConvite = servidor?.codigoConvite;
     const membros = codigoConvite ? membrosPorServidor[codigoConvite] : undefined;
 
@@ -431,13 +433,14 @@ export default function Home() {
                 <BarraUsuario {...eu} onAbrirPerfil={abrirPerfil} />
             </aside>
 
-            {tocando && tocando.id !== voz?.id && (
+            {recebendo && (
                 <ChamadaRecebida
-                    key={tocando.id}
-                    nome={tocando.nome}
+                    key={recebendo.id}
+                    nome={recebendo.nome}
+                    palco={naConversa ? palco : null}
                     som={eu.status !== Status.NaoPerturbe}
-                    onAtender={() => atender(tocando)}
-                    onRecusar={() => recusar(tocando.id)}
+                    onAtender={() => atender(recebendo)}
+                    onRecusar={() => recusar(recebendo.id)}
                 />
             )}
 
@@ -455,7 +458,7 @@ export default function Home() {
                         />
                     )
                 ) : selecionado ? (
-                    <ChatPrivado amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} status={amigos.find((a) => a.id === selecionado.id)?.status} onAbrirPerfil={abrirPerfil} onLigar={() => ligar({ id: selecionado.id, nome: selecionado.nome })} emChamada={voz?.id === selecionado.id} palco={setPalco} />
+                    <ChatPrivado amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} status={amigos.find((a) => a.id === selecionado.id)?.status} onAbrirPerfil={abrirPerfil} onLigar={() => ligar({ id: selecionado.id, nome: selecionado.nome })} emChamada={voz?.id === selecionado.id || naConversa} palco={setPalco} />
                 ) : tela === "amigos" ? (
                     <TelaAmigos aoAceitar={carregarAmigos} />
                 ) : (
