@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using NexusChat.Enums;
 
 namespace NexusChat.DTOs.Request;
 
@@ -15,6 +16,13 @@ public class EditarServidorRequest : IValidatableObject
     // Sem cor, o site usa a cor derivada do nome.
     [RegularExpression("^#[0-9a-fA-F]{6}$", ErrorMessage = "Cor inválida.")]
     public string? Cor { get; set; }
+
+    // Com ela, a cor vira um degradê.
+    [RegularExpression("^#[0-9a-fA-F]{6}$", ErrorMessage = "Cor inválida.")]
+    public string? CorSecundaria { get; set; }
+
+    [EnumDataType(typeof(Estampa), ErrorMessage = "Estampa desconhecida.")]
+    public Estampa Estampa { get; set; }
 
     // Um emoji, como no ícone do cargo.
     [MaxLength(32, ErrorMessage = "Ícone inválido.")]

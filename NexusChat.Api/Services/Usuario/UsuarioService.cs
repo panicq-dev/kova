@@ -119,7 +119,15 @@ public class UsuarioService : IUsuarioService
 
         usuario.Bio = string.IsNullOrWhiteSpace(request.Bio) ? null : request.Bio.Trim();
         usuario.Pronomes = string.IsNullOrWhiteSpace(request.Pronomes) ? null : request.Pronomes.Trim();
-        return (await _usuarioRepositorio.Atualizar(usuario)).Succeeded;
+        usuario.Cor = request.Cor;
+        usuario.CorSecundaria = request.CorSecundaria;
+        usuario.Icone = string.IsNullOrWhiteSpace(request.Icone) ? null : request.Icone;
+        usuario.Estampa = request.Estampa;
+        if (!(await _usuarioRepositorio.Atualizar(usuario)).Succeeded) return false;
+
+        var contatos = await _usuarioRepositorio.ListarContatos(usuarioId);
+        await _hub.Clients.Users([.. contatos, usuarioId]).SendAsync("PerfilMudou");
+        return true;
     }
 
     // false se o usuário não existir mais ou não der para salvar
@@ -143,6 +151,10 @@ public class UsuarioService : IUsuarioService
         NomeDeUsuario = usuario.UserName ?? string.Empty,
         Email = usuario.Email ?? string.Empty,
         Bio = usuario.Bio,
-        Pronomes = usuario.Pronomes
+        Pronomes = usuario.Pronomes,
+        Cor = usuario.Cor,
+        CorSecundaria = usuario.CorSecundaria,
+        Icone = usuario.Icone,
+        Estampa = usuario.Estampa
     };
 }

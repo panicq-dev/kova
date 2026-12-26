@@ -185,12 +185,27 @@ namespace NexusChat.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("text");
 
+                    b.Property<string>("Cor")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
+                    b.Property<string>("CorSecundaria")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
                     b.Property<string>("Email")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("boolean");
+
+                    b.Property<int>("Estampa")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Icone")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("boolean");
@@ -468,6 +483,10 @@ namespace NexusChat.Migrations
                         .HasMaxLength(7)
                         .HasColumnType("character varying(7)");
 
+                    b.Property<string>("CorSecundaria")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
                     b.Property<DateTime>("CriadoEm")
                         .HasColumnType("timestamp with time zone");
 
@@ -478,6 +497,9 @@ namespace NexusChat.Migrations
                     b.Property<string>("DonoId")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<int>("Estampa")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Icone")
                         .HasMaxLength(32)

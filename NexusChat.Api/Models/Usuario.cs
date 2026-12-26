@@ -16,6 +16,15 @@ public class Usuario : IdentityUser
     // Texto curto junto do status. Para mostrar aos outros, use Presenca.RecadoVisivel.
     [MaxLength(60)]
     public string? Recado { get; set; }
+    // Sem cor, o site usa a derivada do nome.
+    [MaxLength(7)]
+    public string? Cor { get; set; }
+    // Com ela, a cor vira um degradê.
+    [MaxLength(7)]
+    public string? CorSecundaria { get; set; }
+    [MaxLength(32)]
+    public string? Icone { get; set; }
+    public Estampa Estampa { get; set; }
     public string? RefreshToken { get; set; }
     public DateTime? RefreshTokenTempoExpiracao { get; set; }
     public ICollection<Amizade> PedidosEnviados { get; set; } = new List<Amizade>();
