@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useEffectEvent, useState } from "react";
-import { Phone, PhoneOff } from "lucide-react";
+import { Phone } from "lucide-react";
+import { tocarEmLoop } from "@/services/somService";
 import Avatar from "./Avatar";
 
-const botao = "flex h-10 flex-1 items-center justify-center gap-2 rounded-lg text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-50";
+const botao = "flex h-14 w-14 items-center justify-center rounded-2xl text-white transition-opacity hover:opacity-90 disabled:opacity-50";
 
 export default function ChamadaRecebida({ nome, som, onAtender, onRecusar }: {
     nome: string;
@@ -23,19 +24,7 @@ export default function ChamadaRecebida({ nome, som, onAtender, onRecusar }: {
 
     useEffect(() => {
         if (!som) return;
-        const audio = new AudioContext();
-        const tocar = () => {
-            const tom = audio.createOscillator();
-            const volume = audio.createGain();
-            volume.gain.value = 0.1;
-            tom.frequency.value = 520;
-            tom.connect(volume).connect(audio.destination);
-            tom.start();
-            tom.stop(audio.currentTime + 0.4);
-        };
-        tocar();
-        const intervalo = setInterval(tocar, 1500);
-        return () => { clearInterval(intervalo); audio.close(); };
+        return tocarEmLoop("recebendo");
     }, [som]);
 
     async function atender() {
@@ -49,21 +38,22 @@ export default function ChamadaRecebida({ nome, som, onAtender, onRecusar }: {
     }
 
     return (
-        <section aria-label="Chamada recebida" className="fixed right-4 top-4 z-50 w-72 rounded-2xl border border-linha bg-painel p-4 shadow-xl">
-            <div role="alert" className="flex items-center gap-3">
-                <Avatar nome={nome} tamanho={40} />
-                <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-texto">{nome}</p>
-                    <p className="text-xs text-texto-3">está ligando para você</p>
+        <section aria-label="Chamada recebida" className="fixed left-1/2 top-1/2 z-50 flex w-60 -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded-2xl border border-linha bg-fundo px-4 py-6 text-center shadow-2xl">
+            <div role="alert" className="flex w-full flex-col items-center">
+                <div className="relative">
+                    <span className="absolute inset-0 animate-ping rounded-full bg-online/30 motion-reduce:animate-none" />
+                    <Avatar nome={nome} tamanho={80} />
                 </div>
+                <p className="mt-4 w-full truncate text-lg font-medium text-texto">{nome}</p>
+                <p className="text-sm text-texto-2">Chamada recebida…</p>
             </div>
             {erro && <p role="alert" className="mt-3 text-xs text-erro">{erro}</p>}
-            <div className="mt-4 flex gap-2">
-                <button type="button" onClick={onRecusar} className={`${botao} bg-elevado text-erro`}>
-                    <PhoneOff size={16} strokeWidth={1.5} /> Recusar
+            <div className="mt-6 flex gap-4">
+                <button type="button" onClick={onRecusar} aria-label="Recusar" title="Recusar" className={`${botao} bg-[#d22d39]`}>
+                    <Phone size={22} fill="currentColor" strokeWidth={1} className="rotate-[135deg]" />
                 </button>
-                <button type="button" onClick={atender} disabled={atendendo} className={`${botao} bg-online text-fundo`}>
-                    <Phone size={16} strokeWidth={1.5} /> Atender
+                <button type="button" onClick={atender} disabled={atendendo} aria-label="Atender" title="Atender" className={`${botao} bg-online`}>
+                    <Phone size={22} fill="currentColor" strokeWidth={1} />
                 </button>
             </div>
         </section>

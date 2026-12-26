@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Maximize, Mic, MicOff, MonitorPlay, MonitorUp, PhoneOff, X } from "lucide-react";
 import {
     type TrackReference,
@@ -16,15 +17,18 @@ import {
     VideoTrack,
 } from "@livekit/components-react";
 import { ConnectionError, ConnectionState, Participant, RemoteTrackPublication, Track } from "livekit-client";
+import { tocarEfeito, tocarEmLoop } from "@/services/somService";
 import Avatar from "./Avatar";
+import PalcoDaChamada from "./PalcoDaChamada";
 
 const botao = "flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-elevado";
 
-export default function ChamadaDeVoz({ url, token, nome, privada, onSair }: {
+export default function ChamadaDeVoz({ url, token, nome, privada, palco, onSair }: {
     url: string;
     token: string;
     nome: string;
     privada: boolean;
+    palco: HTMLElement | null;
     onSair: () => void;
 }) {
     const [erro, setErro] = useState("");
@@ -36,15 +40,26 @@ export default function ChamadaDeVoz({ url, token, nome, privada, onSair }: {
             connect
             audio
             onError={(e) => { if (e instanceof ConnectionError) setErro("Não foi possível conectar à chamada."); }}
-            onMediaDeviceFailure={(_, tipo) => { if (tipo === "audioinput") setErro("Sem acesso ao microfone. Você só consegue ouvir."); }}
+            onMediaDeviceFailure={(_, tipo) => { if (tipo) setErro(tipo === "audioinput" ? "Sem acesso ao microfone. Você só consegue ouvir." : "Sem acesso à câmera."); }}
             role="region"
             aria-label={`Chamada de voz em ${nome}`}
             className="shrink-0 border-t border-linha p-2"
         >
             <RoomAudioRenderer />
+            <Conteudo nome={nome} privada={privada} palco={palco} erro={erro} onSair={onSair} />
+        </LiveKitRoom>
+    );
+}
+
+function Conteudo({ nome, privada, palco, erro, onSair }: { nome: string; privada: boolean; palco: HTMLElement | null; erro: string; onSair: () => void }) {
+    const chamando = useChamando(privada);
+    useSonsDaSala();
+
+    return (
+        <>
             <div className="flex items-center gap-1 pl-1">
                 <div className="min-w-0 flex-1">
-                    <Estado privada={privada} />
+                    <Estado chamando={chamando} />
                     <p title={nome} className="truncate text-xs text-texto-3">{nome}</p>
                 </div>
                 <Microfone />
@@ -54,15 +69,50 @@ export default function ChamadaDeVoz({ url, token, nome, privada, onSair }: {
                 </button>
             </div>
             {erro && <p role="alert" className="px-1 pt-1 text-xs text-erro">{erro}</p>}
-            <Participantes />
-        </LiveKitRoom>
+            {palco ? createPortal(<PalcoDaChamada amigo={nome} chamando={chamando} onSair={onSair} />, palco) : <Participantes />}
+        </>
     );
 }
 
-function Estado({ privada }: { privada: boolean }) {
-    const estado = useConnectionState();
+function useChamando(privada: boolean) {
+    const conectado = useConnectionState() === ConnectionState.Connected;
     const sozinho = useRemoteParticipants().length === 0;
-    if (estado === ConnectionState.Connected && privada && sozinho) return <p role="status" className="text-sm font-medium text-ausente">Chamando…</p>;
+    const [encerrado, setEncerrado] = useState(!privada);
+    const chamando = conectado && sozinho && !encerrado;
+
+    useEffect(() => {
+        if (!chamando) return;
+        const parar = tocarEmLoop("chamando");
+        const limite = setTimeout(() => setEncerrado(true), 30000);
+        return () => { parar(); clearTimeout(limite); };
+    }, [chamando]);
+
+    if (!sozinho && !encerrado) setEncerrado(true);
+
+    return chamando;
+}
+
+function useSonsDaSala() {
+    const conectado = useConnectionState() === ConnectionState.Connected;
+    const outros = useRemoteParticipants().length;
+    const total = useRef(0);
+
+    useEffect(() => {
+        if (!conectado) return;
+        const agora = outros + 1;
+        if (agora !== total.current) tocarEfeito(agora > total.current ? "entrou" : "saiu");
+        total.current = agora;
+    }, [conectado, outros]);
+
+    useEffect(() => () => {
+        if (total.current > 0) tocarEfeito("saiu");
+        total.current = 0;
+    }, []);
+}
+
+function Estado({ chamando }: { chamando: boolean }) {
+    const estado = useConnectionState();
+    if (chamando) return <p role="status" className="text-sm font-medium text-ausente">Chamando…</p>;
     if (estado === ConnectionState.Connected) return <p role="status" className="text-sm font-medium text-online">Voz conectada</p>;
     return (
         <p role="status" className="text-sm font-medium text-ausente">
@@ -71,23 +121,29 @@ function Estado({ privada }: { privada: boolean }) {
     );
 }
 
-function Microfone() {
+// o TrackToggle repete o aviso se a função mudar entre renderizações
+function somDoMicrofone(ligado: boolean, peloUsuario: boolean) {
+    if (peloUsuario) tocarEfeito(ligado ? "ligou" : "silenciou");
+}
+
+export function Microfone({ className = botao, tamanho = 16 }: { className?: string; tamanho?: number }) {
     const { isMicrophoneEnabled } = useLocalParticipant();
     const rotulo = isMicrophoneEnabled ? "Silenciar microfone" : "Ligar microfone";
     return (
         <TrackToggle
             source={Track.Source.Microphone}
+            onChange={somDoMicrofone}
             showIcon={false}
             aria-label={rotulo}
             title={rotulo}
-            className={`${botao} ${isMicrophoneEnabled ? "text-texto-2" : "text-erro"}`}
+            className={`${className} ${isMicrophoneEnabled ? "text-texto-2" : "text-erro"}`}
         >
-            {isMicrophoneEnabled ? <Mic size={16} strokeWidth={1.5} /> : <MicOff size={16} strokeWidth={1.5} />}
+            {isMicrophoneEnabled ? <Mic size={tamanho} fill={tamanho > 16 ? "currentColor" : "none"} strokeWidth={1.5} /> : <MicOff size={tamanho} strokeWidth={1.5} />}
         </TrackToggle>
     );
 }
 
-function BotaoTela() {
+export function BotaoTela({ className = botao, tamanho = 16 }: { className?: string; tamanho?: number }) {
     const { isScreenShareEnabled } = useLocalParticipant();
     const rotulo = isScreenShareEnabled ? "Parar de compartilhar" : "Compartilhar tela";
     return (
@@ -97,15 +153,14 @@ function BotaoTela() {
             showIcon={false}
             aria-label={rotulo}
             title={rotulo}
-            className={`${botao} ${isScreenShareEnabled ? "text-online" : "text-texto-2"}`}
+            className={`${className} ${isScreenShareEnabled ? "text-online" : "text-texto-2"}`}
         >
-            <MonitorUp size={16} strokeWidth={1.5} />
+            <MonitorUp size={tamanho} strokeWidth={1.5} />
         </TrackToggle>
     );
 }
 
-function Participantes() {
-    const participantes = useParticipants();
+export function useTelas() {
     const faixas = useTracks([Track.Source.ScreenShare, Track.Source.ScreenShareAudio], { onlySubscribed: false });
     const telas = faixas.filter((f) => f.source === Track.Source.ScreenShare && !f.participant.isLocal);
     const [assistindo, setAssistindo] = useState<string | null>(null);
@@ -119,15 +174,25 @@ function Participantes() {
         }
     }, [faixas, dono]);
 
+    return {
+        telaDe: (p: Participant) => {
+            const sid = telas.find((t) => t.participant.identity === p.identity)?.publication.trackSid;
+            return sid ? () => setAssistindo(sid) : undefined;
+        },
+        dialogo: tela && <TelaDe key={assistindo} tela={tela} onFechar={() => setAssistindo(null)} />,
+    };
+}
+
+function Participantes() {
+    const participantes = useParticipants();
+    const { telaDe, dialogo } = useTelas();
+
     return (
         <>
             <ul aria-label="Na chamada" className="mt-1 flex max-h-40 flex-col overflow-y-auto">
-                {participantes.filter((p) => p.name).map((p) => {
-                    const sid = telas.find((t) => t.participant.identity === p.identity)?.publication.trackSid;
-                    return <Participante key={p.identity} participante={p} onVerTela={sid ? () => setAssistindo(sid) : undefined} />;
-                })}
+                {participantes.filter((p) => p.name).map((p) => <Participante key={p.identity} participante={p} onVerTela={telaDe(p)} />)}
             </ul>
-            {tela && <TelaDe key={assistindo} tela={tela} onFechar={() => setAssistindo(null)} />}
+            {dialogo}
         </>
     );
 }

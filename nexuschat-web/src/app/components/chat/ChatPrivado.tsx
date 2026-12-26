@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, Ref, useEffect, useRef, useState } from "react";
 import { chatPrivado, MensagemSalva } from "@/services/chatPrivadoService";
 import Avatar from "../Avatar";
 import AvisoResposta from "./AvisoResposta";
@@ -8,6 +8,7 @@ import ListaMensagens from "./ListaMensagens";
 import { AbrirPerfil } from "../PerfilUsuario";
 import { Status } from "@/types/usuario";
 import {
+    type LucideIcon,
     Phone,
     Video,
     Pin,
@@ -25,9 +26,11 @@ export interface ChatPrivadoProps {
     status?: Status;
     onAbrirPerfil: AbrirPerfil;
     onLigar: () => Promise<void>;
+    emChamada: boolean;
+    palco: Ref<HTMLDivElement>;
 }
 
-export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar }: ChatPrivadoProps) {
+export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emChamada, palco }: ChatPrivadoProps) {
 
     const [texto, setTexto] = useState("");
     const [mensagens, setMensagens] = useState<MensagemSalva[]>([]);
@@ -117,9 +120,11 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar }: C
         }
     };
 
-    const acoesTopo = [
-        { Icon: Phone, rotulo: "Ligar", acao: () => onLigar().catch(() => setErroConexao("Não foi possível ligar.")) },
-        { Icon: Video, rotulo: "Chamada de vídeo" },
+    const acoesTopo: { Icon: LucideIcon; rotulo: string; acao?: () => void }[] = [
+        ...(emChamada ? [] : [
+            { Icon: Phone, rotulo: "Ligar", acao: () => onLigar().catch(() => setErroConexao("Não foi possível ligar.")) },
+            { Icon: Video, rotulo: "Chamada de vídeo" },
+        ]),
         { Icon: Pin, rotulo: "Mensagens fixadas" },
         { Icon: Search, rotulo: "Buscar" },
         { Icon: Inbox, rotulo: "Caixa de entrada" },
@@ -135,13 +140,13 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar }: C
     return (
         <div className="flex h-full flex-col bg-fundo">
 
-            <header className="flex h-12 shrink-0 items-center justify-between border-b border-linha px-4">
+            <header className={`flex h-12 shrink-0 items-center justify-between border-b px-4 ${emChamada ? "border-transparent bg-black" : "border-linha"}`}>
                 <button
                     type="button"
                     onClick={(e) => onAbrirPerfil({ id: amigo.id, nome: amigo.nomeDeUsuario }, e.currentTarget)}
                     className="flex items-center gap-2"
                 >
-                    <Avatar nome={amigo.nomeDeUsuario} tamanho={24} status={status} borda="var(--color-fundo)" />
+                    <Avatar nome={amigo.nomeDeUsuario} tamanho={24} status={status} borda={emChamada ? "#000" : "var(--color-fundo)"} />
                     <span className="text-sm font-medium text-texto">{amigo.nomeDeUsuario}</span>
                 </button>
 
@@ -153,6 +158,8 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar }: C
                     ))}
                 </div>
             </header>
+
+            {emChamada && <div ref={palco} className="max-h-[60%] shrink-0 overflow-y-auto" />}
 
             <div className="flex flex-1 flex-col-reverse overflow-y-auto">
                 <div className="mb-auto py-4">

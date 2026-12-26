@@ -118,6 +118,7 @@ export default function Home() {
     const [conexoes, setConexoes] = useState(0);
     const [dialogo, setDialogo] = useState<"configurar" | "criar-chat" | null>(null);
     const [chamada, setChamada] = useState<(Destino & { url: string; token: string }) | null>(null);
+    const [palco, setPalco] = useState<HTMLElement | null>(null);
     const [tocando, setTocando] = useState<Destino | null>(null);
     const voz = chamada && (!chamada.servidorId || servidores.some((s) => s.id === chamada.servidorId)) ? chamada : null;
     const codigoConvite = servidor?.codigoConvite;
@@ -196,6 +197,12 @@ export default function Home() {
         const acesso = destino && await (destino.servidorId ? entrarNaVoz(destino.id) : ligarPara(destino.id));
         if (voz && !voz.servidorId) encerrarChamada(voz.id).catch(console.error);
         setChamada(destino && acesso && { ...destino, ...acesso });
+    }
+
+    async function atender(quem: Destino) {
+        await mudarVoz(quem);
+        const amigo = amigos.find((a) => a.id === quem.id);
+        if (amigo) abrirConversa(amigo);
     }
 
     function recusar(amigoId: string) {
@@ -397,6 +404,7 @@ export default function Home() {
                         token={voz.token}
                         nome={voz.nome}
                         privada={!voz.servidorId}
+                        palco={palco}
                         onSair={() => mudarVoz(null)}
                     />
                 )}
@@ -408,7 +416,7 @@ export default function Home() {
                     key={tocando.id}
                     nome={tocando.nome}
                     som={eu.status !== Status.NaoPerturbe}
-                    onAtender={() => mudarVoz(tocando)}
+                    onAtender={() => atender(tocando)}
                     onRecusar={() => recusar(tocando.id)}
                 />
             )}
@@ -427,7 +435,7 @@ export default function Home() {
                         />
                     )
                 ) : selecionado ? (
-                    <ChatPrivado amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} status={amigos.find((a) => a.id === selecionado.id)?.status} onAbrirPerfil={abrirPerfil} onLigar={() => mudarVoz({ id: selecionado.id, nome: selecionado.nome })} />
+                    <ChatPrivado amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} status={amigos.find((a) => a.id === selecionado.id)?.status} onAbrirPerfil={abrirPerfil} onLigar={() => mudarVoz({ id: selecionado.id, nome: selecionado.nome })} emChamada={voz?.id === selecionado.id} palco={setPalco} />
                 ) : tela === "amigos" ? (
                     <TelaAmigos aoAceitar={carregarAmigos} />
                 ) : (

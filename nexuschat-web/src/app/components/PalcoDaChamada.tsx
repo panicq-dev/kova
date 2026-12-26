@@ -1,0 +1,113 @@
+"use client";
+
+import { ChevronDown, MicOff, MonitorPlay, Phone, Video, VideoOff } from "lucide-react";
+import { TrackToggle, useIsSpeaking, useLocalParticipant, useMediaDeviceSelect, useParticipants, useTracks, VideoTrack } from "@livekit/components-react";
+import { Participant, Track } from "livekit-client";
+import Avatar from "./Avatar";
+import { BotaoTela, Microfone, useTelas } from "./ChamadaDeVoz";
+
+const grupo = "flex h-12 items-center rounded-xl border border-linha bg-fundo px-1";
+const botao = "flex h-10 w-11 items-center justify-center rounded-lg transition-colors hover:bg-elevado";
+
+export default function PalcoDaChamada({ amigo, chamando, onSair }: { amigo: string; chamando: boolean; onSair: () => void }) {
+    const participantes = useParticipants().filter((p) => p.name);
+    const { telaDe, dialogo } = useTelas();
+
+    return (
+        <section aria-label={`Chamada com ${amigo}`} className="flex flex-col items-center gap-3 bg-black px-4 pb-4 pt-6">
+            <ul aria-label="Na chamada" className="flex flex-wrap items-center justify-center gap-4">
+                {participantes.map((p) => <Participante key={p.identity} participante={p} onVerTela={telaDe(p)} />)}
+                {chamando && (
+                    <li title={`Chamando ${amigo}`} className="animate-pulse opacity-50 motion-reduce:animate-none">
+                        <Avatar nome={amigo} tamanho={80} />
+                        <span className="sr-only">Chamando {amigo}</span>
+                    </li>
+                )}
+            </ul>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+                <div className={grupo}>
+                    <Microfone className={`${botao} [&:not(.text-erro)]:text-texto`} tamanho={20} />
+                    <EscolherMicrofone />
+                    <Camera />
+                </div>
+                <div className={grupo}>
+                    <BotaoTela className={`${botao} [&:not(.text-online)]:text-texto`} tamanho={20} />
+                </div>
+                <button
+                    type="button"
+                    onClick={onSair}
+                    aria-label="Sair da chamada"
+                    title="Sair da chamada"
+                    className="flex h-12 w-16 items-center justify-center rounded-xl bg-[#d22d39] text-white transition-colors hover:bg-[#b42831]"
+                >
+                    <Phone size={20} fill="currentColor" strokeWidth={1} className="rotate-[135deg]" />
+                </button>
+            </div>
+            {dialogo}
+        </section>
+    );
+}
+
+function Participante({ participante, onVerTela }: { participante: Participant; onVerTela?: () => void }) {
+    const falando = useIsSpeaking(participante);
+    const camera = useTracks([Track.Source.Camera]).find((c) => c.participant.identity === participante.identity && !c.publication.isMuted);
+    const nome = participante.name!;
+    const mudo = !participante.isMicrophoneEnabled;
+
+    return (
+        <li title={nome} className="relative">
+            <div className={`ring-2 ring-offset-2 ring-offset-black transition-shadow ${camera ? "rounded-xl" : "rounded-full"} ${falando ? "ring-online" : "ring-transparent"}`}>
+                {camera ? (
+                    <VideoTrack trackRef={camera} className={`aspect-video w-80 max-w-full rounded-xl object-cover ${participante.isLocal ? "-scale-x-100" : ""}`} />
+                ) : (
+                    <Avatar nome={nome} tamanho={80} />
+                )}
+            </div>
+            <span className="sr-only">{nome}{falando && ", falando"}</span>
+            {mudo && (
+                <span role="img" aria-label="Sem microfone" className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-4 border-black bg-ocupado text-white">
+                    <MicOff size={12} strokeWidth={2} />
+                </span>
+            )}
+            {onVerTela && (
+                <button
+                    type="button"
+                    onClick={onVerTela}
+                    aria-label={`Ver a tela de ${nome}`}
+                    title="Ver a tela"
+                    className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border-4 border-black bg-online text-white"
+                >
+                    <MonitorPlay size={14} strokeWidth={2} />
+                </button>
+            )}
+        </li>
+    );
+}
+
+function EscolherMicrofone() {
+    const { devices, activeDeviceId, setActiveMediaDevice } = useMediaDeviceSelect({ kind: "audioinput" });
+    return (
+        <span className="relative flex h-10 w-7 items-center justify-center rounded-lg text-texto transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-destaque hover:bg-elevado">
+            <ChevronDown size={16} strokeWidth={2} />
+            <select
+                aria-label="Escolher microfone"
+                title="Escolher microfone"
+                value={activeDeviceId}
+                onChange={(e) => setActiveMediaDevice(e.target.value).catch(console.error)}
+                className="absolute inset-0 cursor-pointer bg-superficie text-sm text-texto opacity-0"
+            >
+                {devices.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label || "Microfone"}</option>)}
+            </select>
+        </span>
+    );
+}
+
+function Camera() {
+    const { isCameraEnabled } = useLocalParticipant();
+    const rotulo = isCameraEnabled ? "Desligar câmera" : "Ligar câmera";
+    return (
+        <TrackToggle source={Track.Source.Camera} showIcon={false} aria-label={rotulo} title={rotulo} className={`${botao} text-texto`}>
+            {isCameraEnabled ? <Video size={20} fill="currentColor" strokeWidth={2} /> : <VideoOff size={20} strokeWidth={2} />}
+        </TrackToggle>
+    );
+}
