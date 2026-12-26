@@ -14,4 +14,6 @@ public class Chat
     public Servidor Servidor { get; set; } = null!;
     public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
     public List<Mensagem> Mensagens { get; set; } = new();
+    
+    public bool EhDeVoz { get; set; }
 }
