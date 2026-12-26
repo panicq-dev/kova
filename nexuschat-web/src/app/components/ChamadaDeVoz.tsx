@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Maximize, Mic, MicOff, MonitorPlay, MonitorUp, PhoneOff, X } from "lucide-react";
 import {
@@ -23,12 +23,15 @@ import PalcoDaChamada from "./PalcoDaChamada";
 
 const botao = "flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-elevado";
 
-export default function ChamadaDeVoz({ url, token, nome, privada, palco, onSair }: {
-    url: string;
-    token: string;
+export type Toque = "chamando" | "semResposta";
+
+export default function ChamadaDeVoz({ url, token, nome, toque, palco, onToque, onSair }: {
+    url?: string;
+    token?: string;
     nome: string;
-    privada: boolean;
+    toque?: Toque;
     palco: HTMLElement | null;
+    onToque: (toque?: Toque) => void;
     onSair: () => void;
 }) {
     const [erro, setErro] = useState("");
@@ -39,27 +42,38 @@ export default function ChamadaDeVoz({ url, token, nome, privada, palco, onSair 
             token={token}
             connect
             audio
-            onError={(e) => { if (e instanceof ConnectionError) setErro("Não foi possível conectar à chamada."); }}
+            onError={(e) => {
+                if (!(e instanceof ConnectionError)) return;
+                setErro("Não foi possível conectar à chamada.");
+                onToque(undefined);
+            }}
             onMediaDeviceFailure={(_, tipo) => { if (tipo) setErro(tipo === "audioinput" ? "Sem acesso ao microfone. Você só consegue ouvir." : "Sem acesso à câmera."); }}
             role="region"
             aria-label={`Chamada de voz em ${nome}`}
             className="shrink-0 border-t border-linha p-2"
         >
             <RoomAudioRenderer />
-            <Conteudo nome={nome} privada={privada} palco={palco} erro={erro} onSair={onSair} />
+            <Conteudo nome={nome} toque={toque} palco={palco} erro={erro} onToque={onToque} onSair={onSair} />
         </LiveKitRoom>
     );
 }
 
-function Conteudo({ nome, privada, palco, erro, onSair }: { nome: string; privada: boolean; palco: HTMLElement | null; erro: string; onSair: () => void }) {
-    const chamando = useChamando(privada);
+function Conteudo({ nome, toque, palco, erro, onToque, onSair }: {
+    nome: string;
+    toque?: Toque;
+    palco: HTMLElement | null;
+    erro: string;
+    onToque: (toque?: Toque) => void;
+    onSair: () => void;
+}) {
+    useToque(toque, onToque);
     useSonsDaSala();
 
     return (
         <>
             <div className="flex items-center gap-1 pl-1">
                 <div className="min-w-0 flex-1">
-                    <Estado chamando={chamando} />
+                    <Estado chamando={toque === "chamando"} />
                     <p title={nome} className="truncate text-xs text-texto-3">{nome}</p>
                 </div>
                 <Microfone />
@@ -69,27 +83,23 @@ function Conteudo({ nome, privada, palco, erro, onSair }: { nome: string; privad
                 </button>
             </div>
             {erro && <p role="alert" className="px-1 pt-1 text-xs text-erro">{erro}</p>}
-            {palco ? createPortal(<PalcoDaChamada amigo={nome} chamando={chamando} onSair={onSair} />, palco) : <Participantes />}
+            {palco ? createPortal(<PalcoDaChamada amigo={nome} toque={toque} onSair={onSair} />, palco) : <Participantes />}
         </>
     );
 }
 
-function useChamando(privada: boolean) {
-    const conectado = useConnectionState() === ConnectionState.Connected;
-    const sozinho = useRemoteParticipants().length === 0;
-    const [encerrado, setEncerrado] = useState(!privada);
-    const chamando = conectado && sozinho && !encerrado;
+function useToque(toque: Toque | undefined, onToque: (toque?: Toque) => void) {
+    const acompanhado = useRemoteParticipants().length > 0;
+    const mudar = useEffectEvent(onToque);
 
     useEffect(() => {
-        if (!chamando) return;
+        if (toque !== "chamando") return;
         const parar = tocarEmLoop("chamando");
-        const limite = setTimeout(() => setEncerrado(true), 30000);
+        const limite = setTimeout(() => mudar("semResposta"), 30000);
         return () => { parar(); clearTimeout(limite); };
-    }, [chamando]);
+    }, [toque]);
 
-    if (!sozinho && !encerrado) setEncerrado(true);
-
-    return chamando;
+    useEffect(() => { if (acompanhado && toque) mudar(undefined); }, [acompanhado, toque]);
 }
 
 function useSonsDaSala() {

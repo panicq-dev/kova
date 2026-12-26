@@ -1,13 +1,13 @@
 "use client";
 
-import { CSSProperties, useEffect, useState } from "react";
+import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { lerMencoes, listarMencoes, MencoesDoChat } from "@/services/mencaoService";
 import { listarAmigos, ouvirAvisos } from "@/services/amigoService";
 import { chatPrivado } from "@/services/chatPrivadoService";
 import { buscarUsuarioPorId, salvarStatus } from "@/services/usuarioService";
 import { AmigoResponse, Status, STATUS, Visual } from "@/types/usuario";
-import ChamadaDeVoz from "./components/ChamadaDeVoz";
+import ChamadaDeVoz, { Toque } from "./components/ChamadaDeVoz";
 import ChamadaRecebida from "./components/ChamadaRecebida";
 import ChatPrivado from "./components/chat/ChatPrivado";
 import ChatServidor from "./components/chat/ChatServidor";
@@ -117,7 +117,8 @@ export default function Home() {
     const [membrosPorServidor, setMembrosPorServidor] = useState<Record<string, Membro[] | "erro">>({});
     const [conexoes, setConexoes] = useState(0);
     const [dialogo, setDialogo] = useState<"configurar" | "criar-chat" | null>(null);
-    const [chamada, setChamada] = useState<(Destino & { url: string; token: string }) | null>(null);
+    const [chamada, setChamada] = useState<(Destino & { url?: string; token?: string; toque?: Toque }) | null>(null);
+    const ligando = useRef<Destino | null>(null);
     const [palco, setPalco] = useState<HTMLElement | null>(null);
     const [tocando, setTocando] = useState<Destino | null>(null);
     const voz = chamada && (!chamada.servidorId || servidores.some((s) => s.id === chamada.servidorId)) ? chamada : null;
@@ -196,7 +197,25 @@ export default function Home() {
         if (destino && destino.id === voz?.id) return;
         const acesso = destino && await (destino.servidorId ? entrarNaVoz(destino.id) : ligarPara(destino.id));
         if (voz && !voz.servidorId) encerrarChamada(voz.id).catch(console.error);
+        ligando.current = null;
         setChamada(destino && acesso && { ...destino, ...acesso });
+    }
+
+    async function ligar(destino: Destino) {
+        if (destino.id === voz?.id) return;
+        if (voz && !voz.servidorId) encerrarChamada(voz.id).catch(console.error);
+        ligando.current = destino;
+        setChamada({ ...destino, toque: "chamando" });
+        try {
+            const acesso = await ligarPara(destino.id);
+            if (ligando.current === destino) setChamada((atual) => atual && { ...atual, ...acesso });
+            // desliguei antes da resposta: o amigo começou a tocar depois do meu aviso de saída
+            else if (ligando.current?.id !== destino.id) encerrarChamada(destino.id).catch(console.error);
+        } catch (err) {
+            if (ligando.current !== destino) return;
+            setChamada(null);
+            throw err;
+        }
     }
 
     async function atender(quem: Destino) {
@@ -269,7 +288,7 @@ export default function Home() {
             aoAtenderChamada: (id) => setTocando((atual) => (atual?.id === id ? null : atual)),
             aoEncerrarChamada: (id) => {
                 setTocando((atual) => (atual?.id === id ? null : atual));
-                setChamada((atual) => (atual?.id === id ? null : atual));
+                setChamada((atual) => (atual?.id !== id ? atual : atual.toque ? { ...atual, toque: "semResposta" } : null));
             },
             aoConectar: () => { carregarAmigos(); carregarMencoes(); setConexoes((n) => n + 1); },
         });
@@ -399,11 +418,12 @@ export default function Home() {
 
                 {voz && (
                     <ChamadaDeVoz
-                        key={voz.token}
+                        key={voz.id}
                         url={voz.url}
                         token={voz.token}
                         nome={voz.nome}
-                        privada={!voz.servidorId}
+                        toque={voz.toque}
+                        onToque={(toque) => setChamada((atual) => atual && { ...atual, toque })}
                         palco={palco}
                         onSair={() => mudarVoz(null)}
                     />
@@ -435,7 +455,7 @@ export default function Home() {
                         />
                     )
                 ) : selecionado ? (
-                    <ChatPrivado amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} status={amigos.find((a) => a.id === selecionado.id)?.status} onAbrirPerfil={abrirPerfil} onLigar={() => mudarVoz({ id: selecionado.id, nome: selecionado.nome })} emChamada={voz?.id === selecionado.id} palco={setPalco} />
+                    <ChatPrivado amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} status={amigos.find((a) => a.id === selecionado.id)?.status} onAbrirPerfil={abrirPerfil} onLigar={() => ligar({ id: selecionado.id, nome: selecionado.nome })} emChamada={voz?.id === selecionado.id} palco={setPalco} />
                 ) : tela === "amigos" ? (
                     <TelaAmigos aoAceitar={carregarAmigos} />
                 ) : (

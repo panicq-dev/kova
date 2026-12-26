@@ -4,26 +4,40 @@ import { ChevronDown, MicOff, MonitorPlay, Phone, Video, VideoOff } from "lucide
 import { TrackToggle, useIsSpeaking, useLocalParticipant, useMediaDeviceSelect, useParticipants, useTracks, VideoTrack } from "@livekit/components-react";
 import { Participant, Track } from "livekit-client";
 import Avatar from "./Avatar";
-import { BotaoTela, Microfone, useTelas } from "./ChamadaDeVoz";
+import { BotaoTela, Microfone, type Toque, useTelas } from "./ChamadaDeVoz";
 
 const grupo = "flex h-12 items-center rounded-xl border border-linha bg-fundo px-1";
 const botao = "flex h-10 w-11 items-center justify-center rounded-lg transition-colors hover:bg-elevado";
 
-export default function PalcoDaChamada({ amigo, chamando, onSair }: { amigo: string; chamando: boolean; onSair: () => void }) {
-    const participantes = useParticipants().filter((p) => p.name);
+export default function PalcoDaChamada({ amigo, toque, onSair }: { amigo: string; toque?: Toque; onSair: () => void }) {
+    const participantes = useParticipants().filter((p) => p.name || p.isLocal);
     const { telaDe, dialogo } = useTelas();
 
     return (
         <section aria-label={`Chamada com ${amigo}`} className="flex flex-col items-center gap-3 bg-black px-4 pb-4 pt-6">
             <ul aria-label="Na chamada" className="flex flex-wrap items-center justify-center gap-4">
-                {participantes.map((p) => <Participante key={p.identity} participante={p} onVerTela={telaDe(p)} />)}
-                {chamando && (
-                    <li title={`Chamando ${amigo}`} className="animate-pulse opacity-50 motion-reduce:animate-none">
+                {participantes.map((p) => <Participante key={p.isLocal ? "eu" : p.identity} participante={p} onVerTela={telaDe(p)} />)}
+                {toque && (
+                    <li aria-hidden className={`relative ${toque === "chamando" ? "" : "opacity-40"}`}>
+                        {toque === "chamando" && [0, 1].map((onda) => (
+                            <span key={onda} className="onda-chamada absolute inset-0 rounded-full bg-online" style={{ animationDelay: `${onda}s` }} />
+                        ))}
                         <Avatar nome={amigo} tamanho={80} />
-                        <span className="sr-only">Chamando {amigo}</span>
                     </li>
                 )}
             </ul>
+            {toque && (
+                <p role="status" className="flex max-w-full items-baseline gap-1.5 text-sm text-texto-2">
+                    <span className="truncate">{toque === "chamando" ? "Chamando " : ""}<span className="font-medium text-texto">{amigo}</span>{toque === "semResposta" && " não atendeu"}</span>
+                    {toque === "chamando" && (
+                        <span aria-hidden className="flex gap-1">
+                            {[0, 1, 2].map((ponto) => (
+                                <span key={ponto} className="h-1 w-1 animate-bounce rounded-full bg-online motion-reduce:animate-none" style={{ animationDelay: `${ponto * 0.15}s` }} />
+                            ))}
+                        </span>
+                    )}
+                </p>
+            )}
             <div className="flex flex-wrap items-center justify-center gap-3">
                 <div className={grupo}>
                     <Microfone className={`${botao} [&:not(.text-erro)]:text-texto`} tamanho={20} />
@@ -51,8 +65,9 @@ export default function PalcoDaChamada({ amigo, chamando, onSair }: { amigo: str
 function Participante({ participante, onVerTela }: { participante: Participant; onVerTela?: () => void }) {
     const falando = useIsSpeaking(participante);
     const camera = useTracks([Track.Source.Camera]).find((c) => c.participant.identity === participante.identity && !c.publication.isMuted);
-    const nome = participante.name!;
-    const mudo = !participante.isMicrophoneEnabled;
+    // antes de conectar a sala ainda não sabe o meu nome
+    const nome = participante.name || localStorage.getItem("nexus_username") || "Você";
+    const mudo = !!participante.name && !participante.isMicrophoneEnabled;
 
     return (
         <li title={nome} className="relative">
