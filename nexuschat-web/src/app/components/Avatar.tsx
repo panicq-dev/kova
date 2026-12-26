@@ -1,4 +1,8 @@
-import { Status, STATUS } from "@/types/usuario";
+"use client";
+
+import { createContext, useContext } from "react";
+import { Status, STATUS, Visual } from "@/types/usuario";
+import { degrade } from "./Capa";
 import IconeStatus from "./IconeStatus";
 
 // Cada amigo tem sempre a mesma cor, derivada do nome.
@@ -10,26 +14,33 @@ export function corDoNome(nome: string) {
     return CORES[h % CORES.length];
 }
 
+// Por nome de usuário, que é único: o avatar sai igual em qualquer tela sem passar as cores por todas elas.
+export const Visuais = createContext<Map<string, Visual>>(new Map());
+
 export default function Avatar({
     nome,
+    visual,
     tamanho = 32,
     status,
     borda = "var(--color-painel)",
 }: {
     nome: string;
+    visual?: Visual; // sem valor, usa o de Visuais
     tamanho?: number;
     status?: Status; // sem valor, não mostra a bolinha
     borda?: string;
 }) {
+    const salvo = useContext(Visuais).get(nome);
+    const { cor, corSecundaria, icone } = visual ?? salvo ?? { cor: null, corSecundaria: null, icone: null };
     const bolinha = Math.max(9, Math.round(tamanho * 0.25));
     const canto = Math.max(-3, tamanho * 0.146 - bolinha / 2 - 2); // mantém a bolinha sobre a borda do círculo
     return (
         <div className="relative shrink-0" style={{ width: tamanho, height: tamanho }}>
             <div
                 className="flex h-full w-full items-center justify-center rounded-full font-medium text-fundo"
-                style={{ backgroundColor: corDoNome(nome), fontSize: tamanho * 0.4 }}
+                style={{ backgroundImage: degrade(cor ?? corDoNome(nome), corSecundaria), fontSize: tamanho * (icone ? 0.55 : 0.4) }}
             >
-                {nome.charAt(0).toUpperCase()}
+                {icone ?? nome.charAt(0).toUpperCase()}
             </div>
             {status !== undefined && (
                 <span

@@ -1,12 +1,14 @@
 "use client";
 
-import { FormEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { CSSProperties, FormEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Pencil, UserPlus } from "lucide-react";
 import { enviarPedidoAmizade } from "@/services/amigoService";
 import { chatPrivado } from "@/services/chatPrivadoService";
 import { Cargo, contarServidoresEmComum } from "@/services/servidorService";
 import { buscarUsuarioPorId, salvarPerfil } from "@/services/usuarioService";
-import { Status, STATUS } from "@/types/usuario";
+import { Status, STATUS, Visual } from "@/types/usuario";
+import { CampoCor, CampoEstampa, CampoIcone } from "./CamposVisuais";
+import Capa from "./Capa";
 import Avatar, { corDoNome } from "./Avatar";
 import IconeStatus from "./IconeStatus";
 
@@ -14,11 +16,12 @@ import IconeStatus from "./IconeStatus";
 export type AbrirPerfil = (usuario: { id: string; nome: string }, alvo: HTMLElement) => void;
 
 const LARGURA = 300;
+const LARGURA_EDITANDO = 660;
 const MARGEM = 8;
 const campo = "w-full rounded-lg border border-linha bg-superficie px-3 text-sm outline-none transition-colors focus:border-destaque";
 const botao = "h-8 rounded-md px-3 text-sm font-medium text-texto-2 transition-colors hover:bg-elevado hover:text-texto disabled:opacity-50";
 
-type Perfil = { bio: string; pronomes: string };
+type Perfil = { bio: string; pronomes: string; estampa: number } & Visual;
 
 export default function PerfilUsuario({ usuario, posicao, status, recado, cargos = [], souEu, amigo, onMudarStatus, onConversar, onFechar }: {
     usuario: { id: string; nome: string };
@@ -42,18 +45,22 @@ export default function PerfilUsuario({ usuario, posicao, status, recado, cargos
     const [enviando, setEnviando] = useState(false);
     const [pedidoEnviado, setPedidoEnviado] = useState(false);
     const [erro, setErro] = useState("");
+    const visual = rascunho ?? dados ?? undefined; // editando, o cartão é a própria prévia
+    const cor = visual?.cor ?? corDoNome(usuario.nome);
 
     useLayoutEffect(() => {
         const d = dialogo.current!;
         if (!d.open) d.showModal();
-        const cabeNaDireita = posicao.right + MARGEM + LARGURA + MARGEM <= window.innerWidth;
-        const left = cabeNaDireita ? posicao.right + MARGEM : posicao.left - LARGURA - MARGEM;
+        const cabeNaDireita = posicao.right + MARGEM + d.offsetWidth + MARGEM <= window.innerWidth;
+        const left = cabeNaDireita ? posicao.right + MARGEM : posicao.left - d.offsetWidth - MARGEM;
         d.style.left = `${Math.max(MARGEM, left)}px`;
         d.style.top = `${Math.max(MARGEM, Math.min(posicao.top, window.innerHeight - d.offsetHeight - MARGEM))}px`;
     }, [posicao, emComum, dados, rascunho, escolhendoStatus, erro]); // o conteúdo pode crescer: reposiciona para não sair da tela
 
     useEffect(() => {
-        buscarUsuarioPorId(usuario.id).then((u) => setDados({ bio: u.bio ?? "", pronomes: u.pronomes ?? "" })).catch(() => setErro("Não foi possível carregar o perfil."));
+        buscarUsuarioPorId(usuario.id).then((u) => setDados({
+            bio: u.bio ?? "", pronomes: u.pronomes ?? "", estampa: u.estampa, cor: u.cor, corSecundaria: u.corSecundaria, icone: u.icone,
+        })).catch(() => setErro("Não foi possível carregar o perfil."));
         if (souEu) return;
         contarServidoresEmComum(usuario.id).then(setEmComum).catch(console.error); // sem a contagem, a linha só não aparece
     }, [usuario.id, souEu]);
@@ -94,7 +101,7 @@ export default function PerfilUsuario({ usuario, posicao, status, recado, cargos
         setErro("");
         try {
             await salvarPerfil(rascunho);
-            setDados({ bio: rascunho.bio.trim(), pronomes: rascunho.pronomes.trim() });
+            setDados({ ...rascunho, bio: rascunho.bio.trim(), pronomes: rascunho.pronomes.trim() });
             setRascunho(null);
         } catch (err) {
             setErro(err instanceof Error ? err.message : "Não foi possível salvar o perfil.");
@@ -126,11 +133,14 @@ export default function PerfilUsuario({ usuario, posicao, status, recado, cargos
             onClose={onFechar}
             onClick={(e) => { if (e.target === e.currentTarget) dialogo.current?.close(); }} // clique fora
             aria-labelledby="nome-perfil"
-            style={{ width: LARGURA }}
-            className="fixed m-0 max-h-[calc(100vh-16px)] overflow-y-auto rounded-xl border border-linha bg-painel text-texto shadow-2xl backdrop:bg-transparent"
+            style={{ width: rascunho ? LARGURA_EDITANDO : LARGURA, "--cor-servidor": cor, "--cor-2": visual?.corSecundaria ?? cor } as CSSProperties}
+            className="tema-servidor cartao-perfil fixed m-0 max-h-[calc(100vh-16px)] max-w-[calc(100vw-16px)] overflow-y-auto rounded-xl border border-linha text-texto shadow-2xl backdrop:bg-transparent"
         >
+            {/* Editando, o cartão fica ao lado dos campos e mostra o resultado na hora. */}
+            <div className="flex flex-wrap">
+            <div className="w-[298px] max-sm:w-full">
             <div className="relative">
-                <div className="h-24 opacity-50" style={{ backgroundColor: corDoNome(usuario.nome) }} />
+                <Capa cor={cor} corSecundaria={visual?.corSecundaria ?? null} estampa={visual?.estampa ?? 0} className="h-24" />
                 {!souEu && !amigo && (
                     <button
                         type="button"
@@ -143,8 +153,8 @@ export default function PerfilUsuario({ usuario, posicao, status, recado, cargos
                         {pedidoEnviado ? <Check size={16} strokeWidth={1.5} /> : <UserPlus size={16} strokeWidth={1.5} />}
                     </button>
                 )}
-                <div className="absolute left-4 top-14 rounded-full border-4 border-painel">
-                    <Avatar nome={usuario.nome} tamanho={72} status={status} />
+                <div className="absolute left-4 top-14 rounded-full border-4 border-[var(--fundo-cartao)]">
+                    <Avatar nome={usuario.nome} visual={visual} tamanho={72} status={status} borda="var(--fundo-cartao)" />
                 </div>
             </div>
 
@@ -152,7 +162,7 @@ export default function PerfilUsuario({ usuario, posicao, status, recado, cargos
                 <div>
                     <h2 id="nome-perfil" className="break-words font-titulo text-xl font-medium">{usuario.nome}</h2>
                     {recado && <p className="break-words text-sm">{recado}</p>}
-                    {!rascunho && dados?.pronomes && <p className="break-words text-sm text-texto-2">{dados.pronomes}</p>}
+                    {visual?.pronomes && <p className="break-words text-sm text-texto-2">{visual.pronomes}</p>}
                 </div>
 
                 {emComum !== null && (
@@ -161,43 +171,7 @@ export default function PerfilUsuario({ usuario, posicao, status, recado, cargos
                     </p>
                 )}
 
-                {rascunho ? (
-                    <form onSubmit={guardarPerfil} className="flex flex-col gap-2">
-                        <label htmlFor="perfil-pronomes" className="text-xs font-medium text-texto-3">Pronomes</label>
-                        <input
-                            id="perfil-pronomes"
-                            autoFocus
-                            value={rascunho.pronomes}
-                            onChange={(e) => setRascunho({ ...rascunho, pronomes: e.target.value })}
-                            placeholder="ela/dela, ele/dele, elu/delu…"
-                            maxLength={40}
-                            readOnly={enviando}
-                            autoComplete="off"
-                            className={`${campo} h-10 placeholder:text-texto-3`}
-                        />
-                        <label htmlFor="perfil-bio" className="mt-1 text-xs font-medium text-texto-3">Bio</label>
-                        <textarea
-                            id="perfil-bio"
-                            value={rascunho.bio}
-                            onChange={(e) => setRascunho({ ...rascunho, bio: e.target.value })}
-                            maxLength={190}
-                            rows={4}
-                            readOnly={enviando}
-                            className={`${campo} resize-none py-2`}
-                        />
-                        <div className="flex items-center gap-2">
-                            <span className="flex-1 text-xs tabular-nums text-texto-3">{rascunho.bio.length}/190</span>
-                            <button type="button" onClick={() => { setRascunho(null); setErro(""); }} disabled={enviando} className={botao}>
-                                Cancelar
-                            </button>
-                            <button type="submit" disabled={enviando} className="h-8 rounded-md bg-destaque px-3 text-sm font-medium text-white transition-colors hover:bg-destaque-hover disabled:opacity-50">
-                                Salvar
-                            </button>
-                        </div>
-                    </form>
-                ) : (
-                    dados?.bio && <p className="whitespace-pre-wrap break-words text-sm">{dados.bio}</p>
-                )}
+                {visual?.bio && <p className="whitespace-pre-wrap break-words text-sm">{visual.bio}</p>}
 
                 {souEu && !rascunho && status !== undefined && (
                     <div className="rounded-lg bg-superficie p-1">
@@ -281,6 +255,48 @@ export default function PerfilUsuario({ usuario, posicao, status, recado, cargos
                 )}
 
                 {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}
+            </div>
+            </div>
+
+            {rascunho && (
+                <form onSubmit={guardarPerfil} aria-label="Editar perfil" className="flex min-w-0 flex-[1_1_300px] flex-col gap-3 border-l border-linha bg-fundo/50 p-4">
+                    <label htmlFor="perfil-pronomes" className="text-sm font-medium">Pronomes</label>
+                    <input
+                        id="perfil-pronomes"
+                        autoFocus
+                        value={rascunho.pronomes}
+                        onChange={(e) => setRascunho({ ...rascunho, pronomes: e.target.value })}
+                        placeholder="ela/dela, ele/dele, elu/delu…"
+                        maxLength={40}
+                        readOnly={enviando}
+                        autoComplete="off"
+                        className={`${campo} h-10 placeholder:text-texto-3`}
+                    />
+                    <label htmlFor="perfil-bio" className="text-sm font-medium">Bio</label>
+                    <textarea
+                        id="perfil-bio"
+                        value={rascunho.bio}
+                        onChange={(e) => setRascunho({ ...rascunho, bio: e.target.value })}
+                        maxLength={190}
+                        rows={4}
+                        readOnly={enviando}
+                        className={`${campo} resize-none py-2`}
+                    />
+                    <CampoIcone rotulo="Avatar" valor={rascunho.icone} onMudar={(icone) => setRascunho({ ...rascunho, icone })} />
+                    <CampoCor rotulo="Cor" valor={rascunho.cor} padrao={cor} limparRotulo="Usar a padrão" onMudar={(nova) => setRascunho({ ...rascunho, cor: nova })} />
+                    <CampoCor rotulo="Segunda cor" valor={rascunho.corSecundaria} padrao={cor} limparRotulo="Sem degradê" onMudar={(corSecundaria) => setRascunho({ ...rascunho, corSecundaria })} />
+                    <CampoEstampa valor={rascunho.estampa} cor={cor} corSecundaria={rascunho.corSecundaria} onMudar={(estampa) => setRascunho({ ...rascunho, estampa })} />
+                    <div className="flex items-center gap-2">
+                        <span className="flex-1 text-xs tabular-nums text-texto-3">{rascunho.bio.length}/190</span>
+                        <button type="button" onClick={() => { setRascunho(null); setErro(""); }} disabled={enviando} className={botao}>
+                            Cancelar
+                        </button>
+                        <button type="submit" disabled={enviando} className="h-8 rounded-md bg-destaque px-3 text-sm font-medium text-white transition-colors hover:bg-destaque-hover disabled:opacity-50">
+                            Salvar
+                        </button>
+                    </div>
+                </form>
+            )}
             </div>
         </dialog>
     );

@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { ChevronDown, FolderPlus, Hash, Pencil, Plus } from "lucide-react";
 import DialogoChat, { Editado } from "./DialogoChat";
 import MenuServidor from "./MenuServidor";
+import { corDoServidor } from "./IconeServidor";
+import Capa from "../Capa";
 import ContadorMencoes, { somarMencoes } from "../ContadorMencoes";
 import { MencoesDoChat } from "@/services/mencaoService";
 import { Status } from "@/types/usuario";
@@ -132,8 +134,9 @@ export default function PainelChats({
 
     return (
         <>
-            <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-linha bg-destaque/45 pl-4 pr-2">
-                <div className="min-w-0">
+            <div className="relative flex h-14 shrink-0 items-center justify-between gap-2 border-b border-linha pl-4 pr-2">
+                <Capa cor={corDoServidor(servidor)} corSecundaria={servidor.corSecundaria} estampa={servidor.estampa} className="absolute inset-0 opacity-40" />
+                <div className="relative min-w-0">
                     <h2 className="truncate font-titulo font-medium">{servidor.nome}</h2>
                     {(servidor.descricao || membros.length > 0) && (
                         <p title={servidor.descricao ?? undefined} className="truncate text-xs text-texto/80">

@@ -1,6 +1,6 @@
 import { fetchAutenticado } from "@/services/authService";
 
-import { Status, UsuarioResponse } from "@/types/usuario";
+import { Status, UsuarioResponse, Visual } from "@/types/usuario";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -48,7 +48,7 @@ export async function buscarUsuarioPorId(id: string): Promise<UsuarioResponse> {
 }
 
 // Campo vazio apaga o que estava salvo.
-export async function salvarPerfil(perfil: { bio: string; pronomes: string }): Promise<void> {
+export async function salvarPerfil(perfil: { bio: string; pronomes: string; estampa: number } & Visual): Promise<void> {
     const response = await fetchAutenticado("/api/usuario/perfil", {
         method: "PUT",
         body: JSON.stringify(perfil),

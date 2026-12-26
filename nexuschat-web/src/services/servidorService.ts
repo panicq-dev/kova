@@ -1,11 +1,13 @@
 import { fetchAutenticado } from "@/services/authService";
-import { Status } from "@/types/usuario";
+import { Status, Visual } from "@/types/usuario";
 
 export interface Servidor {
     id: string;
     nome: string;
     descricao: string | null;
     cor: string | null; // #rrggbb; sem cor, usa a derivada do nome
+    corSecundaria: string | null; // com ela, a cor vira um degradê
+    estampa: number; // posição em ESTAMPAS
     icone: string | null; // um emoji
     codigoConvite: string | null;
     souDono: boolean;
@@ -43,7 +45,7 @@ export interface Cargo {
 
 export type CargoEditado = Omit<Cargo, "id" | "posicao"> & { id?: string };
 
-export interface Membro {
+export interface Membro extends Visual {
     id: string;
     nome: string;
     status: Status;
@@ -90,7 +92,7 @@ export async function listarMembros(codigoConvite: string): Promise<Membro[]> {
     return response.json();
 }
 
-export async function editarServidor(servidorId: string, dados: Pick<Servidor, "nome" | "descricao" | "cor" | "icone">): Promise<Servidor> {
+export async function editarServidor(servidorId: string, dados: Pick<Servidor, "nome" | "descricao" | "cor" | "corSecundaria" | "estampa" | "icone">): Promise<Servidor> {
     const response = await fetchAutenticado(`/api/servidor/${encodeURIComponent(servidorId)}`, {
         method: "PUT",
         body: JSON.stringify(dados),

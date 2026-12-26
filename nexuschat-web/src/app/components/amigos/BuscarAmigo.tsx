@@ -86,7 +86,7 @@ export default function BuscarAmigo() {
 
             {usuario && (
                 <div className="mt-4 flex h-16 items-center gap-3 rounded-lg border border-linha bg-painel px-4">
-                    <Avatar nome={usuario.nomeDeUsuario} tamanho={36} />
+                    <Avatar nome={usuario.nomeDeUsuario} visual={usuario} tamanho={36} />
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">{usuario.nomeDeUsuario}</span>
 
                     {ehProprioUsuario ? (

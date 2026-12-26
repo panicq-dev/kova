@@ -3,7 +3,9 @@
 import { FormEvent, Fragment, useEffect, useRef, useState } from "react";
 import { Check, Copy, Tag, UserX, X } from "lucide-react";
 import Avatar from "../Avatar";
-import AbaCargos, { CORES, ICONES, ultimoEmoji } from "./AbaCargos";
+import { CampoCor, CampoEstampa, CampoIcone } from "../CamposVisuais";
+import Capa from "../Capa";
+import AbaCargos from "./AbaCargos";
 import DialogoCargosDoMembro from "./DialogoCargosDoMembro";
 import IconeServidor, { corDoServidor } from "./IconeServidor";
 import {
@@ -108,8 +110,11 @@ export default function ConfigServidor(props: Props) {
     );
 }
 
+const editaveis = ({ nome, descricao, cor, corSecundaria, estampa, icone }: Servidor) =>
+    ({ nome, descricao: descricao ?? "", cor, corSecundaria, estampa, icone });
+
 function AbaPerfil({ servidor, membros, onEditar }: Props) {
-    const salvo = { nome: servidor.nome, descricao: servidor.descricao ?? "", cor: servidor.cor, icone: servidor.icone };
+    const salvo = editaveis(servidor);
     const [dados, setDados] = useState(salvo);
     const [salvando, setSalvando] = useState(false);
     const [erro, setErro] = useState("");
@@ -125,7 +130,7 @@ function AbaPerfil({ servidor, membros, onEditar }: Props) {
         setErro("");
         try {
             const novo = await editarServidor(servidor.id, dados);
-            setDados({ nome: novo.nome, descricao: novo.descricao ?? "", cor: novo.cor, icone: novo.icone });
+            setDados(editaveis(novo));
             onEditar(novo);
         } catch (err) {
             setErro(mensagemDe(err));
@@ -167,67 +172,14 @@ function AbaPerfil({ servidor, membros, onEditar }: Props) {
                         <span className="text-xs tabular-nums text-texto-3">{dados.descricao.length}/190</span>
                     </div>
 
-                    <fieldset>
-                        <legend className="mb-2 text-sm font-medium">Ícone</legend>
-                        <div className="flex flex-wrap items-center gap-1">
-                            <input
-                                aria-label="Emoji do servidor"
-                                title="Digite ou cole qualquer emoji (Windows + ponto)"
-                                placeholder="Emoji"
-                                value={dados.icone ?? ""}
-                                onChange={(e) => setDados({ ...dados, icone: ultimoEmoji(e.target.value) })}
-                                autoComplete="off"
-                                className="mr-1 h-9 w-16 rounded-lg border border-linha bg-painel px-2 text-center text-sm outline-none focus:border-destaque"
-                            />
-                            {ICONES.map((emoji) => (
-                                <button
-                                    key={emoji}
-                                    type="button"
-                                    aria-label={`Ícone ${emoji}`}
-                                    aria-pressed={dados.icone === emoji}
-                                    onClick={() => setDados({ ...dados, icone: dados.icone === emoji ? null : emoji })}
-                                    className="h-9 w-9 rounded-md transition-colors hover:bg-elevado aria-pressed:bg-elevado"
-                                >
-                                    {emoji}
-                                </button>
-                            ))}
-                        </div>
-                        <p className="mt-2 text-xs text-texto-3">Sem emoji, aparece a primeira letra do nome.</p>
-                    </fieldset>
-
-                    <fieldset>
-                        <legend className="mb-2 text-sm font-medium">Cor</legend>
-                        <div className="flex flex-wrap items-center gap-2">
-                            {CORES.map((cor) => (
-                                <button
-                                    key={cor}
-                                    type="button"
-                                    aria-label={`Cor ${cor}`}
-                                    aria-pressed={dados.cor === cor}
-                                    onClick={() => setDados({ ...dados, cor })}
-                                    style={{ backgroundColor: cor }}
-                                    className="h-7 w-7 rounded-full ring-offset-2 ring-offset-fundo aria-pressed:ring-2 aria-pressed:ring-texto"
-                                />
-                            ))}
-                            <input
-                                type="color"
-                                aria-label="Outra cor"
-                                title="Outra cor"
-                                value={corDoServidor(dados)}
-                                onChange={(e) => setDados({ ...dados, cor: e.target.value })}
-                                className="h-8 w-12 cursor-pointer rounded-md border border-linha bg-painel p-1"
-                            />
-                            {dados.cor && (
-                                <button type="button" onClick={() => setDados({ ...dados, cor: null })} className="h-8 px-2 text-sm text-texto-2 hover:text-texto">
-                                    Usar a padrão
-                                </button>
-                            )}
-                        </div>
-                    </fieldset>
+                    <CampoIcone rotulo="Ícone" valor={dados.icone} onMudar={(icone) => setDados({ ...dados, icone })} />
+                    <CampoCor rotulo="Cor" valor={dados.cor} padrao={corDoServidor(dados)} limparRotulo="Usar a padrão" onMudar={(cor) => setDados({ ...dados, cor })} />
+                    <CampoCor rotulo="Segunda cor" valor={dados.corSecundaria} padrao={corDoServidor(dados)} limparRotulo="Sem degradê" onMudar={(corSecundaria) => setDados({ ...dados, corSecundaria })} />
+                    <CampoEstampa valor={dados.estampa} cor={corDoServidor(dados)} corSecundaria={dados.corSecundaria} onMudar={(estampa) => setDados({ ...dados, estampa })} />
                 </div>
 
                 <section aria-label="Prévia" className="h-fit w-full overflow-hidden rounded-xl border border-linha bg-painel md:w-64">
-                    <div className="h-20 opacity-50" style={{ backgroundColor: corDoServidor(previa) }} />
+                    <Capa cor={corDoServidor(previa)} corSecundaria={previa.corSecundaria} estampa={previa.estampa} className="h-20" />
                     <div className="px-4 pb-4">
                         <div className="relative -mt-8 mb-3 w-fit rounded-[20px] border-4 border-painel"><IconeServidor servidor={previa} tamanho={56} /></div>
                         <p className="break-words font-titulo font-medium">{previa.nome}</p>

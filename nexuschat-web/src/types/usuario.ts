@@ -10,17 +10,25 @@ export const STATUS = [
     { nome: "Offline", cor: "text-texto-3" },
 ];
 
-export interface UsuarioResponse {
+// O que a pessoa escolheu para o próprio avatar. Sem valor, usa a cor e a inicial do nome.
+export interface Visual {
+    cor: string | null; // #rrggbb
+    corSecundaria: string | null; // com ela, a cor vira um degradê
+    icone: string | null; // um emoji
+}
+
+export interface UsuarioResponse extends Visual {
     id: string;
     nomeDeUsuario: string;
     email: string;
     bio: string | null;
     pronomes: string | null;
+    estampa: number; // posição em ESTAMPAS
     status: Status | null; // só vem quando busco a mim mesmo
     recado: string | null; // idem
 }
 
-export interface AmigoResponse {
+export interface AmigoResponse extends Visual {
     id: string;
     nome: string;
     status: Status;

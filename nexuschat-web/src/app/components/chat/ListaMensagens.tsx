@@ -1,10 +1,10 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useContext, useState } from "react";
 import { Pencil, Reply, SmilePlus } from "lucide-react";
 import { MensagemSalva } from "@/services/chatPrivadoService";
 import { Membro } from "@/services/servidorService";
-import Avatar, { corDoNome } from "../Avatar";
+import Avatar, { corDoNome, Visuais } from "../Avatar";
 import { AbrirPerfil } from "../PerfilUsuario";
 import { enderecoDoLink, separarLinks } from "./links";
 import { menciona, separarMencoes } from "./mencoes";
@@ -40,6 +40,7 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
     const [reagindoId, setReagindoId] = useState<string | null>(null);
     const [edicao, setEdicao] = useState<{ id: string; texto: string } | null>(null);
     const [erro, setErro] = useState<{ id: string; texto: string } | null>(null);
+    const visuais = useContext(Visuais);
     const cargos = new Map(membros?.map((m) => [m.id, m.cargos[0]]));
     const nomes = membros?.map((m) => m.nome) ?? [];
 
@@ -112,7 +113,7 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
                                         type="button"
                                         onClick={(e) => onAbrirPerfil(autor, e.currentTarget)}
                                         className="text-sm font-medium hover:underline"
-                                        style={{ color: membros ? cargos.get(msg.remetenteId)?.cor : corDoNome(msg.remetenteNome) }}
+                                        style={{ color: membros ? cargos.get(msg.remetenteId)?.cor : `oklch(from ${visuais.get(msg.remetenteNome)?.cor ?? corDoNome(msg.remetenteNome)} max(l, 0.7) c h)` }}
                                     >
                                         {msg.remetenteNome} {cargos.get(msg.remetenteId)?.icone}
                                     </button>

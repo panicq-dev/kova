@@ -6,14 +6,14 @@ import { lerMencoes, listarMencoes, MencoesDoChat } from "@/services/mencaoServi
 import { listarAmigos, ouvirAvisos } from "@/services/amigoService";
 import { chatPrivado } from "@/services/chatPrivadoService";
 import { buscarUsuarioPorId, salvarStatus } from "@/services/usuarioService";
-import { AmigoResponse, Status, STATUS } from "@/types/usuario";
+import { AmigoResponse, Status, STATUS, Visual } from "@/types/usuario";
 import ChatPrivado from "./components/chat/ChatPrivado";
 import ChatServidor from "./components/chat/ChatServidor";
 import BoasVindas from "./components/servidores/BoasVindas";
 import PainelChats from "./components/servidores/PainelChats";
 import PainelMembros from "./components/servidores/PainelMembros";
 import { Chat, listarMembros, listarServidores, Membro, Servidor } from "@/services/servidorService";
-import Avatar from "./components/Avatar";
+import Avatar, { Visuais } from "./components/Avatar";
 import { somarMencoes } from "./components/ContadorMencoes";
 import PerfilUsuario, { AbrirPerfil } from "./components/PerfilUsuario";
 import PreviaConversa from "./components/PreviaConversa";
@@ -136,6 +136,12 @@ export default function Home() {
     }, [codigoConvite, conexoes]);
 
     const [eu, setEu] = useState<{ status: Status; recado: string }>({ status: Status.Online, recado: "" });
+    const [meuVisual, setMeuVisual] = useState<[string, Visual][]>([]); // vazio enquanto não carrega
+    const visuais = new Map<string, Visual>([
+        ...amigos.map((a) => [a.nome, a] as const),
+        ...(Array.isArray(membros) ? membros.map((m) => [m.nome, m] as const) : []),
+        ...meuVisual,
+    ]);
     const [perfil, setPerfil] = useState<{ usuario: { id: string; nome: string }; posicao: DOMRect; souEu: boolean } | null>(null);
     const abrirPerfil: AbrirPerfil = ({ id, nome }, alvo) =>
         setPerfil({ usuario: { id, nome }, posicao: alvo.getBoundingClientRect(), souEu: id === chatPrivado.getTokenInfo().userId });
@@ -194,7 +200,10 @@ export default function Home() {
     // O que eu escolhi. Os outros podem ver diferente: offline não mostra recado.
     function carregarMeuStatus() {
         buscarUsuarioPorId(chatPrivado.getTokenInfo().userId)
-            .then((u) => setEu({ status: u.status ?? Status.Online, recado: u.recado ?? "" }))
+            .then((u) => {
+                setEu({ status: u.status ?? Status.Online, recado: u.recado ?? "" });
+                setMeuVisual([[u.nomeDeUsuario, u]]);
+            })
             .catch(console.error);
     }
 
@@ -241,11 +250,13 @@ export default function Home() {
                 carregarMencoes();
                 setConexoes((n) => n + 1);
             },
+            aoMudarPerfil: () => { carregarMeuStatus(); carregarAmigos(); setConexoes((n) => n + 1); },
             aoConectar: () => { carregarAmigos(); carregarMencoes(); setConexoes((n) => n + 1); },
         });
     }, []);
 
     return (
+        <Visuais.Provider value={visuais}>
         <div
             className={`flex h-screen overflow-hidden bg-fundo text-texto ${servidor ? "tema-servidor" : ""}`}
             style={servidor && ({ "--cor-servidor": corDoServidor(servidor) } as CSSProperties)}
@@ -410,5 +421,6 @@ export default function Home() {
                 />
             )}
         </div>
+        </Visuais.Provider>
     );
 }
