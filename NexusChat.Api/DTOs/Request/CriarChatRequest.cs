@@ -12,4 +12,6 @@ public class CriarChatRequest
     public string ServidorId { get; set; } = string.Empty;
 
     public string? CategoriaId { get; set; }
+
+    public bool EhDeVoz { get; set; }
 }

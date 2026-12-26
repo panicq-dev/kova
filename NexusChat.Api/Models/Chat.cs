@@ -16,4 +16,6 @@ public class Chat
     public Categoria? Categoria { get; set; }
     public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
     public List<Mensagem> Mensagens { get; set; } = new();
+    
+    public bool EhDeVoz { get; set; }
 }

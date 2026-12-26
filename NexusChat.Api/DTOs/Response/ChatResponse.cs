@@ -6,4 +6,5 @@ public class ChatResponse
     public string Nome { get; set; } = string.Empty;
     public string ServidorId { get; set; } = string.Empty;
     public string? CategoriaId { get; set; }
+    public bool EhDeVoz { get; set; }
 }

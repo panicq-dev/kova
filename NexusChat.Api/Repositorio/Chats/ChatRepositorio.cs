@@ -32,6 +32,7 @@ public class ChatRepositorio : IChatRepositorio
     {
         var chat = new Chat()
         {
+            EhDeVoz = false,
             ServidorId = servidorId,
             Nome = nome,
             CategoriaId = categoriaId
