@@ -16,8 +16,7 @@ public class ChatService : IChatService
         _chatRepositorio = chatRepositorio;
         _servidorService = servidorService;
     }
-
-    // null se não fizer parte do servidor
+    
     public async Task<List<ChatResponse>?> ListarChats(string usuarioId, string servidorId)
     {
         if (!await _chatRepositorio.EhMembroDoServidor(usuarioId, servidorId))
@@ -26,17 +25,15 @@ public class ChatService : IChatService
         var chats = await _chatRepositorio.ListarPorServidor(servidorId);
         return chats.Select(ParaResponse).ToList();
     }
-
-    // null se não puder gerenciar os chats ou se a categoria não for do servidor
+    
     public async Task<ChatResponse?> CriarChat(string usuarioId, CriarChatRequest request)
     {
         if (!await PodeGerenciar(usuarioId, request.ServidorId) || !await CategoriaServe(request.CategoriaId, request.ServidorId))
             return null;
 
-        return ParaResponse(await _chatRepositorio.Criar(request.Nome.Trim(), request.ServidorId, request.CategoriaId));
+        return ParaResponse(await _chatRepositorio.Criar(request.Nome.Trim(), request.ServidorId, request.CategoriaId, request.EhDeVoz));
     }
-
-    // null se não puder gerenciar os chats ou se a categoria não for do servidor
+    
     public async Task<ChatResponse?> EditarChat(string usuarioId, string chatId, EditarChatRequest request)
     {
         var chat = await _chatRepositorio.Buscar(chatId);
@@ -50,8 +47,6 @@ public class ChatService : IChatService
         await _chatRepositorio.Salvar();
         return ParaResponse(chat);
     }
-
-    // As mensagens do chat vão junto. false se não puder gerenciar os chats.
     public async Task<bool> ExcluirChat(string usuarioId, string chatId)
     {
         var chat = await _chatRepositorio.Buscar(chatId);
@@ -60,8 +55,7 @@ public class ChatService : IChatService
         await _chatRepositorio.Excluir(chat);
         return true;
     }
-
-    // null se não fizer parte do servidor
+    
     public async Task<List<CategoriaResponse>?> ListarCategorias(string usuarioId, string servidorId)
     {
         if (!await _chatRepositorio.EhMembroDoServidor(usuarioId, servidorId))
@@ -70,8 +64,7 @@ public class ChatService : IChatService
         var categorias = await _chatRepositorio.ListarCategorias(servidorId);
         return categorias.Select(ParaResponse).ToList();
     }
-
-    // null se não puder gerenciar os chats
+    
     public async Task<CategoriaResponse?> CriarCategoria(string usuarioId, string servidorId, SalvarCategoriaRequest request)
     {
         if (!await PodeGerenciar(usuarioId, servidorId)) return null;
@@ -80,8 +73,7 @@ public class ChatService : IChatService
         await _chatRepositorio.CriarCategoria(categoria);
         return ParaResponse(categoria);
     }
-
-    // null se não puder gerenciar os chats ou se a categoria não for do servidor
+    
     public async Task<CategoriaResponse?> RenomearCategoria(string usuarioId, string servidorId, string categoriaId, SalvarCategoriaRequest request)
     {
         if (!await PodeGerenciar(usuarioId, servidorId)) return null;
@@ -92,8 +84,7 @@ public class ChatService : IChatService
         await _chatRepositorio.Salvar();
         return ParaResponse(categoria);
     }
-
-    // Os chats dela continuam, sem categoria. false se não puder ou se ela não for do servidor.
+    
     public async Task<bool> ExcluirCategoria(string usuarioId, string servidorId, string categoriaId)
     {
         if (!await PodeGerenciar(usuarioId, servidorId)) return false;
@@ -115,7 +106,8 @@ public class ChatService : IChatService
         Id = chat.Id,
         Nome = chat.Nome,
         ServidorId = chat.ServidorId,
-        CategoriaId = chat.CategoriaId
+        CategoriaId = chat.CategoriaId,
+        EhDeVoz = chat.EhDeVoz
     };
 
     private static CategoriaResponse ParaResponse(Categoria categoria) => new() { Id = categoria.Id, Nome = categoria.Nome };

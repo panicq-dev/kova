@@ -28,11 +28,11 @@ public class ChatRepositorio : IChatRepositorio
         return _db.Chats.Where(c => c.ServidorId == servidorId).OrderBy(c => c.CriadoEm).ToListAsync();
     }
 
-    public async Task<Chat> Criar(string nome, string servidorId, string? categoriaId)
+    public async Task<Chat> Criar(string nome, string servidorId, string? categoriaId, bool ehDeVoz)
     {
         var chat = new Chat()
         {
-            EhDeVoz = false,
+            EhDeVoz = ehDeVoz,
             ServidorId = servidorId,
             Nome = nome,
             CategoriaId = categoriaId
