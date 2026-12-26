@@ -1,16 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { Mic, MicOff, PhoneOff } from "lucide-react";
+import {Mic, MicOff, MonitorUp, PhoneOff} from "lucide-react";
 import {
-    LiveKitRoom, RoomAudioRenderer, TrackToggle, useConnectionState, useIsSpeaking, useLocalParticipant, useParticipants,
+    LiveKitRoom,
+    RoomAudioRenderer,
+    TrackToggle,
+    useConnectionState,
+    useIsSpeaking,
+    useLocalParticipant,
+    useParticipants,
+    useTracks, VideoTrack,
 } from "@livekit/components-react";
 import { ConnectionError, ConnectionState, Participant, Track } from "livekit-client";
 import Avatar from "./Avatar";
-
+ 
 const botao = "flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-elevado";
 
-// Fica no rodapé do painel, fora do chat aberto: trocar de chat ou de servidor não derruba a chamada.
 export default function ChamadaDeVoz({ url, token, nome, onSair }: {
     url: string;
     token: string;
@@ -38,17 +44,32 @@ export default function ChamadaDeVoz({ url, token, nome, onSair }: {
                     <p title={nome} className="truncate text-xs text-texto-3">{nome}</p>
                 </div>
                 <Microfone />
-                {/* O DisconnectButton do LiveKit fica desativado sem conexão. Fechar o painel já desconecta. */}
+                <TrackToggle source={Track.Source.ScreenShare} captureOptions={{ audio: true }} showIcon={false}>
+                    <MonitorUp size={16} />
+                </TrackToggle>
                 <button type="button" onClick={onSair} aria-label="Sair da chamada" title="Sair da chamada" className={`${botao} text-erro`}>
                     <PhoneOff size={16} strokeWidth={1.5} />
                 </button>
             </div>
             {erro && <p role="alert" className="px-1 pt-1 text-xs text-erro">{erro}</p>}
             <Participantes />
+            <Telas>
+            </Telas>
         </LiveKitRoom>
     );
 }
 
+
+function Telas(){
+    const telas = useTracks([Track.Source.ScreenShare])
+    return (
+        telas.map((t) => (
+            <VideoTrack 
+                key={t.publication.trackSid} 
+                trackRef={t} 
+                onClick={(e) => e.currentTarget.requestFullscreen()} />
+        )))
+}
 function Estado() {
     const estado = useConnectionState();
     if (estado === ConnectionState.Connected) return <p role="status" className="text-sm font-medium text-online">Voz conectada</p>;
