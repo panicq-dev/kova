@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronDown, FolderPlus, Hash, Pencil, Plus } from "lucide-react";
+import { ChevronDown, FolderPlus, Hash, Pencil, Plus, Volume2 } from "lucide-react";
 import DialogoChat, { Editado } from "./DialogoChat";
 import MenuServidor from "./MenuServidor";
 import { corDoServidor } from "./IconeServidor";
@@ -23,9 +23,11 @@ export default function PainelChats({
     membros,
     mencoes,
     chatAtivo,
+    vozId,
     dialogo,
     onDialogo,
     onSelecionar,
+    onVoz,
     onEditar,
     onExcluir,
     onMudarMembros,
@@ -34,9 +36,11 @@ export default function PainelChats({
     membros: Membro[];
     mencoes: MencoesDoChat[];
     chatAtivo: Chat | null;
+    vozId?: string; // do canal da chamada em que estou
     dialogo: "configurar" | "criar-chat" | null; // também aberto pelas boas-vindas, fora deste painel
     onDialogo: (dialogo: "configurar" | "criar-chat" | null) => void;
     onSelecionar: (chat: Chat | null) => void;
+    onVoz: (chat: Chat | null) => Promise<void>; // null sai da chamada
     onEditar: (servidor: Servidor) => void;
     onExcluir: (servidorId: string) => void;
     onMudarMembros: () => Promise<void>;
@@ -55,21 +59,22 @@ export default function PainelChats({
             .then(([lista, salvas]) => {
                 setChats(lista);
                 setCategorias(salvas);
-                if (lista[0]) onSelecionar(lista[0]); // abre no chat geral
+                const primeiro = lista.find((c) => !c.ehDeVoz);
+                if (primeiro) onSelecionar(primeiro); // abre no chat geral
             })
             .catch(() => setErroLista("Não foi possível carregar os chats"))
             .finally(() => setCarregando(false));
     }, [servidor.id]);
 
-    async function salvar({ tipo, id, nome, categoriaId }: Editado) {
+    async function salvar({ tipo, id, nome, categoriaId, ehDeVoz = false }: Editado) {
         if (tipo === "categoria") {
             const salva = await salvarCategoria(servidor.id, nome, id);
             setCategorias((atuais) => (id ? atuais.map((c) => (c.id === id ? salva : c)) : [...atuais, salva]));
             return;
         }
-        const salvo = await salvarChat(servidor.id, { id, nome, categoriaId });
+        const salvo = await salvarChat(servidor.id, { id, nome, categoriaId, ehDeVoz });
         setChats((atuais) => (id ? atuais.map((c) => (c.id === id ? salvo : c)) : [...atuais, salvo]));
-        if (!id || chatAtivo?.id === id) onSelecionar(salvo);
+        if (!salvo.ehDeVoz && (!id || chatAtivo?.id === id)) onSelecionar(salvo);
     }
 
     async function excluir({ tipo, id }: Editado) {
@@ -82,7 +87,13 @@ export default function PainelChats({
         await excluirChat(id!);
         const restantes = chats.filter((c) => c.id !== id);
         setChats(restantes);
-        if (chatAtivo?.id === id) onSelecionar(restantes[0] ?? null);
+        if (chatAtivo?.id === id) onSelecionar(restantes.find((c) => !c.ehDeVoz) ?? null);
+        if (vozId === id) onVoz(null);
+    }
+
+    function entrarNaVoz(chat: Chat) {
+        setErroLista("");
+        onVoz(chat).catch((err) => setErroLista(err instanceof Error ? err.message : "Não foi possível entrar no canal de voz."));
     }
 
     const mencoesDe = (chat: Chat) => somarMencoes(mencoes.filter((m) => m.chatId === chat.id));
@@ -91,16 +102,18 @@ export default function PainelChats({
         <div
             key={chat.id}
             className={`group flex h-9 items-center rounded-md pr-1 text-sm font-medium transition-colors ${
-                chatAtivo?.id === chat.id ? "bg-destaque/25 text-texto" : "text-texto-2 hover:bg-superficie hover:text-texto"
+                (chat.ehDeVoz ? vozId : chatAtivo?.id) === chat.id ? "bg-destaque/25 text-texto" : "text-texto-2 hover:bg-superficie hover:text-texto"
             }`}
         >
             <button
                 type="button"
-                title={chat.nome}
-                onClick={() => onSelecionar(chat)}
+                title={chat.ehDeVoz ? `Entrar em ${chat.nome}` : chat.nome}
+                onClick={() => (chat.ehDeVoz ? entrarNaVoz(chat) : onSelecionar(chat))}
                 className="flex h-full min-w-0 flex-1 items-center gap-2 pl-2 text-left"
             >
-                <Hash size={16} strokeWidth={1.5} className="shrink-0 text-texto-3" />
+                {chat.ehDeVoz
+                    ? <Volume2 size={16} strokeWidth={1.5} aria-label="Canal de voz" className="shrink-0 text-texto-3" />
+                    : <Hash size={16} strokeWidth={1.5} className="shrink-0 text-texto-3" />}
                 <span className="truncate">{chat.nome}</span>
             </button>
             <ContadorMencoes total={mencoesDe(chat)} />
@@ -186,7 +199,7 @@ export default function PainelChats({
                 {categorias.map((categoria) => {
                     const fechada = fechadas.includes(categoria.id);
                     // Fechada, a categoria ainda mostra o chat aberto e os que têm menção.
-                    const visiveis = chats.filter((c) => c.categoriaId === categoria.id && (!fechada || c.id === chatAtivo?.id || mencoesDe(c) > 0));
+                    const visiveis = chats.filter((c) => c.categoriaId === categoria.id && (!fechada || c.id === chatAtivo?.id || c.id === vozId || mencoesDe(c) > 0));
                     return (
                         <section key={categoria.id} className="mt-4">
                             <div className="group mb-1 flex items-center pr-1">

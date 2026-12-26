@@ -7,12 +7,13 @@ import { listarAmigos, ouvirAvisos } from "@/services/amigoService";
 import { chatPrivado } from "@/services/chatPrivadoService";
 import { buscarUsuarioPorId, salvarStatus } from "@/services/usuarioService";
 import { AmigoResponse, Status, STATUS, Visual } from "@/types/usuario";
+import ChamadaDeVoz from "./components/ChamadaDeVoz";
 import ChatPrivado from "./components/chat/ChatPrivado";
 import ChatServidor from "./components/chat/ChatServidor";
 import BoasVindas from "./components/servidores/BoasVindas";
 import PainelChats from "./components/servidores/PainelChats";
 import PainelMembros from "./components/servidores/PainelMembros";
-import { Chat, listarMembros, listarServidores, Membro, Servidor } from "@/services/servidorService";
+import { Chat, entrarNaVoz, listarMembros, listarServidores, Membro, Servidor } from "@/services/servidorService";
 import Avatar, { Visuais } from "./components/Avatar";
 import { somarMencoes } from "./components/ContadorMencoes";
 import PerfilUsuario, { AbrirPerfil } from "./components/PerfilUsuario";
@@ -121,6 +122,8 @@ export default function Home() {
     const [membrosPorServidor, setMembrosPorServidor] = useState<Record<string, Membro[] | "erro">>({});
     const [conexoes, setConexoes] = useState(0); // cada conexão nova busca os membros de novo
     const [dialogo, setDialogo] = useState<"configurar" | "criar-chat" | null>(null);
+    const [chamada, setChamada] = useState<{ chat: Chat; url: string; token: string } | null>(null);
+    const voz = chamada && servidores.some((s) => s.id === chamada.chat.servidorId) ? chamada : null; // saí do servidor, saio da chamada
     const codigoConvite = servidor?.codigoConvite;
     const membros = codigoConvite ? membrosPorServidor[codigoConvite] : undefined;
 
@@ -191,6 +194,11 @@ export default function Home() {
         setChat(null);
         setSelecionado(null);
         setTela(null);
+    }
+
+    async function mudarVoz(chat: Chat | null) {
+        if (chat && chat.id === voz?.chat.id) return;
+        setChamada(chat && { chat, ...(await entrarNaVoz(chat.id)) });
     }
 
     function servidorEditado(novo: Servidor) {
@@ -302,9 +310,11 @@ export default function Home() {
                         membros={Array.isArray(membros) ? membros : []}
                         mencoes={mencoes}
                         chatAtivo={chat}
+                        vozId={voz?.chat.id}
                         dialogo={dialogo}
                         onDialogo={setDialogo}
                         onSelecionar={setChat}
+                        onVoz={mudarVoz}
                         onEditar={servidorEditado}
                         onExcluir={(id) => setServidores((atuais) => atuais.filter((s) => s.id !== id))}
                         onMudarMembros={recarregarMembros}
@@ -377,6 +387,15 @@ export default function Home() {
                     </>
                 )}
 
+                {voz && (
+                    <ChamadaDeVoz
+                        key={voz.token}
+                        url={voz.url}
+                        token={voz.token}
+                        nome={voz.chat.nome}
+                        onSair={() => setChamada(null)}
+                    />
+                )}
                 <BarraUsuario {...eu} onAbrirPerfil={abrirPerfil} />
             </aside>
 

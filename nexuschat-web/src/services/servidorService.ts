@@ -62,12 +62,13 @@ export async function listarServidores(): Promise<Servidor[]> {
 }
 
 export async function entrarNaVoz(chatId: string): Promise<{ url: string; token: string }>{
-    const response = await fetchAutenticado(`/api/chat/voz/${chatId}`);
+    const response = await fetchAutenticado(`/api/chat/voz/${encodeURIComponent(chatId)}`, { method: "POST" });
     if (!response.ok){
-        throw new Error("Não foi possível se conectar a chamada de voz.")
+        throw new Error("Não foi possível entrar no canal de voz.");
     }
     return response.json();
 }
+
 export async function contarServidoresEmComum(usuarioId: string): Promise<number> {
     const response = await fetchAutenticado(`/api/servidor/em-comum/${encodeURIComponent(usuarioId)}`);
     if (!response.ok) throw new Error("Não foi possível contar os servidores em comum.");
@@ -178,6 +179,7 @@ export interface Chat {
     nome: string;
     servidorId: string;
     categoriaId: string | null;
+    ehDeVoz: boolean; // escolhido ao criar, não muda depois
 }
 
 export interface Categoria {
@@ -192,11 +194,11 @@ export async function listarChats(servidorId: string): Promise<Chat[]> {
 }
 
 // Sem id, cria.
-export async function salvarChat(servidorId: string, chat: Pick<Chat, "nome" | "categoriaId"> & { id?: string }): Promise<Chat> {
-    const { id, nome, categoriaId } = chat;
+export async function salvarChat(servidorId: string, chat: Pick<Chat, "nome" | "categoriaId" | "ehDeVoz"> & { id?: string }): Promise<Chat> {
+    const { id, nome, categoriaId, ehDeVoz } = chat;
     const response = await fetchAutenticado(id ? `/api/chat/${encodeURIComponent(id)}` : "/api/chat", {
         method: id ? "PUT" : "POST",
-        body: JSON.stringify(id ? { nome, categoriaId } : { nome, categoriaId, servidorId }),
+        body: JSON.stringify(id ? { nome, categoriaId } : { nome, categoriaId, ehDeVoz, servidorId }),
     });
     if (!response.ok) throw new Error("Não foi possível salvar o chat.");
     return response.json();

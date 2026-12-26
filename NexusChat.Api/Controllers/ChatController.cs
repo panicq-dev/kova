@@ -71,7 +71,7 @@ public class ChatController : ControllerBase
         var nome = User.FindFirstValue("name");
         if (usuarioId is null || nome is null) return Unauthorized();
         
-        var voz = _chatService.EntrarNaVoz(usuarioId, nome, chatId);
+        var voz = await _chatService.EntrarNaVoz(usuarioId, nome, chatId);
         if (voz is null) return Forbid();
 
         return Ok(voz);

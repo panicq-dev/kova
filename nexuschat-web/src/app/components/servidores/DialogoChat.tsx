@@ -1,11 +1,12 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import { Hash, Volume2 } from "lucide-react";
 import { Categoria } from "@/services/servidorService";
 
 const campo = "h-11 w-full rounded-lg border border-linha bg-fundo px-3 text-sm outline-none focus:border-destaque";
 
-export type Editado = { tipo: "chat" | "categoria"; id?: string; nome: string; categoriaId: string | null };
+export type Editado = { tipo: "chat" | "categoria"; id?: string; nome: string; categoriaId: string | null; ehDeVoz?: boolean };
 
 // Cria (sem id) ou edita um chat ou uma categoria.
 export default function DialogoChat({
@@ -23,6 +24,7 @@ export default function DialogoChat({
 }) {
     const [nome, setNome] = useState(inicial.nome);
     const [categoriaId, setCategoriaId] = useState(inicial.categoriaId);
+    const [ehDeVoz, setEhDeVoz] = useState(inicial.ehDeVoz ?? false);
     const [confirmando, setConfirmando] = useState(false);
     const [salvando, setSalvando] = useState(false);
     const [erro, setErro] = useState("");
@@ -46,7 +48,7 @@ export default function DialogoChat({
 
     function enviar(e: FormEvent) {
         e.preventDefault();
-        if (nome.trim()) executar(() => onSalvar({ ...inicial, nome: nome.trim(), categoriaId }));
+        if (nome.trim()) executar(() => onSalvar({ ...inicial, nome: nome.trim(), categoriaId, ehDeVoz }));
     }
 
     return (
@@ -60,6 +62,18 @@ export default function DialogoChat({
                 <h2 id="titulo-chat" className="font-titulo text-xl font-medium">
                     {inicial.id ? "Editar" : "Criar"} {inicial.tipo}
                 </h2>
+
+                {ehChat && !inicial.id && (
+                    <div role="radiogroup" aria-label="Tipo de chat" className="grid grid-cols-2 gap-2">
+                        {[{ voz: false, rotulo: "Texto", Icone: Hash }, { voz: true, rotulo: "Voz", Icone: Volume2 }].map(({ voz, rotulo, Icone }) => (
+                            <label key={rotulo} className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-linha px-3 text-sm font-medium text-texto-2 has-checked:border-destaque has-checked:text-texto has-focus-visible:outline-2">
+                                <input type="radio" name="tipo-chat" checked={ehDeVoz === voz} onChange={() => setEhDeVoz(voz)} className="sr-only" />
+                                <Icone size={16} strokeWidth={1.5} />
+                                {rotulo}
+                            </label>
+                        ))}
+                    </div>
+                )}
 
                 <input
                     type="text"
@@ -89,7 +103,9 @@ export default function DialogoChat({
 
                 {confirmando && (
                     <p role="alert" className="text-sm text-texto-2">
-                        {ehChat
+                        {ehDeVoz
+                            ? "O canal de voz será excluído. Não dá para desfazer."
+                            : ehChat
                             ? "Todas as mensagens deste chat serão apagadas. Não dá para desfazer."
                             : "Os chats desta categoria continuam no servidor, sem categoria."}
                     </p>
