@@ -1,12 +1,17 @@
 type Nota = [frequencia: number, inicio: number, duracao: number];
 
 const SONS = {
-    saiu: [[659, 0, 0.16], [440, 0.1, 0.3]],
     silenciou: [[520, 0, 0.09], [370, 0.07, 0.14]],
     ligou: [[370, 0, 0.09], [520, 0.07, 0.14]],
 } satisfies Record<string, Nota[]>;
 
-type Som = keyof typeof SONS | "entrou";
+// os volumes igualam a altura com o mp3 de ligação, que foi gravado mais baixo
+const ARQUIVOS = {
+    entrou: { nome: "entrada-som", volume: 0.5 },
+    saiu: { nome: "saida-som", volume: 0.22 },
+};
+
+type Som = keyof typeof SONS | keyof typeof ARQUIVOS;
 
 let audio: AudioContext | undefined;
 
@@ -35,11 +40,10 @@ function tocar(som: keyof typeof SONS) {
     }).catch(console.error);
 }
 
-function tocarEntrada() {
-    const som = new Audio("/sons/entrada-som.mp3");
-    // este mp3 foi gravado bem mais alto que o de ligação
-    som.volume = 0.5;
-    som.play().catch(console.error);
+function tocarArquivo(som: keyof typeof ARQUIVOS) {
+    const arquivo = new Audio(`/sons/${ARQUIVOS[som].nome}.mp3`);
+    arquivo.volume = ARQUIVOS[som].volume;
+    arquivo.play().catch(console.error);
 }
 
 let ultimo: { som: Som; quando: number } | undefined;
@@ -49,16 +53,17 @@ export function tocarEfeito(som: Som) {
     // a mesma saída chega pela sala e pelo aviso do servidor, quase juntas
     if (ultimo?.som === som && quando - ultimo.quando < 500) return;
     ultimo = { som, quando };
-    if (som === "entrou") tocarEntrada();
+    if (som === "entrou" || som === "saiu") tocarArquivo(som);
     else tocar(som);
 }
 
 export function tocarToque(): () => void {
     const som = new Audio("/sons/ligando-som.mp3");
     som.loop = true;
-    // sem nenhum clique na página o navegador recusa o som: tenta de novo no primeiro
+    // sem nenhuma interação com a página o navegador recusa o som: tenta de novo na primeira
     const tentar = () => { som.play().catch(() => {}); };
     tentar();
-    document.addEventListener("pointerdown", tentar);
-    return () => { document.removeEventListener("pointerdown", tentar); som.pause(); };
+    const gestos = ["pointerdown", "keydown"];
+    gestos.forEach((g) => document.addEventListener(g, tentar));
+    return () => { gestos.forEach((g) => document.removeEventListener(g, tentar)); som.pause(); };
 }
