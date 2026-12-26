@@ -31,16 +31,16 @@ export default function Avatar({
     borda?: string;
 }) {
     const salvo = useContext(Visuais).get(nome);
-    const { cor, corSecundaria, icone } = visual ?? salvo ?? { cor: null, corSecundaria: null, icone: null };
+    const { cor, corSecundaria } = visual ?? salvo ?? { cor: null, corSecundaria: null };
     const bolinha = Math.max(9, Math.round(tamanho * 0.25));
     const canto = Math.max(-3, tamanho * 0.146 - bolinha / 2 - 2); // mantém a bolinha sobre a borda do círculo
     return (
         <div className="relative shrink-0" style={{ width: tamanho, height: tamanho }}>
             <div
                 className="flex h-full w-full items-center justify-center rounded-full font-medium text-fundo"
-                style={{ backgroundImage: degrade(cor ?? corDoNome(nome), corSecundaria), fontSize: tamanho * (icone ? 0.55 : 0.4) }}
+                style={{ backgroundImage: degrade(cor ?? corDoNome(nome), corSecundaria), fontSize: tamanho * 0.4 }}
             >
-                {icone ?? nome.charAt(0).toUpperCase()}
+                {nome.charAt(0).toUpperCase()}
             </div>
             {status !== undefined && (
                 <span

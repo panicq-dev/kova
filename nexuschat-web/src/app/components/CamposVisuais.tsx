@@ -1,7 +1,7 @@
 "use client";
 
 import Capa, { ESTAMPAS } from "./Capa";
-import { CORES, ICONES, ultimoEmoji } from "./servidores/AbaCargos";
+import { CORES } from "./servidores/AbaCargos";
 
 const limpar = "h-8 px-2 text-sm text-texto-2 hover:text-texto";
 
@@ -38,38 +38,6 @@ export function CampoCor({ rotulo, valor, padrao, limparRotulo, onMudar }: {
                 />
                 {valor && <button type="button" onClick={() => onMudar(null)} className={limpar}>{limparRotulo}</button>}
             </div>
-        </fieldset>
-    );
-}
-
-export function CampoIcone({ rotulo, valor, onMudar }: { rotulo: string; valor: string | null; onMudar: (icone: string | null) => void }) {
-    return (
-        <fieldset>
-            <legend className="mb-2 text-sm font-medium">{rotulo}</legend>
-            <div className="flex flex-wrap items-center gap-1">
-                <input
-                    aria-label={`${rotulo}: emoji`}
-                    title="Digite ou cole qualquer emoji (Windows + ponto)"
-                    placeholder="Emoji"
-                    value={valor ?? ""}
-                    onChange={(e) => onMudar(ultimoEmoji(e.target.value))}
-                    autoComplete="off"
-                    className="mr-1 h-9 w-16 rounded-lg border border-linha bg-painel px-2 text-center text-sm outline-none focus:border-destaque"
-                />
-                {ICONES.map((emoji) => (
-                    <button
-                        key={emoji}
-                        type="button"
-                        aria-label={`${rotulo} ${emoji}`}
-                        aria-pressed={valor === emoji}
-                        onClick={() => onMudar(valor === emoji ? null : emoji)}
-                        className="h-9 w-9 rounded-md transition-colors hover:bg-elevado aria-pressed:bg-elevado"
-                    >
-                        {emoji}
-                    </button>
-                ))}
-            </div>
-            <p className="mt-2 text-xs text-texto-3">Sem emoji, aparece a primeira letra do nome.</p>
         </fieldset>
     );
 }

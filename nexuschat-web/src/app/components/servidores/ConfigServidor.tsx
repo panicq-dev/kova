@@ -3,7 +3,7 @@
 import { FormEvent, Fragment, useEffect, useRef, useState } from "react";
 import { Check, Copy, Tag, UserX, X } from "lucide-react";
 import Avatar from "../Avatar";
-import { CampoCor, CampoEstampa, CampoIcone } from "../CamposVisuais";
+import { CampoCor, CampoEstampa } from "../CamposVisuais";
 import Capa from "../Capa";
 import AbaCargos from "./AbaCargos";
 import DialogoCargosDoMembro from "./DialogoCargosDoMembro";
@@ -110,8 +110,8 @@ export default function ConfigServidor(props: Props) {
     );
 }
 
-const editaveis = ({ nome, descricao, cor, corSecundaria, estampa, icone }: Servidor) =>
-    ({ nome, descricao: descricao ?? "", cor, corSecundaria, estampa, icone });
+const editaveis = ({ nome, descricao, cor, corSecundaria, estampa }: Servidor) =>
+    ({ nome, descricao: descricao ?? "", cor, corSecundaria, estampa });
 
 function AbaPerfil({ servidor, membros, onEditar }: Props) {
     const salvo = editaveis(servidor);
@@ -172,7 +172,6 @@ function AbaPerfil({ servidor, membros, onEditar }: Props) {
                         <span className="text-xs tabular-nums text-texto-3">{dados.descricao.length}/190</span>
                     </div>
 
-                    <CampoIcone rotulo="Ícone" valor={dados.icone} onMudar={(icone) => setDados({ ...dados, icone })} />
                     <CampoCor rotulo="Cor" valor={dados.cor} padrao={corDoServidor(dados)} limparRotulo="Usar a padrão" onMudar={(cor) => setDados({ ...dados, cor })} />
                     <CampoCor rotulo="Segunda cor" valor={dados.corSecundaria} padrao={corDoServidor(dados)} limparRotulo="Sem degradê" onMudar={(corSecundaria) => setDados({ ...dados, corSecundaria })} />
                     <CampoEstampa valor={dados.estampa} cor={corDoServidor(dados)} corSecundaria={dados.corSecundaria} onMudar={(estampa) => setDados({ ...dados, estampa })} />

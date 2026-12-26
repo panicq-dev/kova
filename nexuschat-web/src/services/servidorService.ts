@@ -8,7 +8,6 @@ export interface Servidor {
     cor: string | null; // #rrggbb; sem cor, usa a derivada do nome
     corSecundaria: string | null; // com ela, a cor vira um degradê
     estampa: number; // posição em ESTAMPAS
-    icone: string | null; // um emoji
     codigoConvite: string | null;
     souDono: boolean;
     permissoes: number; // soma dos valores de Permissao
@@ -19,7 +18,7 @@ export const Permissao = { Administrador: 1, GerenciarServidor: 2, GerenciarCarg
 
 export const PERMISSOES = [
     { valor: Permissao.Administrador, nome: "Administrador", descricao: "Tem todas as permissões. Só o dono pode dar." },
-    { valor: Permissao.GerenciarServidor, nome: "Gerenciar servidor", descricao: "Mudar nome, descrição, ícone, cor e link de convite." },
+    { valor: Permissao.GerenciarServidor, nome: "Gerenciar servidor", descricao: "Mudar nome, descrição, cores, estampa e link de convite." },
     { valor: Permissao.GerenciarCargos, nome: "Gerenciar cargos", descricao: "Criar, editar e atribuir cargos, até o limite das próprias permissões." },
     { valor: Permissao.GerenciarChats, nome: "Gerenciar chats", descricao: "Criar, editar e excluir chats e categorias." },
     { valor: Permissao.ExpulsarMembros, nome: "Expulsar membros", descricao: "Tirar do servidor quem não tem mais permissões que você." },
@@ -92,7 +91,7 @@ export async function listarMembros(codigoConvite: string): Promise<Membro[]> {
     return response.json();
 }
 
-export async function editarServidor(servidorId: string, dados: Pick<Servidor, "nome" | "descricao" | "cor" | "corSecundaria" | "estampa" | "icone">): Promise<Servidor> {
+export async function editarServidor(servidorId: string, dados: Pick<Servidor, "nome" | "descricao" | "cor" | "corSecundaria" | "estampa">): Promise<Servidor> {
     const response = await fetchAutenticado(`/api/servidor/${encodeURIComponent(servidorId)}`, {
         method: "PUT",
         body: JSON.stringify(dados),

@@ -285,8 +285,7 @@ public class AmizadeService : IAmizadeService
                     Status = _presenca.Visivel(usuario),
                     Recado = _presenca.RecadoVisivel(usuario),
                     Cor = usuario.Cor,
-                    CorSecundaria = usuario.CorSecundaria,
-                    Icone = usuario.Icone
+                    CorSecundaria = usuario.CorSecundaria
                 });
             }
         }

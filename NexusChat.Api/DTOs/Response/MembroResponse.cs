@@ -10,7 +10,6 @@ public class MembroResponse
     public string? Recado { get; set; }
     public string? Cor { get; set; }
     public string? CorSecundaria { get; set; }
-    public string? Icone { get; set; }
     public bool Dono { get; set; }
     public List<CargoResponse> Cargos { get; set; } = new();
 }

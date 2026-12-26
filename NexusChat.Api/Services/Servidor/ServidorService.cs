@@ -98,7 +98,6 @@ public class ServidorService : IServidorService
             Recado = _presenca.RecadoVisivel(m),
             Cor = m.Cor,
             CorSecundaria = m.CorSecundaria,
-            Icone = m.Icone,
             Dono = m.Id == servidor.DonoId,
             Cargos = m.Cargos.Select(ParaResponse).ToList()
         }).ToList();
@@ -115,7 +114,6 @@ public class ServidorService : IServidorService
         servidor.Cor = request.Cor;
         servidor.CorSecundaria = request.CorSecundaria;
         servidor.Estampa = request.Estampa;
-        servidor.Icone = string.IsNullOrWhiteSpace(request.Icone) ? null : request.Icone;
         await _servidorRepositorio.Salvar();
         await AvisarMudanca(await IdsDosMembros(servidorId));
         return await ParaResponse(servidor, usuarioId);
@@ -346,7 +344,6 @@ public class ServidorService : IServidorService
         Cor = servidor.Cor,
         CorSecundaria = servidor.CorSecundaria,
         Estampa = servidor.Estampa,
-        Icone = servidor.Icone,
         CodigoConvite = servidor.CodigoConvite,
         SouDono = servidor.DonoId == usuarioId,
         Permissoes = Somar(servidor, usuarioId, cargosDoUsuario)

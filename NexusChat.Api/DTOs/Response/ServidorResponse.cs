@@ -10,7 +10,6 @@ public class ServidorResponse
     public string? Cor { get; set; }
     public string? CorSecundaria { get; set; }
     public Estampa Estampa { get; set; }
-    public string? Icone { get; set; }
     public string? CodigoConvite { get; set; }
     public bool SouDono { get; set; }
     public Permissao Permissoes { get; set; }

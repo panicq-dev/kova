@@ -40,29 +40,31 @@
   );
 }
 
-/* Desenho por cima do degradê da capa (components/Capa.tsx). */
-.estampa-pontos::after,
-.estampa-listras::after,
-.estampa-grade::after,
-.estampa-ondas::after,
-.estampa-aurora::after {
+/* Desenho por cima do degradê da capa (components/Capa.tsx).
+   Escuro sobre cor clara e claro sobre cor escura, em cada ponta do degradê, para aparecer com qualquer cor. */
+[class*="estampa-"]::after {
   content: "";
   display: block;
   height: 100%;
+  background: linear-gradient(
+    135deg,
+    oklch(from var(--cor-1) clamp(0, (0.65 - l) * 1000, 1) 0 0 / 0.45),
+    oklch(from var(--cor-2) clamp(0, (0.65 - l) * 1000, 1) 0 0 / 0.45)
+  );
 }
 .estampa-pontos::after {
-  background: radial-gradient(rgb(255 255 255 / 0.45) 1.5px, transparent 2px) 0 0 / 14px 14px;
+  mask: radial-gradient(#000 2px, transparent 2.5px) 0 0 / 14px 14px;
 }
 .estampa-listras::after {
-  background: repeating-linear-gradient(45deg, rgb(255 255 255 / 0.2) 0 8px, transparent 8px 18px);
+  mask: repeating-linear-gradient(45deg, #000 0 8px, transparent 8px 18px);
 }
 .estampa-grade::after {
-  background:
-    linear-gradient(rgb(255 255 255 / 0.25) 1px, transparent 1px) 0 0 / 16px 16px,
-    linear-gradient(90deg, rgb(255 255 255 / 0.25) 1px, transparent 1px) 0 0 / 16px 16px;
+  mask:
+    linear-gradient(#000 1px, transparent 1px) 0 0 / 16px 16px,
+    linear-gradient(90deg, #000 1px, transparent 1px) 0 0 / 16px 16px;
 }
 .estampa-ondas::after {
-  background: repeating-radial-gradient(circle at 50% 180%, rgb(255 255 255 / 0.25) 0 2px, transparent 2px 12px);
+  mask: repeating-radial-gradient(circle at 50% 180%, #000 0 2px, transparent 2px 12px);
 }
 .estampa-aurora::after {
   background:

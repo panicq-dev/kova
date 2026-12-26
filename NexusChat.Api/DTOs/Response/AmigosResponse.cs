@@ -10,5 +10,4 @@ public class AmigosResponse
     public string? Recado { get; set; }
     public string? Cor { get; set; }
     public string? CorSecundaria { get; set; }
-    public string? Icone { get; set; }
 }

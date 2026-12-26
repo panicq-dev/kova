@@ -22,6 +22,7 @@ public class Usuario : IdentityUser
     // Com ela, a cor vira um degradê.
     [MaxLength(7)]
     public string? CorSecundaria { get; set; }
+    // Sem uso desde que o emoji saiu: a coluna só espera uma migration que a apague.
     [MaxLength(32)]
     public string? Icone { get; set; }
     public Estampa Estampa { get; set; }

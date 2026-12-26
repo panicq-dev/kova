@@ -121,7 +121,6 @@ public class UsuarioService : IUsuarioService
         usuario.Pronomes = string.IsNullOrWhiteSpace(request.Pronomes) ? null : request.Pronomes.Trim();
         usuario.Cor = request.Cor;
         usuario.CorSecundaria = request.CorSecundaria;
-        usuario.Icone = string.IsNullOrWhiteSpace(request.Icone) ? null : request.Icone;
         usuario.Estampa = request.Estampa;
         if (!(await _usuarioRepositorio.Atualizar(usuario)).Succeeded) return false;
 
@@ -154,7 +153,6 @@ public class UsuarioService : IUsuarioService
         Pronomes = usuario.Pronomes,
         Cor = usuario.Cor,
         CorSecundaria = usuario.CorSecundaria,
-        Icone = usuario.Icone,
         Estampa = usuario.Estampa
     };
 }

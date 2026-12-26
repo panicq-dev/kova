@@ -7,7 +7,7 @@ import { chatPrivado } from "@/services/chatPrivadoService";
 import { Cargo, contarServidoresEmComum } from "@/services/servidorService";
 import { buscarUsuarioPorId, salvarPerfil } from "@/services/usuarioService";
 import { Status, STATUS, Visual } from "@/types/usuario";
-import { CampoCor, CampoEstampa, CampoIcone } from "./CamposVisuais";
+import { CampoCor, CampoEstampa } from "./CamposVisuais";
 import Capa from "./Capa";
 import Avatar, { corDoNome } from "./Avatar";
 import IconeStatus from "./IconeStatus";
@@ -59,7 +59,7 @@ export default function PerfilUsuario({ usuario, posicao, status, recado, cargos
 
     useEffect(() => {
         buscarUsuarioPorId(usuario.id).then((u) => setDados({
-            bio: u.bio ?? "", pronomes: u.pronomes ?? "", estampa: u.estampa, cor: u.cor, corSecundaria: u.corSecundaria, icone: u.icone,
+            bio: u.bio ?? "", pronomes: u.pronomes ?? "", estampa: u.estampa, cor: u.cor, corSecundaria: u.corSecundaria,
         })).catch(() => setErro("Não foi possível carregar o perfil."));
         if (souEu) return;
         contarServidoresEmComum(usuario.id).then(setEmComum).catch(console.error); // sem a contagem, a linha só não aparece
@@ -282,7 +282,6 @@ export default function PerfilUsuario({ usuario, posicao, status, recado, cargos
                         readOnly={enviando}
                         className={`${campo} resize-none py-2`}
                     />
-                    <CampoIcone rotulo="Avatar" valor={rascunho.icone} onMudar={(icone) => setRascunho({ ...rascunho, icone })} />
                     <CampoCor rotulo="Cor" valor={rascunho.cor} padrao={cor} limparRotulo="Usar a padrão" onMudar={(nova) => setRascunho({ ...rascunho, cor: nova })} />
                     <CampoCor rotulo="Segunda cor" valor={rascunho.corSecundaria} padrao={cor} limparRotulo="Sem degradê" onMudar={(corSecundaria) => setRascunho({ ...rascunho, corSecundaria })} />
                     <CampoEstampa valor={rascunho.estampa} cor={cor} corSecundaria={rascunho.corSecundaria} onMudar={(estampa) => setRascunho({ ...rascunho, estampa })} />
