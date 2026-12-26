@@ -1,11 +1,11 @@
 "use client";
 
-import { CSSProperties, useContext, useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Phone } from "lucide-react";
-import { tocarEmLoop } from "@/services/somService";
-import Avatar, { corDoNome, Visuais } from "./Avatar";
+import { tocarToque } from "@/services/somService";
+import Avatar from "./Avatar";
 
-const botao = "flex h-16 w-16 items-center justify-center rounded-full text-white shadow-lg transition group-hover:scale-105 group-hover:brightness-110 group-active:scale-95 motion-reduce:transform-none";
+const botao = "flex h-10 flex-1 items-center justify-center gap-2 rounded-lg text-sm font-medium text-white transition-colors disabled:opacity-50";
 
 export default function ChamadaRecebida({ nome, som, onAtender, onRecusar }: {
     nome: string;
@@ -13,8 +13,6 @@ export default function ChamadaRecebida({ nome, som, onAtender, onRecusar }: {
     onAtender: () => Promise<void>;
     onRecusar: () => void;
 }) {
-    const visual = useContext(Visuais).get(nome);
-    const cor = visual?.cor ?? corDoNome(nome);
     const [atendendo, setAtendendo] = useState(false);
     const [erro, setErro] = useState("");
     const desistir = useEffectEvent(onRecusar);
@@ -26,7 +24,7 @@ export default function ChamadaRecebida({ nome, som, onAtender, onRecusar }: {
 
     useEffect(() => {
         if (!som) return;
-        return tocarEmLoop("recebendo");
+        return tocarToque();
     }, [som]);
 
     async function atender() {
@@ -40,31 +38,26 @@ export default function ChamadaRecebida({ nome, som, onAtender, onRecusar }: {
     }
 
     return (
-        <div className="surgir-fundo fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
             <section
                 aria-label="Chamada recebida"
-                style={{ "--cor-servidor": cor, "--cor-2": visual?.corSecundaria ?? cor } as CSSProperties}
-                className="cartao-chamada surgir-cartao flex w-80 max-w-full flex-col items-center rounded-3xl border border-linha px-6 pb-7 pt-12 text-center shadow-2xl"
+                className="surgir-cartao pointer-events-auto flex w-72 max-w-full flex-col items-center rounded-lg border border-linha bg-elevado p-4 pt-8 text-center shadow-[0_16px_48px_rgb(0_0_0/0.6)]"
             >
                 <div role="alert" className="flex w-full flex-col items-center">
                     <div className="relative">
-                        {[0, 1].map((onda) => (
-                            <span key={onda} aria-hidden className="onda-chamada absolute inset-0 rounded-full" style={{ backgroundColor: cor, animationDelay: `${onda}s` }} />
-                        ))}
-                        <Avatar nome={nome} tamanho={112} />
+                        <span aria-hidden className="onda-chamada absolute inset-0 rounded-full bg-online" />
+                        <div className="relative rounded-full ring-2 ring-online ring-offset-4 ring-offset-elevado"><Avatar nome={nome} tamanho={80} /></div>
                     </div>
-                    <p title={nome} className="mt-7 w-full truncate font-titulo text-2xl font-medium text-texto">{nome}</p>
-                    <p className="mt-1 text-sm text-texto-2">{atendendo ? "Conectando…" : "está te ligando"}</p>
+                    <p title={nome} className="mt-5 w-full truncate text-xl font-semibold text-texto">{nome}</p>
+                    <p className="mt-0.5 text-sm text-texto-2">{atendendo ? "Conectando…" : "Chamada recebida…"}</p>
                 </div>
                 {erro && <p role="alert" className="mt-3 text-xs text-erro">{erro}</p>}
-                <div className="mt-10 flex w-full justify-around">
-                    <button type="button" onClick={onRecusar} className="group flex flex-col items-center gap-2 text-xs text-texto-2">
-                        <span className={`${botao} bg-[#d22d39]`}><Phone size={26} fill="currentColor" strokeWidth={1} className="rotate-[135deg]" /></span>
-                        Recusar
+                <div className="mt-7 flex w-full gap-2">
+                    <button type="button" onClick={onRecusar} className={`${botao} bg-[#d22d39] hover:bg-[#b42831]`}>
+                        <Phone size={18} fill="currentColor" strokeWidth={1} className="rotate-[135deg]" /> Recusar
                     </button>
-                    <button type="button" onClick={atender} disabled={atendendo} className="group flex flex-col items-center gap-2 text-xs text-texto-2 disabled:opacity-50">
-                        <span className={`${botao} bg-online`}><Phone size={26} fill="currentColor" strokeWidth={1} className={atendendo ? "" : "telefone-tocando"} /></span>
-                        Atender
+                    <button type="button" onClick={atender} disabled={atendendo} className={`${botao} bg-[#1f8b4c] hover:bg-[#19733f]`}>
+                        <Phone size={18} fill="currentColor" strokeWidth={1} /> Atender
                     </button>
                 </div>
             </section>

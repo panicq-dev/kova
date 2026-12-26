@@ -17,7 +17,7 @@ import {
     VideoTrack,
 } from "@livekit/components-react";
 import { ConnectionError, ConnectionState, Participant, RemoteTrackPublication, Track } from "livekit-client";
-import { tocarEfeito, tocarEmLoop } from "@/services/somService";
+import { tocarEfeito, tocarToque } from "@/services/somService";
 import Avatar from "./Avatar";
 import PalcoDaChamada from "./PalcoDaChamada";
 
@@ -94,7 +94,7 @@ function useToque(toque: Toque | undefined, onToque: (toque?: Toque) => void) {
 
     useEffect(() => {
         if (toque !== "chamando") return;
-        const parar = tocarEmLoop("chamando");
+        const parar = tocarToque();
         const limite = setTimeout(() => mudar("semResposta"), 30000);
         return () => { parar(); clearTimeout(limite); };
     }, [toque]);

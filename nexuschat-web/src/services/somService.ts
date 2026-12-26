@@ -1,29 +1,21 @@
 type Nota = [frequencia: number, inicio: number, duracao: number];
 
 const SONS = {
-    entrou: [[440, 0, 0.16], [659, 0.1, 0.3]],
     saiu: [[659, 0, 0.16], [440, 0.1, 0.3]],
     silenciou: [[520, 0, 0.09], [370, 0.07, 0.14]],
     ligou: [[370, 0, 0.09], [520, 0.07, 0.14]],
-    recebendo: [
-        [587, 0, 0.3], [880, 0.16, 0.3], [784, 0.32, 0.3], [1175, 0.48, 0.5],
-        [587, 0.96, 0.3], [880, 1.12, 0.3], [988, 1.28, 0.3], [784, 1.44, 0.6],
-    ],
-    chamando: [[392, 0, 0.4], [587, 0.2, 0.4], [494, 0.4, 0.7]],
 } satisfies Record<string, Nota[]>;
 
-type Som = keyof typeof SONS;
+type Som = keyof typeof SONS | "entrou";
 
 let audio: AudioContext | undefined;
 
-function tocar(som: Som): () => void {
+function tocar(som: keyof typeof SONS) {
     const contexto = (audio ??= new AudioContext());
     const saida = contexto.createGain();
     saida.gain.value = 0.12;
-    let parado = false;
 
     contexto.resume().then(() => {
-        if (parado) return;
         saida.connect(contexto.destination);
         for (const [frequencia, inicio, duracao] of SONS[som]) {
             // o harmônico curto por cima dá o ataque de marimba
@@ -41,8 +33,13 @@ function tocar(som: Som): () => void {
             }
         }
     }).catch(console.error);
+}
 
-    return () => { parado = true; saida.disconnect(); };
+function tocarEntrada() {
+    const som = new Audio("/sons/entrada-som.mp3");
+    // este mp3 foi gravado bem mais alto que o de ligação
+    som.volume = 0.5;
+    som.play().catch(console.error);
 }
 
 let ultimo: { som: Som; quando: number } | undefined;
@@ -52,11 +49,16 @@ export function tocarEfeito(som: Som) {
     // a mesma saída chega pela sala e pelo aviso do servidor, quase juntas
     if (ultimo?.som === som && quando - ultimo.quando < 500) return;
     ultimo = { som, quando };
-    tocar(som);
+    if (som === "entrou") tocarEntrada();
+    else tocar(som);
 }
 
-export function tocarEmLoop(som: "recebendo" | "chamando"): () => void {
-    let parar = tocar(som);
-    const intervalo = setInterval(() => { parar(); parar = tocar(som); }, som === "recebendo" ? 2600 : 2400);
-    return () => { clearInterval(intervalo); parar(); };
+export function tocarToque(): () => void {
+    const som = new Audio("/sons/ligando-som.mp3");
+    som.loop = true;
+    // sem nenhum clique na página o navegador recusa o som: tenta de novo no primeiro
+    const tentar = () => { som.play().catch(() => {}); };
+    tentar();
+    document.addEventListener("pointerdown", tentar);
+    return () => { document.removeEventListener("pointerdown", tentar); som.pause(); };
 }
