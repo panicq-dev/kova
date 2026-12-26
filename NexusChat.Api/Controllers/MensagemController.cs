@@ -50,7 +50,6 @@ public class MensagemController : ControllerBase
         return Ok(await _mensagemService.ListarMencoes(meuId));
     }
 
-    // Marca como lidas as menções a mim neste chat.
     [HttpDelete("mencoes/{chatId}")]
     public async Task<IActionResult> LerMencoes(string chatId)
     {

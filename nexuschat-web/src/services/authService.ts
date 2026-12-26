@@ -108,7 +108,6 @@ export async function loginUsuario(
 
 let renovacao: Promise<JwtResponse | null> | null = null;
 
-// O refresh token só vale uma vez: chamadas simultâneas dividem a mesma renovação, senão a segunda desloga.
 export function renovarSessao(): Promise<JwtResponse | null> {
     return (renovacao ??= pedirRenovacao().finally(() => { renovacao = null; }));
 }
@@ -149,14 +148,12 @@ export function logoutUsuario(): void {
     localStorage.removeItem("nexus_username");
 }
 
-// Sem sessão válida não há o que fazer: limpa tudo e manda pro login.
 export function expulsar(): never {
     logoutUsuario();
     window.location.replace("/auth/login");
     throw new Error("Sessão expirada. Faça login novamente.");
 }
 
-// Considera vencido 30s antes, para não mandar um token que expira no caminho.
 function tokenExpirado(token: string): boolean {
     try {
         const { exp } = jwtDecode<{ exp?: number }>(token);
@@ -166,7 +163,6 @@ function tokenExpirado(token: string): boolean {
     }
 }
 
-// Devolve um access token utilizável: o atual, um renovado, ou expulsa.
 export async function obterTokenValido(): Promise<string> {
     const token = localStorage.getItem("nexus_token");
     if (token && !tokenExpirado(token)) return token;

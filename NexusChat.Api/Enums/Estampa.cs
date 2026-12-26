@@ -1,6 +1,5 @@
 namespace NexusChat.Enums;
 
-// Estampa da capa do perfil e do servidor.
 // Os valores ficam salvos no banco e são repetidos no site (components/Capa.tsx): não reordenar.
 public enum Estampa
 {

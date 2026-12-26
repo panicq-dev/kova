@@ -26,8 +26,6 @@ public class MensagemRepositorio : IMensagemRepositorio
         return Listar(m => m.ChatId == chatId);
     }
 
-    // Da mais antiga para a mais nova. Projeta direto no DTO para não carregar o usuário inteiro só pelo nome.
-    // shortcut: devolve a conversa inteira de uma vez, carregar aos poucos ao rolar quando elas ficarem longas.
     private Task<List<MensagemResponse>> Listar(Expression<Func<Mensagem, bool>> filtro)
     {
         return _db.Mensagens
@@ -81,7 +79,6 @@ public class MensagemRepositorio : IMensagemRepositorio
         await _db.SaveChangesAsync();
     }
 
-    // Nome em maiúsculas -> id, só de quem está no servidor do chat.
     public Task<Dictionary<string, string>> BuscarMembrosPorNome(string chatId, List<string> nomes)
     {
         return _db.Chats

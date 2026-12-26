@@ -8,6 +8,5 @@ public class EditarChatRequest
     [MaxLength(120, ErrorMessage = "O nome do chat passa de 120 caracteres.")]
     public string Nome { get; set; } = string.Empty;
 
-    // null deixa o chat fora de categoria
     public string? CategoriaId { get; set; }
 }

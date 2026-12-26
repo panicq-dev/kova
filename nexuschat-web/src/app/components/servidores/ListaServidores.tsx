@@ -78,7 +78,6 @@ export default function ListaServidores({
                 <Plus size={20} strokeWidth={1.5} />
             </button>
 
-            {/* <dialog> nativo: já centraliza, prende o foco e fecha com Esc */}
             <dialog
                 ref={dialogo}
                 onClose={() => setErro("")}
@@ -102,7 +101,6 @@ export default function ListaServidores({
                         </p>
                     </div>
 
-                    {/* shortcut: só representa a imagem, não envia nada; trocar por um campo de arquivo quando a API guardar ícones. */}
                     <div aria-hidden="true" className="relative mx-auto flex h-20 w-20 flex-col items-center justify-center rounded-full border-2 border-dashed border-texto-3 text-texto-2">
                         <Camera size={24} strokeWidth={1.5} />
                         <span className="text-[11px] font-medium">Enviar</span>

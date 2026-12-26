@@ -13,13 +13,11 @@ export const CORES = ["#1abc9c", "#2ecc71", "#3498db", "#9b59b6", "#e91e63", "#f
 export const ICONES = ["👑", "🛡️", "⭐", "🔥", "💎", "🎮", "🎵", "🤖"];
 const NOVO: CargoEditado = { nome: "", permissoes: 0, cor: "#99aab5", icone: null };
 
-// Fica com o último emoji digitado; letras e outros textos são ignorados.
 export function ultimoEmoji(texto: string): string | null {
     const partes = [...new Intl.Segmenter("pt-BR", { granularity: "grapheme" }).segment(texto)].map((p) => p.segment);
     return partes.filter((p) => /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u.test(p)).at(-1) ?? null;
 }
 
-// Cria, configura e ordena os cargos do servidor.
 export default function AbaCargos({
     servidor,
     onMudar,
@@ -38,7 +36,7 @@ export default function AbaCargos({
         listarCargos(servidor.id)
             .then((salvos) => {
                 setCargos(salvos);
-                if (salvos.length === 0) setEditando(NOVO); // sem nenhum, já abre criando
+                if (salvos.length === 0) setEditando(NOVO);
             })
             .catch((err: Error) => setErro(err.message))
             .finally(() => setCarregando(false));

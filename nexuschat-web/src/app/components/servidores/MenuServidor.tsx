@@ -7,7 +7,6 @@ import ConfigServidor, { abasDe } from "./ConfigServidor";
 
 const item = "flex h-9 w-full items-center gap-3 rounded-md px-2 text-left text-sm font-medium text-texto-2 transition-colors hover:bg-destaque hover:text-white";
 
-// Três pontinhos no topo do servidor aberto.
 export default function MenuServidor({
     servidor,
     membros,

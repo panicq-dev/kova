@@ -44,7 +44,6 @@ public class ServidorRepositorio : IServidorRepositorio
         return _db.Servidores.FirstOrDefaultAsync(s => s.Id == servidorId);
     }
 
-    // Cada membro vem só com os cargos que tem neste servidor.
     public Task<List<Usuario>> BuscarMembros(string servidorId)
     {
         return _db.Users
@@ -55,7 +54,6 @@ public class ServidorRepositorio : IServidorRepositorio
             .ToListAsync();
     }
 
-    // Leva junto os cargos e as menções não lidas da pessoa neste servidor. false se ela não for membro.
     public async Task<bool> RemoverMembro(string servidorId, string membroId)
     {
         var usuario = await _db.Users
@@ -75,7 +73,6 @@ public class ServidorRepositorio : IServidorRepositorio
         return true;
     }
 
-    // O banco apaga junto os chats, as mensagens, as categorias e os cargos.
     public async Task Excluir(Servidor servidor)
     {
         _db.Servidores.Remove(servidor);
@@ -87,7 +84,6 @@ public class ServidorRepositorio : IServidorRepositorio
         return _db.Cargos.Where(c => c.ServidorId == servidorId).OrderBy(c => c.Posicao).ThenBy(c => c.CriadoEm).ToListAsync();
     }
 
-    // De todos os servidores em que o usuário está.
     public Task<List<Cargo>> ListarCargosDoUsuario(string usuarioId)
     {
         return _db.Cargos.AsNoTracking().Where(c => c.Usuarios.Any(u => u.Id == usuarioId)).ToListAsync();

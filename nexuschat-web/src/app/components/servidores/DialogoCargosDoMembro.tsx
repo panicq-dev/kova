@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { atribuirCargo, Cargo, listarCargos, Membro, podeMexer, removerCargo, Servidor } from "@/services/servidorService";
 
-// Marca os cargos que o membro tem.
 export default function DialogoCargosDoMembro({
     servidor,
     membro,

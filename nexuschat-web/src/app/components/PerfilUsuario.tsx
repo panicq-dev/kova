@@ -12,7 +12,6 @@ import Capa from "./Capa";
 import Avatar, { corDoNome } from "./Avatar";
 import IconeStatus from "./IconeStatus";
 
-// alvo é o elemento clicado: o perfil abre ao lado dele.
 export type AbrirPerfil = (usuario: { id: string; nome: string }, alvo: HTMLElement) => void;
 
 const LARGURA = 300;
@@ -25,27 +24,27 @@ type Perfil = { bio: string; pronomes: string; estampa: number } & Visual;
 
 export default function PerfilUsuario({ usuario, posicao, status, recado, cargos = [], souEu, amigo, onMudarStatus, onConversar, onFechar }: {
     usuario: { id: string; nome: string };
-    posicao: DOMRect; // do elemento clicado
+    posicao: DOMRect;
     status?: Status;
     recado: string;
     cargos?: Cargo[];
     souEu: boolean;
     amigo: boolean;
     onMudarStatus: (status: Status, recado: string) => Promise<void>;
-    onConversar?: () => void; // sem valor, a conversa já está aberta
+    onConversar?: () => void;
     onFechar: () => void;
 }) {
     const dialogo = useRef<HTMLDialogElement>(null);
     const [emComum, setEmComum] = useState<number | null>(null);
-    const [dados, setDados] = useState<Perfil | null>(null); // null enquanto não carrega: sem isso, salvar apagaria o atual
-    const [rascunho, setRascunho] = useState<Perfil | null>(null); // com valor, está editando
+    const [dados, setDados] = useState<Perfil | null>(null);
+    const [rascunho, setRascunho] = useState<Perfil | null>(null);
     const [escolhendoStatus, setEscolhendoStatus] = useState(false);
     const [novoRecado, setNovoRecado] = useState(recado);
     const [texto, setTexto] = useState("");
     const [enviando, setEnviando] = useState(false);
     const [pedidoEnviado, setPedidoEnviado] = useState(false);
     const [erro, setErro] = useState("");
-    const visual = rascunho ?? dados ?? undefined; // editando, o cartão é a própria prévia
+    const visual = rascunho ?? dados ?? undefined;
     const cor = visual?.cor ?? corDoNome(usuario.nome);
 
     useLayoutEffect(() => {
@@ -55,14 +54,14 @@ export default function PerfilUsuario({ usuario, posicao, status, recado, cargos
         const left = cabeNaDireita ? posicao.right + MARGEM : posicao.left - d.offsetWidth - MARGEM;
         d.style.left = `${Math.max(MARGEM, left)}px`;
         d.style.top = `${Math.max(MARGEM, Math.min(posicao.top, window.innerHeight - d.offsetHeight - MARGEM))}px`;
-    }, [posicao, emComum, dados, rascunho, escolhendoStatus, erro]); // o conteúdo pode crescer: reposiciona para não sair da tela
+    }, [posicao, emComum, dados, rascunho, escolhendoStatus, erro]);
 
     useEffect(() => {
         buscarUsuarioPorId(usuario.id).then((u) => setDados({
             bio: u.bio ?? "", pronomes: u.pronomes ?? "", estampa: u.estampa, cor: u.cor, corSecundaria: u.corSecundaria,
         })).catch(() => setErro("Não foi possível carregar o perfil."));
         if (souEu) return;
-        contarServidoresEmComum(usuario.id).then(setEmComum).catch(console.error); // sem a contagem, a linha só não aparece
+        contarServidoresEmComum(usuario.id).then(setEmComum).catch(console.error);
     }, [usuario.id, souEu]);
 
     async function adicionar() {
@@ -119,7 +118,7 @@ export default function PerfilUsuario({ usuario, posicao, status, recado, cargos
         try {
             await chatPrivado.connect(`${process.env.NEXT_PUBLIC_API_URL}/chat`);
             await chatPrivado.sendMessage(usuario.id, texto.trim());
-            onConversar?.(); // a conversa que abre reaproveita a conexão
+            onConversar?.();
         } catch {
             await chatPrivado.disconnect();
             setErro("Falha ao enviar a mensagem.");
@@ -131,12 +130,11 @@ export default function PerfilUsuario({ usuario, posicao, status, recado, cargos
         <dialog
             ref={dialogo}
             onClose={onFechar}
-            onClick={(e) => { if (e.target === e.currentTarget) dialogo.current?.close(); }} // clique fora
+            onClick={(e) => { if (e.target === e.currentTarget) dialogo.current?.close(); }}
             aria-labelledby="nome-perfil"
             style={{ width: rascunho ? LARGURA_EDITANDO : LARGURA, "--cor-servidor": cor, "--cor-2": visual?.corSecundaria ?? cor } as CSSProperties}
             className="tema-servidor cartao-perfil fixed m-0 max-h-[calc(100vh-16px)] max-w-[calc(100vw-16px)] overflow-y-auto rounded-xl border border-linha text-texto shadow-2xl backdrop:bg-transparent"
         >
-            {/* Editando, o cartão fica ao lado dos campos e mostra o resultado na hora. */}
             <div className="flex flex-wrap">
             <div className="w-[298px] max-sm:w-full">
             <div className="relative">

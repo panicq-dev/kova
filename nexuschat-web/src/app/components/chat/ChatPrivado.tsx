@@ -20,15 +20,11 @@ import {
     Sticker,
 } from "lucide-react";
 
-// ─── Tipos ───────────────────────────────────────────────────────────────────
-
 export interface ChatPrivadoProps {
     amigo: { id: string; nomeDeUsuario: string };
     status?: Status;
     onAbrirPerfil: AbrirPerfil;
 }
-
-// ─── Componente ───────────────────────────────────────────────────────────────
 
 export default function ChatPrivado({ amigo, status, onAbrirPerfil }: ChatPrivadoProps) {
 
@@ -138,7 +134,6 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil }: ChatPrivad
     return (
         <div className="flex h-full flex-col bg-fundo">
 
-            {/* ── Topo ── */}
             <header className="flex h-12 shrink-0 items-center justify-between border-b border-linha px-4">
                 <button
                     type="button"
@@ -158,8 +153,6 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil }: ChatPrivad
                 </div>
             </header>
 
-            {/* ── Mensagens ── */}
-            {/* flex-col-reverse: a conversa abre e se mantém na mensagem mais nova. */}
             <div className="flex flex-1 flex-col-reverse overflow-y-auto">
                 <div className="mb-auto py-4">
                     <div className="mb-6 px-4">
@@ -186,7 +179,6 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil }: ChatPrivad
                 </div>
             </div>
 
-            {/* ── Campo de mensagem ── */}
             <div className="shrink-0 px-4 pb-6">
                 <form ref={formulario} onSubmit={handleEnviarMensagem}>
                     {respondendo && <AvisoResposta mensagem={respondendo} onCancelar={() => setRespondendo(null)} />}

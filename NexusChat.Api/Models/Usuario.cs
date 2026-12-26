@@ -11,18 +11,13 @@ public class Usuario : IdentityUser
     public string? Bio { get; set; }
     [MaxLength(40)]
     public string? Pronomes { get; set; }
-    // O que a pessoa escolheu. Para mostrar aos outros, use Presenca.Visivel.
     public StatusUsuario Status { get; set; }
-    // Texto curto junto do status. Para mostrar aos outros, use Presenca.RecadoVisivel.
     [MaxLength(60)]
     public string? Recado { get; set; }
-    // Sem cor, o site usa a derivada do nome.
     [MaxLength(7)]
     public string? Cor { get; set; }
-    // Com ela, a cor vira um degradê.
     [MaxLength(7)]
     public string? CorSecundaria { get; set; }
-    // Sem uso desde que o emoji saiu: a coluna só espera uma migration que a apague.
     [MaxLength(32)]
     public string? Icone { get; set; }
     public Estampa Estampa { get; set; }

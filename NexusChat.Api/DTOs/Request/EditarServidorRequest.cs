@@ -12,11 +12,9 @@ public class EditarServidorRequest
     [MaxLength(190, ErrorMessage = "A descrição passa de 190 caracteres.")]
     public string? Descricao { get; set; }
 
-    // Sem cor, o site usa a cor derivada do nome.
     [RegularExpression("^#[0-9a-fA-F]{6}$", ErrorMessage = "Cor inválida.")]
     public string? Cor { get; set; }
 
-    // Com ela, a cor vira um degradê.
     [RegularExpression("^#[0-9a-fA-F]{6}$", ErrorMessage = "Cor inválida.")]
     public string? CorSecundaria { get; set; }
 

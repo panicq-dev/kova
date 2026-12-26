@@ -24,9 +24,6 @@ function nomeDoDia(dia: string): string {
     return new Date(dia).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
 }
 
-// Mensagens seguidas da mesma pessoa no mesmo dia ficam agrupadas. Usada no chat privado e no de servidor.
-// No servidor (com membros), o nome tem a cor do cargo mais alto; sem cargo, a cor normal do texto.
-// Lá também valem as menções, e a mensagem que menciona meuNome fica destacada.
 export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId, onAbrirPerfil, onReagir, onEditar, onResponder }: {
     mensagens: MensagemSalva[];
     membros?: Membro[];
@@ -88,7 +85,6 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
                     >
                         <div className="w-10 shrink-0">
                             {grupo ? (
-                                // Fora do Tab: o nome ao lado abre o mesmo perfil.
                                 <button type="button" tabIndex={-1} aria-hidden onClick={(e) => onAbrirPerfil(autor, e.currentTarget)} className="block rounded-full">
                                     <Avatar nome={msg.remetenteNome} tamanho={40} />
                                 </button>
@@ -182,7 +178,6 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
                             {erro?.id === msg.id && <p role="alert" className="text-xs text-erro">{erro.texto}</p>}
                         </div>
 
-                        {/* Aparecem com o mouse em cima ou pelo teclado; em tela de toque ficam sempre visíveis. */}
                         {edicao?.id !== msg.id && (
                             <div
                                 onMouseLeave={() => setReagindoId(null)}

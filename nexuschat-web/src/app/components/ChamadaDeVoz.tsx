@@ -22,7 +22,7 @@ const botao = "flex h-8 w-8 shrink-0 items-center justify-center rounded-md tran
 export default function ChamadaDeVoz({ url, token, nome, onSair }: {
     url: string;
     token: string;
-    nome: string; // do canal
+    nome: string;
     onSair: () => void;
 }) {
     const [erro, setErro] = useState("");
@@ -108,7 +108,6 @@ function Participantes() {
     const tela = telas.find((t) => t.publication.trackSid === assistindo);
     const dono = tela?.participant.identity;
 
-    // Só baixa a tela e o som dela enquanto alguém assiste, para poupar a cota do LiveKit.
     useEffect(() => {
         for (const { publication, participant } of faixas) {
             const quero = participant.identity === dono;

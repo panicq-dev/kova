@@ -16,7 +16,6 @@ public class SalvarCargoRequest : IValidatableObject
     [RegularExpression("^#[0-9a-fA-F]{6}$", ErrorMessage = "Cor inválida.")]
     public string Cor { get; set; } = "#99aab5";
 
-    // Um emoji. Vários caracteres podem formar um só, por isso o limite de 32.
     [MaxLength(32, ErrorMessage = "Ícone inválido.")]
     public string? Icone { get; set; }
 

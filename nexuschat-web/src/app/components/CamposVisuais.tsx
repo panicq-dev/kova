@@ -5,11 +5,10 @@ import { CORES } from "./servidores/AbaCargos";
 
 const limpar = "h-8 px-2 text-sm text-texto-2 hover:text-texto";
 
-// Campos usados no perfil da pessoa e no do servidor.
 export function CampoCor({ rotulo, valor, padrao, limparRotulo, onMudar }: {
     rotulo: string;
     valor: string | null;
-    padrao: string; // o que o seletor mostra enquanto não há valor
+    padrao: string;
     limparRotulo: string;
     onMudar: (cor: string | null) => void;
 }) {

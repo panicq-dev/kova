@@ -12,11 +12,9 @@ public class Servidor
     public string? Descricao { get; set; }
     [MaxLength(7)]
     public string? Cor { get; set; }
-    // Com ela, a cor vira um degradê.
     [MaxLength(7)]
     public string? CorSecundaria { get; set; }
     public Estampa Estampa { get; set; }
-    // Sem uso desde que o emoji saiu: a coluna só espera uma migration que a apague.
     [MaxLength(32)]
     public string? Icone { get; set; }
     public DateTime CriadoEm { get; set; } = DateTime.UtcNow;

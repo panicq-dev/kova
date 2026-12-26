@@ -27,7 +27,6 @@ public class MensagemService : IMensagemService
         _hub = hub;
     }
 
-    // null se não forem amigos
     public async Task<List<MensagemResponse>?> Historico(string usuarioId, string amigoId)
     {
         if (!await SaoAmigos(usuarioId, amigoId)) return null;
@@ -35,7 +34,6 @@ public class MensagemService : IMensagemService
         return await _mensagemRepositorio.ListarPrivadas(usuarioId, amigoId);
     }
 
-    // null se não forem amigos
     public async Task<MensagemResponse?> EnviarPrivada(string remetenteId, string remetenteNome, string destinatarioId, string texto, string? respostaAId)
     {
         if (!await SaoAmigos(remetenteId, destinatarioId)) return null;
@@ -51,7 +49,6 @@ public class MensagemService : IMensagemService
         return _chatRepositorio.EhMembroDoChat(usuarioId, chatId);
     }
 
-    // null se não fizer parte do servidor do chat
     public async Task<List<MensagemResponse>?> HistoricoDoChat(string usuarioId, string chatId)
     {
         if (!await PodeAcessarChat(usuarioId, chatId)) return null;
@@ -59,7 +56,6 @@ public class MensagemService : IMensagemService
         return await _mensagemRepositorio.ListarPorChat(chatId);
     }
 
-    // null se não fizer parte do servidor do chat
     public async Task<MensagemResponse?> EnviarNoChat(string remetenteId, string remetenteNome, string chatId, string texto, string? respostaAId)
     {
         if (!await PodeAcessarChat(remetenteId, chatId)) return null;
@@ -75,7 +71,6 @@ public class MensagemService : IMensagemService
         return ParaResponse(nova, remetenteNome);
     }
 
-    // null se a mensagem não existir ou não for de uma conversa minha
     public async Task<MensagemResponse?> Reagir(string usuarioId, string mensagemId, string emoji)
     {
         if (await ObterDaMinhaConversa(usuarioId, mensagemId) is null) return null;
@@ -84,7 +79,6 @@ public class MensagemService : IMensagemService
         return await _mensagemRepositorio.ObterResponse(mensagemId);
     }
 
-    // null se a mensagem não for minha. Quem for mencionado só na edição não é avisado.
     public async Task<MensagemResponse?> Editar(string usuarioId, string mensagemId, string texto)
     {
         var mensagem = await ObterDaMinhaConversa(usuarioId, mensagemId);
@@ -105,12 +99,10 @@ public class MensagemService : IMensagemService
         if (mensagem is null) return null;
         if (mensagem.ChatId is { } chatId) return await PodeAcessarChat(usuarioId, chatId) ? mensagem : null;
 
-        // Privada: preciso ser uma das duas pessoas, e ainda sermos amigos.
         if (mensagem.RemetenteId != usuarioId && mensagem.DestinatarioId != usuarioId) return null;
         return await SaoAmigos(mensagem.RemetenteId, mensagem.DestinatarioId!) ? mensagem : null;
     }
 
-    // Só vale responder a algo da mesma conversa; se não for, a mensagem vai sem a resposta.
     private async Task<string?> RespostaValida(Mensagem nova, string? respostaAId)
     {
         if (respostaAId is null || await _mensagemRepositorio.ObterPorId(respostaAId) is not { } original) return null;

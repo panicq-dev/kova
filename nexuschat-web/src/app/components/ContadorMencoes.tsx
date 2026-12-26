@@ -4,7 +4,6 @@ export function somarMencoes(mencoes: MencoesDoChat[]) {
     return mencoes.reduce((soma, m) => soma + m.total, 0);
 }
 
-// Bolinha vermelha com o número de menções não lidas. Com zero, não aparece.
 export default function ContadorMencoes({ total, className = "" }: { total: number; className?: string }) {
     if (total === 0) return null;
     return (

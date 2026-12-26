@@ -18,7 +18,6 @@ public class CategoriaController : ControllerBase
         _chatService = chatService;
     }
 
-    // Usuário vem do token.
     private string? MeuId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
 
     [HttpGet]

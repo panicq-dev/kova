@@ -1,7 +1,6 @@
 import { X } from "lucide-react";
 import { MensagemSalva } from "@/services/chatPrivadoService";
 
-// Fica acima do campo enquanto respondo a uma mensagem.
 export default function AvisoResposta({ mensagem, onCancelar }: { mensagem: MensagemSalva; onCancelar: () => void }) {
     return (
         <div className="mb-2 flex items-center gap-2 rounded-lg bg-superficie py-1 pl-3 pr-1 text-sm text-texto-2">

@@ -5,7 +5,6 @@ import { Status, STATUS, Visual } from "@/types/usuario";
 import { degrade } from "./Capa";
 import IconeStatus from "./IconeStatus";
 
-// Cada amigo tem sempre a mesma cor, derivada do nome.
 const CORES = ["#e0856b", "#6bb5a6", "#c99bd9", "#d9b45f", "#7fa7e0", "#9cc27a"];
 
 export function corDoNome(nome: string) {
@@ -14,7 +13,6 @@ export function corDoNome(nome: string) {
     return CORES[h % CORES.length];
 }
 
-// Por nome de usuário, que é único: o avatar sai igual em qualquer tela sem passar as cores por todas elas.
 export const Visuais = createContext<Map<string, Visual>>(new Map());
 
 export default function Avatar({
@@ -25,15 +23,15 @@ export default function Avatar({
     borda = "var(--color-painel)",
 }: {
     nome: string;
-    visual?: Visual; // sem valor, usa o de Visuais
+    visual?: Visual;
     tamanho?: number;
-    status?: Status; // sem valor, não mostra a bolinha
+    status?: Status;
     borda?: string;
 }) {
     const salvo = useContext(Visuais).get(nome);
     const { cor, corSecundaria } = visual ?? salvo ?? { cor: null, corSecundaria: null };
     const bolinha = Math.max(9, Math.round(tamanho * 0.25));
-    const canto = Math.max(-3, tamanho * 0.146 - bolinha / 2 - 2); // mantém a bolinha sobre a borda do círculo
+    const canto = Math.max(-3, tamanho * 0.146 - bolinha / 2 - 2);
     return (
         <div className="relative shrink-0" style={{ width: tamanho, height: tamanho }}>
             <div

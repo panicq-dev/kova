@@ -59,7 +59,6 @@ public class UsuarioController : ControllerBase
         return Ok(usuario);
     }
 
-    // Só o próprio: o usuário vem do token.
     private string? MeuId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
 
     [Authorize]

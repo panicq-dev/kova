@@ -182,7 +182,6 @@ public class AmizadeService : IAmizadeService
 
         await _amizadeRepositorio.Atualizar(amizade);
 
-        // Quem enviou o pedido pode estar com a tela aberta: avisa para a conversa aparecer na hora.
         await _hub.Clients.User(amizade.SolicitanteId).SendAsync("AmizadeAceita");
 
         return new SolicitacaoAmizadeResponse

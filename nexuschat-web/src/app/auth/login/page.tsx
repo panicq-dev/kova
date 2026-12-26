@@ -23,7 +23,6 @@ export default function LoginPage() {
 
         try {
             await loginUsuario({ nomeDeUsuario, senha });
-            // Veio de um link de convite sem estar logado: volta pra ele.
             const convite = sessionStorage.getItem("convite");
             sessionStorage.removeItem("convite");
             router.push(convite ? `/convite/${encodeURIComponent(convite)}` : "/");
@@ -40,7 +39,6 @@ export default function LoginPage() {
 
     return (
         <div className={`grid w-full max-w-[880px] overflow-hidden ${cartao} md:grid-cols-[1.05fr_1fr]`}>
-            {/* Prévia do chat */}
             <aside className="hidden flex-col border-r border-linha bg-fundo md:flex">
                 <div className="border-b border-linha px-6 py-4">
                     <p className="flex items-center gap-1 font-titulo font-medium">
@@ -59,7 +57,6 @@ export default function LoginPage() {
                 </div>
             </aside>
 
-            {/* Formulário */}
             <section className="flex flex-col justify-center p-8 sm:p-10">
                 <div className="mb-8">
                     <h1 className="font-titulo text-3xl font-medium leading-tight">Entrar no Kova</h1>

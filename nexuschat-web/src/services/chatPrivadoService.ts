@@ -2,17 +2,16 @@ import * as signalR from "@microsoft/signalr";
 import { jwtDecode } from "jwt-decode";
 import { expulsar, fetchAutenticado, obterTokenValido } from "@/services/authService";
 
-// Mesmo formato que a API salva no banco e manda pelo SignalR.
 export interface MensagemSalva {
     id: string;
     remetenteId: string;
-    destinatarioId: string | null; // só nas privadas
-    chatId: string | null; // só nas de servidor
+    destinatarioId: string | null;
+    chatId: string | null;
     remetenteNome: string;
     texto: string;
-    enviadaEm: string; // ISO, UTC
+    enviadaEm: string;
     editadaEm: string | null;
-    respostaAId: string | null; // sempre da mesma conversa
+    respostaAId: string | null;
     reacoes: { emoji: string; usuarioId: string }[];
 }
 
@@ -30,7 +29,7 @@ function getDadosToken() {
     try {
         decoded = jwtDecode<TokenPayload>(token);
     } catch {
-        expulsar(); // token corrompido
+        expulsar();
     }
 
     const userId = decoded.nameid || decoded.sub;
@@ -42,7 +41,6 @@ function getDadosToken() {
 
 export const chatPrivado = {
     
-    // Últimas mensagens da conversa, já salvas no banco.
     async getHistorico(amigoId: string): Promise<MensagemSalva[]> {
         const response = await fetchAutenticado(`/api/mensagem/${encodeURIComponent(amigoId)}`);
         if (!response.ok) throw new Error("Não foi possível carregar o histórico.");
@@ -54,7 +52,6 @@ export const chatPrivado = {
     },
 
     async connect(hubUrl: string) {
-        // Reutiliza se já estiver conectado ou conectando
         if (
             connection &&
             connection.state !== signalR.HubConnectionState.Disconnected
@@ -76,13 +73,11 @@ export const chatPrivado = {
         connection?.on("ReceberMensagem", callback);
     },
 
-    // reação ou edição: chega a mensagem inteira, já atualizada
     onMudar(callback: (mensagem: MensagemSalva) => void) {
         connection?.off("MensagemMudou");
         connection?.on("MensagemMudou", callback);
     },
 
-    // de novo com o mesmo emoji, tira a reação
     async reagir(mensagemId: string, emoji: string) {
         await connection?.invoke("Reagir", mensagemId, emoji);
     },
@@ -92,7 +87,6 @@ export const chatPrivado = {
     },
 
     async sendMessage(destinatarioId: string, mensagem: string, respostaAId?: string) {
-        // A API salva no banco e devolve a mensagem pelo "ReceberMensagem".
         await connection?.invoke("EnviarMensagemPrivada", destinatarioId, mensagem, respostaAId ?? null);
     },
 

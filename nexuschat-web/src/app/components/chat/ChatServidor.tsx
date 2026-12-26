@@ -15,7 +15,7 @@ type Status = "conectando" | "conectado" | "offline";
 export default function ChatServidor({ chat, membros, boasVindas, onAbrirPerfil }: {
     chat: Chat;
     membros: Membro[];
-    boasVindas: ReactNode; // no lugar de "Nenhuma mensagem ainda"
+    boasVindas: ReactNode;
     onAbrirPerfil: AbrirPerfil;
 }) {
     const { id: chatId, nome } = chat;
@@ -39,7 +39,6 @@ export default function ChatServidor({ chat, membros, boasVindas, onAbrirPerfil 
             if (!cancelado) setStatus(novo);
         };
 
-        // Roda ao conectar e ao reconectar, para buscar o que chegou enquanto estava sem conexão.
         const abrirChat = async () => {
             if (cancelado) return;
             try {
@@ -100,7 +99,6 @@ export default function ChatServidor({ chat, membros, boasVindas, onAbrirPerfil 
                 </p>
             )}
 
-            {/* flex-col-reverse: o chat abre e se mantém na mensagem mais nova. */}
             <div className="flex flex-1 flex-col-reverse overflow-y-auto">
                 <div className="py-4">
                     <h2 className="px-4 font-titulo text-2xl font-medium">#{nome}</h2>

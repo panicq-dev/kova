@@ -1,6 +1,5 @@
 @import "tailwindcss";
 
-/* Grafite neutro: a cor fica no destaque e nas cores de cada amigo */
 @theme {
   --color-fundo: #111113;
   --color-painel: #17171a;
@@ -23,15 +22,12 @@
   --font-titulo: var(--fonte-titulo), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Dentro de um servidor, o destaque vira a cor dele (--cor-servidor).
-   A luminosidade é limitada para o texto continuar legível com qualquer cor escolhida. */
 .tema-servidor {
   --color-destaque: oklch(from var(--cor-servidor) min(l, 0.55) c h);
   --color-destaque-hover: oklch(from var(--cor-servidor) min(l, 0.48) c h);
   --color-destaque-texto: oklch(from var(--cor-servidor) max(l, 0.78) c h);
 }
 
-/* Cartão de perfil tingido com as cores da pessoa, escuro o bastante para o texto. */
 .cartao-perfil {
   --fundo-cartao: color-mix(in oklab, var(--color-painel), oklch(from var(--cor-servidor) min(l, 0.5) c h) 30%);
   background: linear-gradient(
@@ -40,8 +36,6 @@
   );
 }
 
-/* Desenho por cima do degradê da capa (components/Capa.tsx).
-   Escuro sobre cor clara e claro sobre cor escura, em cada ponta do degradê, para aparecer com qualquer cor. */
 [class*="estampa-"]::after {
   content: "";
   display: block;
@@ -81,7 +75,7 @@
 
 @layer base {
   html {
-    color-scheme: dark; /* barra de rolagem escura */
+    color-scheme: dark;
   }
 
   body {

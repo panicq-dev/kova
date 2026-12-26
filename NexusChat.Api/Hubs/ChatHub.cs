@@ -44,12 +44,10 @@ public class ChatHub : Hub
         await base.OnDisconnectedAsync(exception);
     }
 
-    // Só amigos e colegas de servidor ficam sabendo.
     private async Task AvisarPresenca(string id)
     {
         try
         {
-            // Quem escolheu ficar offline entra e sai sem ninguém saber.
             var usuario = await _usuarioRepositorio.ObterPorId(id);
             if (usuario is null || usuario.Status == StatusUsuario.Offline) return;
 
@@ -58,12 +56,10 @@ public class ChatHub : Hub
         }
         catch (Exception erro)
         {
-            // Um erro aqui não pode derrubar a conexão nem deixar a contagem errada.
             _logger.LogWarning(erro, "Não foi possível avisar a presença.");
         }
     }
 
-    // O nome vem do token, nunca do cliente, para ninguém se passar por outra pessoa.
     private string NomeDoUsuario =>
         Context.User?.FindFirst(ClaimTypes.Name)?.Value
         ?? Context.User?.FindFirst("name")?.Value
@@ -90,7 +86,6 @@ public class ChatHub : Hub
     {
         var texto = Validar(mensagem);
 
-        // Salva no banco antes de enviar.
         var nova = await _mensagemService.EnviarNoChat(Context.UserIdentifier!, NomeDoUsuario, chatId, texto, respostaAId)
             ?? throw new HubException("Você não faz parte deste servidor.");
 
@@ -102,14 +97,12 @@ public class ChatHub : Hub
         var remetenteId = Context.UserIdentifier!;
         var texto = Validar(mensagem);
 
-        // Salva no banco antes de enviar.
         var nova = await _mensagemService.EnviarPrivada(remetenteId, NomeDoUsuario, destinatarioId, texto, respostaAId)
             ?? throw new HubException("Vocês precisam ser amigos para conversar.");
 
         await Clients.Users(destinatarioId, remetenteId).SendAsync("ReceberMensagem", nova);
     }
 
-    // Reagir de novo com o mesmo emoji tira a reação.
     public async Task Reagir(string mensagemId, string emoji)
     {
         if (!Reacao.Emojis.Contains(emoji)) throw new HubException("Reação inválida.");

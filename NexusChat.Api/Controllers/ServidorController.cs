@@ -18,7 +18,6 @@ public class ServidorController : ControllerBase
         _servidorService = servidorService;
     }
 
-    // Usuário vem do token.
     private string? MeuId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
 
     [HttpGet]

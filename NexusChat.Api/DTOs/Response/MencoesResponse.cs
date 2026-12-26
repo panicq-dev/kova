@@ -1,6 +1,5 @@
 namespace NexusChat.DTOs.Response;
 
-// Menções não lidas de um chat.
 public class MencoesResponse
 {
     public string ChatId { get; set; } = string.Empty;

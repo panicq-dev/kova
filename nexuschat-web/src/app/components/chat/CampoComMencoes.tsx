@@ -5,7 +5,6 @@ import { Membro } from "@/services/servidorService";
 import Avatar from "../Avatar";
 import { mencaoNoCursor } from "./mencoes";
 
-// Campo de mensagem que sugere os membros do servidor ao digitar @.
 export default function CampoComMencoes({
     texto,
     onMudar,
@@ -21,11 +20,10 @@ export default function CampoComMencoes({
 }) {
     const [cursor, setCursor] = useState(0);
     const [indice, setIndice] = useState(0);
-    const [dispensada, setDispensada] = useState(false); // fechada com Esc, até digitar de novo
+    const [dispensada, setDispensada] = useState(false);
     const campo = useRef<HTMLInputElement>(null);
 
     const mencao = dispensada ? null : mencaoNoCursor(texto, cursor);
-    // Quem começa com o que foi digitado vem antes de quem só contém.
     const sugestoes = mencao
         ? membros
             .filter((m) => m.nome.toLowerCase().includes(mencao.busca))

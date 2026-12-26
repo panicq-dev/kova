@@ -15,10 +15,8 @@ import {
 } from "@/services/servidorService";
 
 const botao = "flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-texto-3 transition-colors hover:bg-elevado hover:text-texto";
-// O lápis só aparece com o mouse em cima ou pelo teclado; em tela de toque fica sempre visível.
 const lapis = `${botao} focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100`;
 
-// Painel lateral do servidor aberto: chats soltos em cima e, abaixo, os de cada categoria.
 export default function PainelChats({
     servidor,
     membros,
@@ -37,11 +35,11 @@ export default function PainelChats({
     membros: Membro[];
     mencoes: MencoesDoChat[];
     chatAtivo: Chat | null;
-    vozId?: string; // do canal da chamada em que estou
-    dialogo: "configurar" | "criar-chat" | null; // também aberto pelas boas-vindas, fora deste painel
+    vozId?: string;
+    dialogo: "configurar" | "criar-chat" | null;
     onDialogo: (dialogo: "configurar" | "criar-chat" | null) => void;
     onSelecionar: (chat: Chat | null) => void;
-    onVoz: (chat: Chat | null) => Promise<void>; // null sai da chamada
+    onVoz: (chat: Chat | null) => Promise<void>;
     onEditar: (servidor: Servidor) => void;
     onExcluir: (servidorId: string) => void;
     onMudarMembros: () => Promise<void>;
@@ -62,7 +60,7 @@ export default function PainelChats({
                 setChats(lista);
                 setCategorias(salvas);
                 const primeiro = lista.find((c) => !c.ehDeVoz);
-                if (primeiro) onSelecionar(primeiro); // abre no chat geral
+                if (primeiro) onSelecionar(primeiro);
             })
             .catch(() => setErroLista("Não foi possível carregar os chats"))
             .finally(() => setCarregando(false));
@@ -70,7 +68,6 @@ export default function PainelChats({
 
     const temVoz = chats.some((c) => c.ehDeVoz);
 
-    // shortcut: consulta a cada 5 s, trocar por webhook do LiveKit + SignalR quando a API estiver publicada
     useEffect(() => {
         if (!temVoz) return;
         let cancelado = false;
@@ -226,7 +223,6 @@ export default function PainelChats({
 
                 {categorias.map((categoria) => {
                     const fechada = fechadas.includes(categoria.id);
-                    // Fechada, a categoria ainda mostra o chat aberto e os que têm menção.
                     const visiveis = chats.filter((c) => c.categoriaId === categoria.id && (!fechada || c.id === chatAtivo?.id || c.id === vozId || mencoesDe(c) > 0));
                     return (
                         <section key={categoria.id} className="mt-4">

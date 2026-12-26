@@ -9,7 +9,6 @@ public class Mensagem
     public string RemetenteId { get; set; } = string.Empty;
     public Usuario Remetente { get; set; } = null!;
 
-    // Mensagem privada tem destinatário; mensagem de servidor tem chat.
     public string? DestinatarioId { get; set; }
     public Usuario? Destinatario { get; set; }
 
@@ -21,7 +20,6 @@ public class Mensagem
 
     public DateTime? EditadaEm { get; set; }
 
-    // Sempre da mesma conversa.
     public string? RespostaAId { get; set; }
     public Mensagem? RespostaA { get; set; }
 

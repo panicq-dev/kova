@@ -7,7 +7,6 @@ using NexusChat.Services;
 
 namespace NexusChat.Controllers;
 
-// "api/" evita colidir com o hub do SignalR, que já usa /chat.
 [ApiController]
 [Authorize]
 [Route("api/[controller]")]

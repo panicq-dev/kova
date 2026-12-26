@@ -111,7 +111,6 @@ public class UsuarioService : IUsuarioService
         return resposta;
     }
 
-    // false se o usuário não existir mais ou não der para salvar
     public async Task<bool> SalvarPerfil(string usuarioId, SalvarPerfilRequest request)
     {
         var usuario = await _usuarioRepositorio.ObterPorId(usuarioId);
@@ -129,7 +128,6 @@ public class UsuarioService : IUsuarioService
         return true;
     }
 
-    // false se o usuário não existir mais ou não der para salvar
     public async Task<bool> SalvarStatus(string usuarioId, SalvarStatusRequest request)
     {
         var usuario = await _usuarioRepositorio.ObterPorId(usuarioId);

@@ -11,8 +11,6 @@ public static partial class TextoDeMencao
     [GeneratedRegex(@"(?<![A-Za-z0-9._@+-])@([A-Za-z0-9._@+-]+)")]
     private static partial Regex Arroba();
 
-    // Para cada @ do texto, os nomes possíveis em maiúsculas, do mais longo ao mais curto:
-    // em "@ana." a pessoa pode ser "ana." ou "ana" com o ponto da frase.
     public static List<List<string>> Candidatos(string texto)
     {
         return Arroba().Matches(Link().Replace(texto, " ")).Select(achado =>

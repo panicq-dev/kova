@@ -34,7 +34,6 @@ interface Props {
 
 const mensagemDe = (err: unknown) => (err instanceof Error ? err.message : "Não foi possível salvar.");
 
-// Quem abre esta tela pode ao menos uma das abas.
 export function abasDe(servidor: Servidor): { id: Aba; nome: string }[] {
     const gerencia = pode(servidor, Permissao.GerenciarServidor);
     const cargos = pode(servidor, Permissao.GerenciarCargos);
@@ -48,13 +47,12 @@ export function abasDe(servidor: Servidor): { id: Aba; nome: string }[] {
     return abas.filter((a) => a.mostra);
 }
 
-// Tela cheia, com as abas à esquerda.
 export default function ConfigServidor(props: Props) {
     const { servidor, membros, onExcluir, onMudarMembros, onFechar } = props;
     const dialogo = useRef<HTMLDialogElement>(null);
     const abas = abasDe(servidor);
     const [escolhida, setEscolhida] = useState<Aba>();
-    const aba = abas.find((a) => a.id === escolhida)?.id ?? abas[0]?.id; // a permissão pode mudar com a tela aberta
+    const aba = abas.find((a) => a.id === escolhida)?.id ?? abas[0]?.id;
 
     useEffect(() => {
         if (!dialogo.current?.open) dialogo.current?.showModal();
@@ -87,7 +85,6 @@ export default function ConfigServidor(props: Props) {
 
                 <div className="min-w-0 flex-1 overflow-y-auto p-6 sm:p-10">
                     <div className="max-w-3xl">
-                        {/* Fica montada para não perder o que foi digitado ao trocar de aba. */}
                         {abas.some((a) => a.id === "perfil") && <div hidden={aba !== "perfil"}><AbaPerfil {...props} /></div>}
                         {aba === "cargos" && <AbaCargos servidor={servidor} onMudar={onMudarMembros} />}
                         {aba === "membros" && <AbaMembros servidor={servidor} membros={membros} onMudar={onMudarMembros} />}
@@ -253,7 +250,6 @@ function AbaMembros({ servidor, membros, onMudar }: { servidor: Servidor; membro
                             <p className="truncate text-sm font-medium">{m.nome}{m.dono && <span className="ml-2 text-xs text-texto-3">Dono</span>}</p>
                             <p className="truncate text-xs text-texto-3">{m.cargos.map((c) => c.nome).join(", ") || "Sem cargo"}</p>
                         </div>
-                        {/* Chaves diferentes: sem elas o React reaproveita o botão e um Enter duplo expulsaria. */}
                         {confirmandoId === m.id ? (
                             <Fragment key="confirmar">
                                 <button type="button" autoFocus disabled={salvando} onClick={() => setConfirmandoId(null)} className={secundario}>Cancelar</button>
@@ -354,7 +350,7 @@ function AbaExcluir({ servidor, onExcluir }: { servidor: Servidor; onExcluir: (s
         setErro("");
         try {
             await excluirServidor(servidor.id);
-            onExcluir(servidor.id); // o servidor some da lista e esta tela fecha junto
+            onExcluir(servidor.id);
         } catch (err) {
             setErro(mensagemDe(err));
             setExcluindo(false);

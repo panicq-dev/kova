@@ -39,7 +39,6 @@ public class UsuarioRepositorio : IUsuarioRepositorio
         return _userManager.UpdateAsync(usuario);
     }
 
-    // Ids dos amigos e de quem divide algum servidor com o usuário.
     public Task<List<string>> ListarContatos(string id)
     {
         return _userManager.Users

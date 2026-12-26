@@ -12,7 +12,6 @@ export const ESTAMPAS = [
 
 export const degrade = (cor: string, corSecundaria?: string | null) => `linear-gradient(135deg, ${cor}, ${corSecundaria ?? cor})`;
 
-// Faixa colorida do perfil e do servidor.
 export default function Capa({ cor, corSecundaria, estampa, className = "" }: {
     cor: string;
     corSecundaria: string | null;

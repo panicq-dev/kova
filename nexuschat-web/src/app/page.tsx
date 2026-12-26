@@ -24,8 +24,6 @@ import BuscarAmigo from "./components/amigos/BuscarAmigo";
 import PedidosRecebidos from "./components/amigos/PedidosRecebidos";
 import { MessageCircle, Mic, Headphones, Settings, Search, Users, X } from "lucide-react";
 
-// ─── Tela vazia ──────────────────────────────────────────────────────────────
-
 function TelaVazia() {
     return (
         <div className="flex h-full items-center justify-center bg-fundo p-8">
@@ -41,8 +39,6 @@ function TelaVazia() {
         </div>
     );
 }
-
-// ─── Tela de amigos ──────────────────────────────────────────────────────────
 
 function TelaAmigos({ aoAceitar }: { aoAceitar: () => void }) {
     return (
@@ -60,8 +56,6 @@ function TelaAmigos({ aoAceitar }: { aoAceitar: () => void }) {
         </div>
     );
 }
-
-// ─── Barra de usuário (rodapé do painel) ─────────────────────────────────────
 
 function BarraUsuario({ status, recado, onAbrirPerfil }: { status: Status; recado: string; onAbrirPerfil: AbrirPerfil }) {
     const [username, setUsername] = useState("");
@@ -105,8 +99,6 @@ function BarraUsuario({ status, recado, onAbrirPerfil }: { status: Status; recad
     );
 }
 
-// ─── Componente principal ─────────────────────────────────────────────────────
-
 export default function Home() {
     const router = useRouter();
     const [amigos, setAmigos] = useState<AmigoResponse[]>([]);
@@ -117,13 +109,12 @@ export default function Home() {
     const [servidorId, setServidorId] = useState<string | null>(null);
     const servidor = servidores.find((s) => s.id === servidorId);
     const [chatEscolhido, setChat] = useState<Chat | null>(null);
-    const chat = servidor ? chatEscolhido : null; // o servidor pode sumir: excluído, ou me expulsaram
-    // Por código de convite. O painel e o chat usam a mesma lista, para a cor do cargo bater nos dois.
+    const chat = servidor ? chatEscolhido : null;
     const [membrosPorServidor, setMembrosPorServidor] = useState<Record<string, Membro[] | "erro">>({});
-    const [conexoes, setConexoes] = useState(0); // cada conexão nova busca os membros de novo
+    const [conexoes, setConexoes] = useState(0);
     const [dialogo, setDialogo] = useState<"configurar" | "criar-chat" | null>(null);
     const [chamada, setChamada] = useState<{ chat: Chat; url: string; token: string } | null>(null);
-    const voz = chamada && servidores.some((s) => s.id === chamada.chat.servidorId) ? chamada : null; // saí do servidor, saio da chamada
+    const voz = chamada && servidores.some((s) => s.id === chamada.chat.servidorId) ? chamada : null;
     const codigoConvite = servidor?.codigoConvite;
     const membros = codigoConvite ? membrosPorServidor[codigoConvite] : undefined;
 
@@ -139,7 +130,7 @@ export default function Home() {
     }, [codigoConvite, conexoes]);
 
     const [eu, setEu] = useState<{ status: Status; recado: string }>({ status: Status.Online, recado: "" });
-    const [meuVisual, setMeuVisual] = useState<[string, Visual][]>([]); // vazio enquanto não carrega
+    const [meuVisual, setMeuVisual] = useState<[string, Visual][]>([]);
     const visuais = new Map<string, Visual>([
         ...amigos.map((a) => [a.nome, a] as const),
         ...(Array.isArray(membros) ? membros.map((m) => [m.nome, m] as const) : []),
@@ -160,7 +151,7 @@ export default function Home() {
     }
 
     const [mencoes, setMencoes] = useState<MencoesDoChat[]>([]);
-    const [visivel, setVisivel] = useState(true); // aba do navegador na frente
+    const [visivel, setVisivel] = useState(true);
     const chatId = chat?.id;
     const totalMencoes = somarMencoes(mencoes);
 
@@ -174,7 +165,6 @@ export default function Home() {
         return () => document.removeEventListener("visibilitychange", atualizar);
     }, []);
 
-    // Chat aberto e à vista conta como lido.
     useEffect(() => {
         if (!chatId || !visivel || !mencoes.some((m) => m.chatId === chatId)) return;
         lerMencoes(chatId)
@@ -205,7 +195,6 @@ export default function Home() {
         setServidores((atuais) => atuais.map((s) => (s.id === novo.id ? novo : s)));
     }
 
-    // O que eu escolhi. Os outros podem ver diferente: offline não mostra recado.
     function carregarMeuStatus() {
         buscarUsuarioPorId(chatPrivado.getTokenInfo().userId)
             .then((u) => {
@@ -223,7 +212,6 @@ export default function Home() {
             Object.fromEntries(Object.entries(atuais).map(([codigo, lista]) => [codigo, lista === "erro" ? lista : trocar(lista)])));
     }
 
-    // A lista de membros muda pelo aviso que a API manda também para mim.
     async function mudarMeuStatus(status: Status, recado: string) {
         await salvarStatus(status, recado);
         setEu({ status, recado: recado.trim() });
@@ -243,7 +231,6 @@ export default function Home() {
             return;
         }
 
-        // Mantém um servidor criado antes de a lista chegar.
         listarServidores()
             .then((salvos) => setServidores((atuais) => [...salvos, ...atuais.filter((a) => !salvos.some((x) => x.id === a.id))]))
             .catch(console.error);
@@ -270,7 +257,6 @@ export default function Home() {
             style={servidor && ({ "--cor-servidor": corDoServidor(servidor) } as CSSProperties)}
         >
 
-            {/* ── Barra lateral de ícones ── */}
             <nav className="flex w-[72px] shrink-0 flex-col items-center gap-2 border-r border-linha bg-fundo py-3">
                 <div className="flex h-12 w-12 items-center justify-center font-titulo text-lg font-semibold text-texto">
                     K
@@ -300,7 +286,6 @@ export default function Home() {
                 />
             </nav>
 
-            {/* ── Painel de DMs ── */}
             <aside className="flex w-60 shrink-0 flex-col bg-painel">
 
                 {servidor ? (
@@ -399,7 +384,6 @@ export default function Home() {
                 <BarraUsuario {...eu} onAbrirPerfil={abrirPerfil} />
             </aside>
 
-            {/* ── Área principal ── */}
             <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
                 {servidor ? (
                     chat && (
@@ -422,7 +406,6 @@ export default function Home() {
                 )}
             </main>
 
-            {/* ── Membros do servidor ── */}
             {servidor?.codigoConvite && <PainelMembros servidor={servidor} membros={membros} onMudar={recarregarMembros} onAbrirPerfil={abrirPerfil} />}
 
             {perfil && (

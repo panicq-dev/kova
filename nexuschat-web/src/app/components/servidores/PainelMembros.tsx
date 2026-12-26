@@ -12,12 +12,11 @@ const botao = "flex h-8 w-8 items-center justify-center rounded-md text-texto-3 
 
 interface Props {
     servidor: Servidor;
-    membros?: Membro[] | "erro"; // sem valor enquanto carrega
+    membros?: Membro[] | "erro";
     onMudar: () => Promise<void>;
     onAbrirPerfil: AbrirPerfil;
 }
 
-// Aba da direita do servidor aberto: abre e fecha.
 export default function PainelMembros(props: Props) {
     const [aberto, setAberto] = useState(true);
     const rotulo = aberto ? "Fechar membros" : "Abrir membros";
@@ -46,7 +45,6 @@ export default function PainelMembros(props: Props) {
     );
 }
 
-// Quem está disponível vem primeiro, no grupo do cargo mais alto que tem ou em "Disponíveis"; os offline ficam no fim.
 function agrupar(membros: Membro[]) {
     const grupos = new Map<string, { cargo?: Cargo; membros: Membro[] }>();
     for (const membro of membros.filter((m) => m.status !== Status.Offline)) {

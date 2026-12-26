@@ -38,7 +38,6 @@ export async function buscarUsuario(nome: string): Promise<UsuarioResponse> {
 
     return resultado;
 }
-// A rota exige login, por isso usa o fetchAutenticado.
 export async function buscarUsuarioPorId(id: string): Promise<UsuarioResponse> {
     const response = await fetchAutenticado(`/api/usuario/${encodeURIComponent(id)}`);
     if (!response.ok) {
@@ -47,7 +46,6 @@ export async function buscarUsuarioPorId(id: string): Promise<UsuarioResponse> {
     return response.json();
 }
 
-// Campo vazio apaga o que estava salvo.
 export async function salvarPerfil(perfil: { bio: string; pronomes: string; estampa: number } & Visual): Promise<void> {
     const response = await fetchAutenticado("/api/usuario/perfil", {
         method: "PUT",
@@ -56,7 +54,6 @@ export async function salvarPerfil(perfil: { bio: string; pronomes: string; esta
     if (!response.ok) throw new Error("Não foi possível salvar o perfil.");
 }
 
-// Recado vazio apaga o que estava salvo.
 export async function salvarStatus(status: Status, recado: string): Promise<void> {
     const response = await fetchAutenticado("/api/usuario/status", {
         method: "PUT",

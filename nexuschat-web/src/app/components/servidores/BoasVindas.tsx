@@ -6,7 +6,6 @@ import { linkConvite, Permissao, pode, Servidor } from "@/services/servidorServi
 
 const atalho = "flex h-10 items-center gap-2 rounded-lg bg-superficie px-3 text-sm font-medium transition-colors hover:bg-destaque hover:text-white";
 
-// Aparece no chat vazio enquanto só eu estou no servidor. Cada atalho segue a permissão de quem vê.
 export default function BoasVindas({ servidor, onPersonalizar, onCriarChat }: {
     servidor: Servidor;
     onPersonalizar: () => void;

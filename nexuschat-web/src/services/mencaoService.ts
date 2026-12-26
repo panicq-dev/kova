@@ -1,6 +1,5 @@
 import { fetchAutenticado } from "@/services/authService";
 
-// Menções a mim, ainda não lidas, em um chat.
 export interface MencoesDoChat {
     chatId: string;
     servidorId: string;

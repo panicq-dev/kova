@@ -1,6 +1,5 @@
 import Avatar, { corDoNome } from "./Avatar";
 
-// Conversa de exemplo, usada no login e na tela vazia.
 const MENSAGENS = [
     { nome: "nova", hora: "21:04", texto: "alguém pra rankeada hoje à noite?" },
     { nome: "lua", hora: "21:05", texto: "eu entro depois das 22h pessoal" },

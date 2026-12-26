@@ -5,15 +5,14 @@ export interface Servidor {
     id: string;
     nome: string;
     descricao: string | null;
-    cor: string | null; // #rrggbb; sem cor, usa a derivada do nome
-    corSecundaria: string | null; // com ela, a cor vira um degradê
-    estampa: number; // posição em ESTAMPAS
+    cor: string | null;
+    corSecundaria: string | null;
+    estampa: number;
     codigoConvite: string | null;
     souDono: boolean;
-    permissoes: number; // soma dos valores de Permissao
+    permissoes: number;
 }
 
-// Mesmos valores de Enums/Permissao.cs na API, que é quem confere de verdade.
 export const Permissao = { Administrador: 1, GerenciarServidor: 2, GerenciarCargos: 4, GerenciarChats: 8, ExpulsarMembros: 16 };
 
 export const PERMISSOES = [
@@ -37,9 +36,9 @@ export interface Cargo {
     id: string;
     nome: string;
     permissoes: number;
-    cor: string; // #rrggbb
-    icone: string | null; // um emoji
-    posicao: number; // 0 é o topo
+    cor: string;
+    icone: string | null;
+    posicao: number;
 }
 
 export type CargoEditado = Omit<Cargo, "id" | "posicao"> & { id?: string };
@@ -50,7 +49,7 @@ export interface Membro extends Visual {
     status: Status;
     recado: string | null;
     dono: boolean;
-    cargos: Cargo[]; // do mais alto para o mais baixo
+    cargos: Cargo[];
 }
 
 export const linkConvite = (codigo: string) => `${window.location.origin}/convite/${codigo}`;
@@ -114,7 +113,6 @@ export async function editarServidor(servidorId: string, dados: Pick<Servidor, "
     return response.json();
 }
 
-// O link antigo para de funcionar.
 export async function trocarConvite(servidorId: string): Promise<Servidor> {
     const response = await fetchAutenticado(`/api/servidor/${encodeURIComponent(servidorId)}/convite`, { method: "POST" });
     if (!response.ok) throw new Error("Não foi possível gerar um link novo.");
@@ -140,7 +138,6 @@ export async function listarCargos(servidorId: string): Promise<Cargo[]> {
     return response.json();
 }
 
-// Sem id, cria.
 export async function salvarCargo(servidorId: string, cargo: CargoEditado): Promise<Cargo> {
     const base = `/api/servidor/${encodeURIComponent(servidorId)}/cargos`;
     const response = await fetchAutenticado(cargo.id ? `${base}/${encodeURIComponent(cargo.id)}` : base, {
@@ -185,7 +182,7 @@ export interface Chat {
     nome: string;
     servidorId: string;
     categoriaId: string | null;
-    ehDeVoz: boolean; // escolhido ao criar, não muda depois
+    ehDeVoz: boolean;
 }
 
 export interface Categoria {
@@ -199,7 +196,6 @@ export async function listarChats(servidorId: string): Promise<Chat[]> {
     return response.json();
 }
 
-// Sem id, cria.
 export async function salvarChat(servidorId: string, chat: Pick<Chat, "nome" | "categoriaId" | "ehDeVoz"> & { id?: string }): Promise<Chat> {
     const { id, nome, categoriaId, ehDeVoz } = chat;
     const response = await fetchAutenticado(id ? `/api/chat/${encodeURIComponent(id)}` : "/api/chat", {
@@ -223,7 +219,6 @@ export async function listarCategorias(servidorId: string): Promise<Categoria[]>
     return response.json();
 }
 
-// Sem id, cria.
 export async function salvarCategoria(servidorId: string, nome: string, id?: string): Promise<Categoria> {
     const base = urlCategorias(servidorId);
     const response = await fetchAutenticado(id ? `${base}/${encodeURIComponent(id)}` : base, {

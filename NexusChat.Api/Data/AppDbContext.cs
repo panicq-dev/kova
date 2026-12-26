@@ -61,7 +61,6 @@ public class AppDbContext :  IdentityDbContext<Usuario>
 
         builder.Entity<Chat>(entity =>
         {
-            // Excluir o chat apaga as mensagens dele; excluir a categoria só solta os chats.
             entity.HasMany(c => c.Mensagens)
                 .WithOne()
                 .HasForeignKey(m => m.ChatId)
@@ -72,10 +71,8 @@ public class AppDbContext :  IdentityDbContext<Usuario>
                 .OnDelete(DeleteBehavior.SetNull);
         });
 
-        // Excluir a mensagem (ou o chat) leva as menções junto.
         builder.Entity<Mencao>().HasKey(m => new { m.UsuarioId, m.MensagemId });
 
-        // Cada pessoa reage uma vez com cada emoji.
         builder.Entity<Reacao>().HasKey(r => new { r.MensagemId, r.UsuarioId, r.Emoji });
 
         builder.Entity<Mensagem>(entity =>
@@ -92,13 +89,11 @@ public class AppDbContext :  IdentityDbContext<Usuario>
                 .HasForeignKey(m => m.DestinatarioId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // Sem a original, a resposta continua existindo.
             entity.HasOne(m => m.RespostaA)
                 .WithMany()
                 .HasForeignKey(m => m.RespostaAId)
                 .OnDelete(DeleteBehavior.SetNull);
 
-            // Histórico de uma conversa é sempre buscado por par + data
             entity.HasIndex(m => new { m.RemetenteId, m.DestinatarioId, m.EnviadaEm });
             entity.HasIndex(m => new { m.ChatId, m.EnviadaEm });
         });

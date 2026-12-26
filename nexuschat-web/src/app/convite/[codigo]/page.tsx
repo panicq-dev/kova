@@ -15,7 +15,6 @@ function Convite() {
     async function entrar() {
         setErro("");
         setEntrando(true);
-        // Sem sessão, entrarNoServidor manda pro login; o login lê isto e volta pra cá.
         sessionStorage.setItem("convite", codigo);
 
         try {
@@ -23,7 +22,6 @@ function Convite() {
             sessionStorage.removeItem("convite");
             router.push("/");
         } catch (err) {
-            // Sem token, a pessoa está indo pro login: o convite precisa continuar guardado.
             if (!localStorage.getItem("nexus_token")) return;
             sessionStorage.removeItem("convite");
             setErro(err instanceof Error ? err.message : "Não foi possível entrar no servidor.");

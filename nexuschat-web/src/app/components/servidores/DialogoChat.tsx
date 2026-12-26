@@ -8,7 +8,6 @@ const campo = "h-11 w-full rounded-lg border border-linha bg-fundo px-3 text-sm 
 
 export type Editado = { tipo: "chat" | "categoria"; id?: string; nome: string; categoriaId: string | null; ehDeVoz?: boolean };
 
-// Cria (sem id) ou edita um chat ou uma categoria.
 export default function DialogoChat({
     inicial,
     categorias,

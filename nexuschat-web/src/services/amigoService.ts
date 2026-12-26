@@ -78,29 +78,25 @@ export async function aceitarPedido(amizadeId: string): Promise<SolicitacaoAmiza
 
 const espera = (tentativa: number) => Math.min(1000 * 2 ** tentativa, 10_000);
 
-// O token pode parecer válido aqui e a API recusar: pede outro para a próxima tentativa.
 function renovarSeRecusado(erro: unknown) {
     if (String(erro).includes("401")) renovarSessao();
 }
 
-// Enquanto está aberta, esta conexão também é o que me deixa online para os outros.
-// Devolve a função que para de escutar.
 export function ouvirAvisos({ aoAceitarAmizade, aoMudarPresenca, aoMencionar, aoMudarServidores, aoMudarPerfil, aoConectar }: {
-    aoAceitarAmizade: () => void; // alguém aceitou um pedido que eu enviei
+    aoAceitarAmizade: () => void;
     aoMudarPresenca: (usuarioId: string, status: Status, recado: string | null) => void;
-    aoMencionar: () => void; // alguém me mencionou em um servidor
-    aoMudarServidores: () => void; // um servidor meu mudou, foi excluído ou alguém foi expulso (talvez eu)
-    aoMudarPerfil: () => void; // eu ou um contato meu mudou o visual
-    aoConectar: () => void; // também ao reconectar: avisos podem ter se perdido enquanto estava sem conexão
+    aoMencionar: () => void;
+    aoMudarServidores: () => void;
+    aoMudarPerfil: () => void;
+    aoConectar: () => void;
 }): () => void {
-    // Conexão própria: a do chat privado só existe com uma conversa aberta.
     const conexao = new signalR.HubConnectionBuilder()
         .withUrl(`${process.env.NEXT_PUBLIC_API_URL}/chat`, { accessTokenFactory: obterTokenValido })
         .configureLogging(signalR.LogLevel.None)
         .withAutomaticReconnect({
             nextRetryDelayInMilliseconds: ({ previousRetryCount, retryReason }) => {
                 renovarSeRecusado(retryReason);
-                return espera(previousRetryCount); // nunca desiste
+                return espera(previousRetryCount);
             },
         })
         .build();
