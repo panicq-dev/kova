@@ -81,14 +81,34 @@
   to { transform: scale(1.45); opacity: 0; }
 }
 .surgir-cartao {
-  animation: surgir-cartao 0.2s ease-out;
+  animation: surgir-cartao 0.4s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 @keyframes surgir-cartao {
-  from { transform: scale(0.95); opacity: 0; }
+  from { transform: scale(0.85) translateY(24px); opacity: 0; }
+}
+.tempo-chamada {
+  animation: tempo-chamada linear forwards;
+}
+@keyframes tempo-chamada {
+  to { stroke-dashoffset: 1; }
+}
+.barra-som {
+  animation: barra-som 0.6s ease-in-out infinite alternate;
+}
+@keyframes barra-som {
+  from { transform: scaleY(0.25); }
+}
+.telefone-tocando {
+  animation: telefone-tocando 1.6s ease-in-out infinite;
+}
+@keyframes telefone-tocando {
+  0%, 40%, 100% { transform: rotate(0); }
+  5%, 15%, 25%, 35% { transform: rotate(-14deg); }
+  10%, 20%, 30% { transform: rotate(14deg); }
 }
 @media (prefers-reduced-motion: reduce) {
   .onda-chamada { animation: none; opacity: 0; }
-  .surgir-cartao { animation: none; }
+  .surgir-cartao, .barra-som, .telefone-tocando { animation: none; }
 }
 
 @layer base {
