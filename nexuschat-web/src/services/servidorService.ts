@@ -61,6 +61,13 @@ export async function listarServidores(): Promise<Servidor[]> {
     return response.json();
 }
 
+export async function entrarNaVoz(chatId: string): Promise<{ url: string; token: string }>{
+    const response = await fetchAutenticado(`/api/chat/voz/${chatId}`);
+    if (!response.ok){
+        throw new Error("Não foi possível se conectar a chamada de voz.")
+    }
+    return response.json();
+}
 export async function contarServidoresEmComum(usuarioId: string): Promise<number> {
     const response = await fetchAutenticado(`/api/servidor/em-comum/${encodeURIComponent(usuarioId)}`);
     if (!response.ok) throw new Error("Não foi possível contar os servidores em comum.");

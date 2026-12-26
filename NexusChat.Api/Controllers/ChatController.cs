@@ -63,4 +63,17 @@ public class ChatController : ControllerBase
 
         return await _chatService.ExcluirChat(usuarioId, id) ? NoContent() : Forbid();
     }
+
+    [HttpPost("voz/{chatId}")]
+    public async Task<IActionResult> EntrarChatDeVoz(string chatId)
+    {
+        var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        var nome = User.FindFirstValue("name");
+        if (usuarioId is null || nome is null) return Unauthorized();
+        
+        var voz = _chatService.EntrarNaVoz(usuarioId, nome, chatId);
+        if (voz is null) return Forbid();
+
+        return Ok(voz);
+    }
 }

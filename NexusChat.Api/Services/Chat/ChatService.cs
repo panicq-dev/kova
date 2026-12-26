@@ -1,3 +1,4 @@
+using Livekit.Server.Sdk.Dotnet;
 using NexusChat.DTOs.Request;
 using NexusChat.DTOs.Response;
 using NexusChat.Enums;
@@ -10,13 +11,15 @@ public class ChatService : IChatService
 {
     private readonly IChatRepositorio _chatRepositorio;
     private readonly ServidorService _servidorService;
+    private readonly IConfiguration _config;
 
-    public ChatService(IChatRepositorio chatRepositorio, ServidorService servidorService)
+    public ChatService(IChatRepositorio chatRepositorio, ServidorService servidorService, IConfiguration config)
     {
         _chatRepositorio = chatRepositorio;
         _servidorService = servidorService;
+        _config = config;
     }
-    
+        
     public async Task<List<ChatResponse>?> ListarChats(string usuarioId, string servidorId)
     {
         if (!await _chatRepositorio.EhMembroDoServidor(usuarioId, servidorId))
@@ -109,6 +112,23 @@ public class ChatService : IChatService
         CategoriaId = chat.CategoriaId,
         EhDeVoz = chat.EhDeVoz
     };
+
+    public async Task<VozResponse?> EntrarNaVoz(string usuarioId, string nome, string chatId)
+    {
+        var chat = await _chatRepositorio.Buscar(chatId);
+        if (chat is null || !chat.EhDeVoz
+                         || !await _chatRepositorio.EhMembroDoServidor(usuarioId, chat.ServidorId))
+            return null;
+
+        var token = new AccessToken(_config["LiveKit:Key"], _config["LiveKit:Secret"])
+            .WithIdentity(usuarioId)
+            .WithName(nome)
+            .WithTtl(TimeSpan.FromMinutes(5))
+            .WithGrants(new VideoGrants { RoomJoin = true, Room = chat.Id })
+            .ToJwt();
+
+        return new VozResponse { Url = _config["LiveKit:Url"]!, Token = token };
+    }
 
     private static CategoriaResponse ParaResponse(Categoria categoria) => new() { Id = categoria.Id, Nome = categoria.Nome };
 }
