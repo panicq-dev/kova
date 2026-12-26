@@ -82,6 +82,7 @@ builder.Services.AddScoped<AmizadeService>();
 builder.Services.AddScoped<AutenticacaoService>();
 builder.Services.AddScoped<IChatRepositorio, ChatRepositorio>();
 builder.Services.AddScoped<ChatService>();
+builder.Services.AddScoped<ChamadaService>();
 builder.Services.AddSingleton(sp =>
 {
     var config = sp.GetRequiredService<IConfiguration>();

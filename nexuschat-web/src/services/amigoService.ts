@@ -82,12 +82,15 @@ function renovarSeRecusado(erro: unknown) {
     if (String(erro).includes("401")) renovarSessao();
 }
 
-export function ouvirAvisos({ aoAceitarAmizade, aoMudarPresenca, aoMencionar, aoMudarServidores, aoMudarPerfil, aoConectar }: {
+export function ouvirAvisos({ aoAceitarAmizade, aoMudarPresenca, aoMencionar, aoMudarServidores, aoMudarPerfil, aoReceberChamada, aoAtenderChamada, aoEncerrarChamada, aoConectar }: {
     aoAceitarAmizade: () => void;
     aoMudarPresenca: (usuarioId: string, status: Status, recado: string | null) => void;
     aoMencionar: () => void;
     aoMudarServidores: () => void;
     aoMudarPerfil: () => void;
+    aoReceberChamada: (amigoId: string, nome: string) => void;
+    aoAtenderChamada: (amigoId: string) => void;
+    aoEncerrarChamada: (amigoId: string) => void;
     aoConectar: () => void;
 }): () => void {
     const conexao = new signalR.HubConnectionBuilder()
@@ -106,6 +109,9 @@ export function ouvirAvisos({ aoAceitarAmizade, aoMudarPresenca, aoMencionar, ao
     conexao.on("Mencionado", aoMencionar);
     conexao.on("ServidoresMudaram", aoMudarServidores);
     conexao.on("PerfilMudou", aoMudarPerfil);
+    conexao.on("ChamadaRecebida", aoReceberChamada);
+    conexao.on("ChamadaAtendida", aoAtenderChamada);
+    conexao.on("ChamadaEncerrada", aoEncerrarChamada);
     conexao.onreconnected(aoConectar);
 
     let parado = false;

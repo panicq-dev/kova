@@ -138,14 +138,7 @@ public class ChatService : IChatService
                          || !await _chatRepositorio.EhMembroDoServidor(usuarioId, chat.ServidorId))
             return null;
 
-        var token = new AccessToken(_config["LiveKit:Key"], _config["LiveKit:Secret"])
-            .WithIdentity(usuarioId)
-            .WithName(nome)
-            .WithTtl(TimeSpan.FromMinutes(5))
-            .WithGrants(new VideoGrants { RoomJoin = true, Room = chat.Id })
-            .ToJwt();
-
-        return new VozResponse { Url = _config["LiveKit:Url"]!, Token = token };
+        return TokenDeVoz.Criar(_config, usuarioId, nome, chat.Id);
     }
 
     private static CategoriaResponse ParaResponse(Categoria categoria) => new() { Id = categoria.Id, Nome = categoria.Nome };

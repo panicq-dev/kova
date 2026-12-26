@@ -24,9 +24,10 @@ export interface ChatPrivadoProps {
     amigo: { id: string; nomeDeUsuario: string };
     status?: Status;
     onAbrirPerfil: AbrirPerfil;
+    onLigar: () => Promise<void>;
 }
 
-export default function ChatPrivado({ amigo, status, onAbrirPerfil }: ChatPrivadoProps) {
+export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar }: ChatPrivadoProps) {
 
     const [texto, setTexto] = useState("");
     const [mensagens, setMensagens] = useState<MensagemSalva[]>([]);
@@ -117,7 +118,7 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil }: ChatPrivad
     };
 
     const acoesTopo = [
-        { Icon: Phone, rotulo: "Ligar" },
+        { Icon: Phone, rotulo: "Ligar", acao: () => onLigar().catch(() => setErroConexao("Não foi possível ligar.")) },
         { Icon: Video, rotulo: "Chamada de vídeo" },
         { Icon: Pin, rotulo: "Mensagens fixadas" },
         { Icon: Search, rotulo: "Buscar" },
@@ -145,8 +146,8 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil }: ChatPrivad
                 </button>
 
                 <div className="flex items-center gap-1">
-                    {acoesTopo.map(({ Icon, rotulo }) => (
-                        <button key={rotulo} type="button" aria-label={rotulo} title={rotulo} className={icone}>
+                    {acoesTopo.map(({ Icon, rotulo, acao }) => (
+                        <button key={rotulo} type="button" onClick={acao} aria-label={rotulo} title={rotulo} className={icone}>
                             <Icon size={18} strokeWidth={1.5} />
                         </button>
                     ))}

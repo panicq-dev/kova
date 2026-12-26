@@ -8,11 +8,13 @@ import { chatPrivado } from "@/services/chatPrivadoService";
 import { buscarUsuarioPorId, salvarStatus } from "@/services/usuarioService";
 import { AmigoResponse, Status, STATUS, Visual } from "@/types/usuario";
 import ChamadaDeVoz from "./components/ChamadaDeVoz";
+import ChamadaRecebida from "./components/ChamadaRecebida";
 import ChatPrivado from "./components/chat/ChatPrivado";
 import ChatServidor from "./components/chat/ChatServidor";
 import BoasVindas from "./components/servidores/BoasVindas";
 import PainelChats from "./components/servidores/PainelChats";
 import PainelMembros from "./components/servidores/PainelMembros";
+import { encerrarChamada, ligarPara } from "@/services/chamadaService";
 import { Chat, entrarNaVoz, listarMembros, listarServidores, Membro, Servidor } from "@/services/servidorService";
 import Avatar, { Visuais } from "./components/Avatar";
 import { somarMencoes } from "./components/ContadorMencoes";
@@ -99,6 +101,8 @@ function BarraUsuario({ status, recado, onAbrirPerfil }: { status: Status; recad
     );
 }
 
+type Destino = { id: string; nome: string; servidorId?: string };
+
 export default function Home() {
     const router = useRouter();
     const [amigos, setAmigos] = useState<AmigoResponse[]>([]);
@@ -113,8 +117,9 @@ export default function Home() {
     const [membrosPorServidor, setMembrosPorServidor] = useState<Record<string, Membro[] | "erro">>({});
     const [conexoes, setConexoes] = useState(0);
     const [dialogo, setDialogo] = useState<"configurar" | "criar-chat" | null>(null);
-    const [chamada, setChamada] = useState<{ chat: Chat; url: string; token: string } | null>(null);
-    const voz = chamada && servidores.some((s) => s.id === chamada.chat.servidorId) ? chamada : null;
+    const [chamada, setChamada] = useState<(Destino & { url: string; token: string }) | null>(null);
+    const [tocando, setTocando] = useState<Destino | null>(null);
+    const voz = chamada && (!chamada.servidorId || servidores.some((s) => s.id === chamada.servidorId)) ? chamada : null;
     const codigoConvite = servidor?.codigoConvite;
     const membros = codigoConvite ? membrosPorServidor[codigoConvite] : undefined;
 
@@ -186,9 +191,16 @@ export default function Home() {
         setTela(null);
     }
 
-    async function mudarVoz(chat: Chat | null) {
-        if (chat && chat.id === voz?.chat.id) return;
-        setChamada(chat && { chat, ...(await entrarNaVoz(chat.id)) });
+    async function mudarVoz(destino: Destino | null) {
+        if (destino && destino.id === voz?.id) return;
+        const acesso = destino && await (destino.servidorId ? entrarNaVoz(destino.id) : ligarPara(destino.id));
+        if (voz && !voz.servidorId) encerrarChamada(voz.id).catch(console.error);
+        setChamada(destino && acesso && { ...destino, ...acesso });
+    }
+
+    function recusar(amigoId: string) {
+        setTocando(null);
+        encerrarChamada(amigoId).catch(console.error);
     }
 
     function servidorEditado(novo: Servidor) {
@@ -246,6 +258,12 @@ export default function Home() {
                 setConexoes((n) => n + 1);
             },
             aoMudarPerfil: () => { carregarMeuStatus(); carregarAmigos(); setConexoes((n) => n + 1); },
+            aoReceberChamada: (id, nome) => setTocando({ id, nome }),
+            aoAtenderChamada: (id) => setTocando((atual) => (atual?.id === id ? null : atual)),
+            aoEncerrarChamada: (id) => {
+                setTocando((atual) => (atual?.id === id ? null : atual));
+                setChamada((atual) => (atual?.id === id ? null : atual));
+            },
             aoConectar: () => { carregarAmigos(); carregarMencoes(); setConexoes((n) => n + 1); },
         });
     }, []);
@@ -295,7 +313,7 @@ export default function Home() {
                         membros={Array.isArray(membros) ? membros : []}
                         mencoes={mencoes}
                         chatAtivo={chat}
-                        vozId={voz?.chat.id}
+                        vozId={voz?.id}
                         dialogo={dialogo}
                         onDialogo={setDialogo}
                         onSelecionar={setChat}
@@ -377,12 +395,23 @@ export default function Home() {
                         key={voz.token}
                         url={voz.url}
                         token={voz.token}
-                        nome={voz.chat.nome}
-                        onSair={() => setChamada(null)}
+                        nome={voz.nome}
+                        privada={!voz.servidorId}
+                        onSair={() => mudarVoz(null)}
                     />
                 )}
                 <BarraUsuario {...eu} onAbrirPerfil={abrirPerfil} />
             </aside>
+
+            {tocando && tocando.id !== voz?.id && (
+                <ChamadaRecebida
+                    key={tocando.id}
+                    nome={tocando.nome}
+                    som={eu.status !== Status.NaoPerturbe}
+                    onAtender={() => mudarVoz(tocando)}
+                    onRecusar={() => recusar(tocando.id)}
+                />
+            )}
 
             <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
                 {servidor ? (
@@ -398,7 +427,7 @@ export default function Home() {
                         />
                     )
                 ) : selecionado ? (
-                    <ChatPrivado amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} status={amigos.find((a) => a.id === selecionado.id)?.status} onAbrirPerfil={abrirPerfil} />
+                    <ChatPrivado amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} status={amigos.find((a) => a.id === selecionado.id)?.status} onAbrirPerfil={abrirPerfil} onLigar={() => mudarVoz({ id: selecionado.id, nome: selecionado.nome })} />
                 ) : tela === "amigos" ? (
                     <TelaAmigos aoAceitar={carregarAmigos} />
                 ) : (

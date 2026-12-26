@@ -11,6 +11,7 @@ import {
     useIsSpeaking,
     useLocalParticipant,
     useParticipants,
+    useRemoteParticipants,
     useTracks,
     VideoTrack,
 } from "@livekit/components-react";
@@ -19,10 +20,11 @@ import Avatar from "./Avatar";
 
 const botao = "flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-elevado";
 
-export default function ChamadaDeVoz({ url, token, nome, onSair }: {
+export default function ChamadaDeVoz({ url, token, nome, privada, onSair }: {
     url: string;
     token: string;
     nome: string;
+    privada: boolean;
     onSair: () => void;
 }) {
     const [erro, setErro] = useState("");
@@ -42,7 +44,7 @@ export default function ChamadaDeVoz({ url, token, nome, onSair }: {
             <RoomAudioRenderer />
             <div className="flex items-center gap-1 pl-1">
                 <div className="min-w-0 flex-1">
-                    <Estado />
+                    <Estado privada={privada} />
                     <p title={nome} className="truncate text-xs text-texto-3">{nome}</p>
                 </div>
                 <Microfone />
@@ -57,8 +59,10 @@ export default function ChamadaDeVoz({ url, token, nome, onSair }: {
     );
 }
 
-function Estado() {
+function Estado({ privada }: { privada: boolean }) {
     const estado = useConnectionState();
+    const sozinho = useRemoteParticipants().length === 0;
+    if (estado === ConnectionState.Connected && privada && sozinho) return <p role="status" className="text-sm font-medium text-ausente">Chamando…</p>;
     if (estado === ConnectionState.Connected) return <p role="status" className="text-sm font-medium text-online">Voz conectada</p>;
     return (
         <p role="status" className="text-sm font-medium text-ausente">
