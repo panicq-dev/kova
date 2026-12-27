@@ -13,67 +13,71 @@ import {
     useLocalParticipant,
     useParticipants,
     useRemoteParticipants,
+    useRoomContext,
     useTracks,
     VideoTrack,
 } from "@livekit/components-react";
 import { ConnectionError, ConnectionState, Participant, RemoteTrackPublication, Track } from "livekit-client";
+import { alternarMicrofone, usePreferencias } from "@/services/preferenciasService";
 import { tocarEfeito, tocarToque } from "@/services/somService";
 import Avatar from "./Avatar";
 import PalcoDaChamada from "./PalcoDaChamada";
 
 const botao = "flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-elevado";
 
-export type Toque = "chamando" | "semResposta";
-
-export default function ChamadaDeVoz({ url, token, nome, toque, palco, onToque, onSair }: {
+export default function ChamadaDeVoz({ url, token, nome, chamando, palco, onAtendida, onSemResposta, onSair }: {
     url?: string;
     token?: string;
     nome: string;
-    toque?: Toque;
+    chamando: boolean;
     palco: HTMLElement | null;
-    onToque: (toque?: Toque) => void;
+    onAtendida: () => void;
+    onSemResposta: () => void;
     onSair: () => void;
 }) {
     const [erro, setErro] = useState("");
+    const { mudo, surdo } = usePreferencias();
 
     return (
         <LiveKitRoom
             serverUrl={url}
             token={token}
             connect
-            audio
+            audio={!mudo && !surdo}
             onError={(e) => {
                 if (!(e instanceof ConnectionError)) return;
                 setErro("Não foi possível conectar à chamada.");
-                onToque(undefined);
+                onAtendida();
             }}
             onMediaDeviceFailure={(_, tipo) => { if (tipo) setErro(tipo === "audioinput" ? "Sem acesso ao microfone. Você só consegue ouvir." : "Sem acesso à câmera."); }}
             role="region"
             aria-label={`Chamada de voz em ${nome}`}
             className="shrink-0 border-t border-linha p-2"
         >
-            <RoomAudioRenderer />
-            <Conteudo nome={nome} toque={toque} palco={palco} erro={erro} onToque={onToque} onSair={onSair} />
+            <RoomAudioRenderer muted={surdo} />
+            <Conteudo nome={nome} chamando={chamando} palco={palco} erro={erro} onAtendida={onAtendida} onSemResposta={onSemResposta} onSair={onSair} />
         </LiveKitRoom>
     );
 }
 
-function Conteudo({ nome, toque, palco, erro, onToque, onSair }: {
+function Conteudo({ nome, chamando, palco, erro, onAtendida, onSemResposta, onSair }: {
     nome: string;
-    toque?: Toque;
+    chamando: boolean;
     palco: HTMLElement | null;
     erro: string;
-    onToque: (toque?: Toque) => void;
+    onAtendida: () => void;
+    onSemResposta: () => void;
     onSair: () => void;
 }) {
-    useToque(toque, onToque);
+    useToque(chamando, onAtendida, onSemResposta);
+    useAparelhos();
     useSonsDaSala();
 
     return (
         <>
             <div className="flex items-center gap-1 pl-1">
                 <div className="min-w-0 flex-1">
-                    <Estado chamando={toque === "chamando"} />
+                    <Estado chamando={chamando} />
                     <p title={nome} className="truncate text-xs text-texto-3">{nome}</p>
                 </div>
                 <Microfone />
@@ -83,23 +87,36 @@ function Conteudo({ nome, toque, palco, erro, onToque, onSair }: {
                 </button>
             </div>
             {erro && <p role="alert" className="px-1 pt-1 text-xs text-erro">{erro}</p>}
-            {palco ? createPortal(<PalcoDaChamada amigo={nome} toque={toque} onSair={onSair} />, palco) : <Participantes />}
+            {palco ? createPortal(<PalcoDaChamada amigo={nome} chamando={chamando} onSair={onSair} />, palco) : <Participantes />}
         </>
     );
 }
 
-function useToque(toque: Toque | undefined, onToque: (toque?: Toque) => void) {
+function useToque(chamando: boolean, onAtendida: () => void, onSemResposta: () => void) {
     const acompanhado = useRemoteParticipants().length > 0;
-    const mudar = useEffectEvent(onToque);
+    const atendida = useEffectEvent(onAtendida);
+    const semResposta = useEffectEvent(onSemResposta);
 
     useEffect(() => {
-        if (toque !== "chamando") return;
+        if (!chamando) return;
         const parar = tocarToque();
-        const limite = setTimeout(() => mudar("semResposta"), 30000);
+        const limite = setTimeout(() => semResposta(), 30000);
         return () => { parar(); clearTimeout(limite); };
-    }, [toque]);
+    }, [chamando]);
 
-    useEffect(() => { if (acompanhado && toque) mudar(undefined); }, [acompanhado, toque]);
+    useEffect(() => { if (acompanhado && chamando) atendida(); }, [acompanhado, chamando]);
+}
+
+function useAparelhos() {
+    const sala = useRoomContext();
+    const conectado = useConnectionState() === ConnectionState.Connected;
+    const { mudo, surdo, microfoneId, saidaId } = usePreferencias();
+
+    useEffect(() => { sala.switchActiveDevice("audioinput", microfoneId, false).catch(console.error); }, [sala, microfoneId]);
+    useEffect(() => { sala.switchActiveDevice("audiooutput", saidaId).catch(console.error); }, [sala, saidaId]);
+    useEffect(() => {
+        if (conectado) sala.localParticipant.setMicrophoneEnabled(!mudo && !surdo).catch(console.error);
+    }, [sala, conectado, mudo, surdo]);
 }
 
 function useSonsDaSala() {
@@ -131,25 +148,24 @@ function Estado({ chamando }: { chamando: boolean }) {
     );
 }
 
-// o TrackToggle repete o aviso se a função mudar entre renderizações
-function somDoMicrofone(ligado: boolean, peloUsuario: boolean) {
-    if (peloUsuario) tocarEfeito(ligado ? "ligou" : "silenciou");
-}
-
 export function Microfone({ className = botao, tamanho = 16 }: { className?: string; tamanho?: number }) {
-    const { isMicrophoneEnabled } = useLocalParticipant();
-    const rotulo = isMicrophoneEnabled ? "Silenciar microfone" : "Ligar microfone";
+    const { isMicrophoneEnabled, localParticipant } = useLocalParticipant();
+    const { mudo, surdo } = usePreferencias();
+    // o microfone falhou ao ligar: o clique tenta de novo em vez de silenciar
+    const conectado = useConnectionState() === ConnectionState.Connected;
+    const falhou = conectado && !isMicrophoneEnabled && !mudo && !surdo;
+    const ligado = conectado ? isMicrophoneEnabled : !mudo && !surdo;
+    const rotulo = ligado ? "Silenciar microfone" : "Ligar microfone";
     return (
-        <TrackToggle
-            source={Track.Source.Microphone}
-            onChange={somDoMicrofone}
-            showIcon={false}
+        <button
+            type="button"
+            onClick={() => { if (falhou) localParticipant.setMicrophoneEnabled(true).catch(console.error); else alternarMicrofone(); }}
             aria-label={rotulo}
             title={rotulo}
-            className={`${className} ${isMicrophoneEnabled ? "text-texto-2" : "text-erro"}`}
+            className={`${className} ${ligado ? "text-texto-2" : "text-erro"}`}
         >
-            {isMicrophoneEnabled ? <Mic size={tamanho} fill={tamanho > 16 ? "currentColor" : "none"} strokeWidth={1.5} /> : <MicOff size={tamanho} strokeWidth={1.5} />}
-        </TrackToggle>
+            {ligado ? <Mic size={tamanho} fill={tamanho > 16 ? "currentColor" : "none"} strokeWidth={1.5} /> : <MicOff size={tamanho} strokeWidth={1.5} />}
+        </button>
     );
 }
 

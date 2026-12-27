@@ -1,15 +1,20 @@
 "use client";
 
-import { CSSProperties, useEffect, useRef, useState } from "react";
+import { CSSProperties, useEffect, useEffectEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { lerMencoes, listarMencoes, MencoesDoChat } from "@/services/mencaoService";
 import { listarAmigos, ouvirAvisos } from "@/services/amigoService";
 import { chatPrivado } from "@/services/chatPrivadoService";
 import { buscarUsuarioPorId, salvarStatus } from "@/services/usuarioService";
+import { atalhoDe } from "@/services/atalho";
+import { alternarAudio, alternarMicrofone, usePreferencias } from "@/services/preferenciasService";
+import { contem } from "@/services/texto";
 import { AmigoResponse, Status, STATUS, Visual } from "@/types/usuario";
-import ChamadaDeVoz, { Toque } from "./components/ChamadaDeVoz";
+import ChamadaDeVoz from "./components/ChamadaDeVoz";
 import ChamadaRecebida from "./components/ChamadaRecebida";
 import ChatPrivado from "./components/chat/ChatPrivado";
+import { Aviso } from "./components/chat/ListaMensagens";
+import Configuracoes from "./components/Configuracoes";
 import ChatServidor from "./components/chat/ChatServidor";
 import BoasVindas from "./components/servidores/BoasVindas";
 import PainelChats from "./components/servidores/PainelChats";
@@ -24,7 +29,7 @@ import { corDoServidor } from "./components/servidores/IconeServidor";
 import ListaServidores from "./components/servidores/ListaServidores";
 import BuscarAmigo from "./components/amigos/BuscarAmigo";
 import PedidosRecebidos from "./components/amigos/PedidosRecebidos";
-import { MessageCircle, Mic, Headphones, Settings, Search, Users, X } from "lucide-react";
+import { MessageCircle, Mic, MicOff, Headphones, HeadphoneOff, Settings, Search, Users, X } from "lucide-react";
 
 function TelaVazia() {
     return (
@@ -59,17 +64,19 @@ function TelaAmigos({ aoAceitar }: { aoAceitar: () => void }) {
     );
 }
 
-function BarraUsuario({ status, recado, onAbrirPerfil }: { status: Status; recado: string; onAbrirPerfil: AbrirPerfil }) {
+function BarraUsuario({ status, recado, onAbrirPerfil, onConfigurar }: { status: Status; recado: string; onAbrirPerfil: AbrirPerfil; onConfigurar: () => void }) {
     const [username, setUsername] = useState("");
+    const { mudo, surdo } = usePreferencias();
+    const semMicrofone = mudo || surdo;
 
     useEffect(() => {
         setUsername(localStorage.getItem("nexus_username") || "Usuário");
     }, []);
 
     const acoes = [
-        { Icon: Mic, rotulo: "Microfone" },
-        { Icon: Headphones, rotulo: "Áudio" },
-        { Icon: Settings, rotulo: "Configurações" },
+        { Icon: semMicrofone ? MicOff : Mic, rotulo: semMicrofone ? "Ligar microfone" : "Silenciar microfone", acao: alternarMicrofone, desligado: semMicrofone },
+        { Icon: surdo ? HeadphoneOff : Headphones, rotulo: surdo ? "Ligar áudio" : "Silenciar áudio", acao: alternarAudio, desligado: surdo },
+        { Icon: Settings, rotulo: "Configurações", acao: onConfigurar, desligado: false },
     ];
 
     return (
@@ -87,11 +94,14 @@ function BarraUsuario({ status, recado, onAbrirPerfil }: { status: Status; recad
                 </span>
             </button>
             <div className="flex items-center">
-                {acoes.map(({ Icon, rotulo }) => (
+                {acoes.map(({ Icon, rotulo, acao, desligado }) => (
                     <button
                         key={rotulo}
+                        type="button"
+                        onClick={acao}
                         aria-label={rotulo}
-                        className="flex h-8 w-8 items-center justify-center rounded-md text-texto-3 transition-colors hover:bg-elevado hover:text-texto"
+                        title={rotulo}
+                        className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors hover:bg-elevado ${desligado ? "text-erro" : "text-texto-3 hover:text-texto"}`}
                     >
                         <Icon size={16} strokeWidth={1.5} />
                     </button>
@@ -117,7 +127,12 @@ export default function Home() {
     const [membrosPorServidor, setMembrosPorServidor] = useState<Record<string, Membro[] | "erro">>({});
     const [conexoes, setConexoes] = useState(0);
     const [dialogo, setDialogo] = useState<"configurar" | "criar-chat" | null>(null);
-    const [chamada, setChamada] = useState<(Destino & { url?: string; token?: string; toque?: Toque }) | null>(null);
+    const [chamada, setChamada] = useState<(Destino & { url?: string; token?: string; chamando?: boolean }) | null>(null);
+    const [avisos, setAvisos] = useState<Aviso[]>([]);
+    const [configurando, setConfigurando] = useState(false);
+    const [busca, setBusca] = useState("");
+    const amigosAchados = amigos.filter((a) => contem(a.nome, busca));
+    const { teclas } = usePreferencias();
     const ligando = useRef<Destino | null>(null);
     const [palco, setPalco] = useState<HTMLElement | null>(null);
     const [tocando, setTocando] = useState<Destino | null>(null);
@@ -207,7 +222,7 @@ export default function Home() {
         if (destino.id === voz?.id) return;
         if (voz && !voz.servidorId) encerrarChamada(voz.id).catch(console.error);
         ligando.current = destino;
-        setChamada({ ...destino, toque: "chamando" });
+        setChamada({ ...destino, chamando: true });
         try {
             const acesso = await ligarPara(destino.id);
             if (ligando.current === destino) setChamada((atual) => atual && { ...atual, ...acesso });
@@ -226,10 +241,47 @@ export default function Home() {
         if (amigo) abrirConversa(amigo);
     }
 
-    function recusar(amigoId: string) {
-        setTocando(null);
-        encerrarChamada(amigoId).catch(console.error);
+    function avisar({ id }: Destino, texto: string) {
+        setAvisos((atuais) => [...atuais, { id: crypto.randomUUID(), amigoId: id, texto, quando: new Date().toISOString() }]);
     }
+
+    const avisarQueNaoAtendi = (quem: Destino) =>
+        avisar(quem, `Você não aceitou a chamada de ${quem.nome}. Quando puder, retorne a ligação.`);
+
+    function recusar(quem: Destino) {
+        setTocando(null);
+        avisarQueNaoAtendi(quem);
+        encerrarChamada(quem.id).catch(console.error);
+    }
+
+    function semResposta(quem: Destino) {
+        avisar(quem, `${quem.nome} não aceitou a sua chamada no momento. Que tal enviar uma mensagem ou tentar novamente mais tarde?`);
+        setChamada(null);
+    }
+
+    const aoEncerrarChamada = useEffectEvent((id: string) => {
+        if (recebendo?.id === id) avisarQueNaoAtendi(recebendo);
+        setTocando((atual) => (atual?.id === id ? null : atual));
+        if (chamada?.id !== id) return;
+        if (chamada.chamando) semResposta(chamada);
+        else setChamada(null);
+    });
+
+    const aoApertarTecla = useEffectEvent((e: KeyboardEvent) => {
+        const atalho = !e.repeat && atalhoDe(e);
+        if (!atalho) return;
+        if (atalho === teclas.microfone) alternarMicrofone();
+        else if (atalho === teclas.audio) alternarAudio();
+        else if (atalho === teclas.desligar && voz) mudarVoz(null);
+        else return;
+        e.preventDefault();
+    });
+
+    useEffect(() => {
+        const ouvir = (e: KeyboardEvent) => aoApertarTecla(e);
+        window.addEventListener("keydown", ouvir);
+        return () => window.removeEventListener("keydown", ouvir);
+    }, []);
 
     function servidorEditado(novo: Servidor) {
         setServidores((atuais) => atuais.map((s) => (s.id === novo.id ? novo : s)));
@@ -288,10 +340,7 @@ export default function Home() {
             aoMudarPerfil: () => { carregarMeuStatus(); carregarAmigos(); setConexoes((n) => n + 1); },
             aoReceberChamada: (id, nome) => setTocando({ id, nome }),
             aoAtenderChamada: (id) => setTocando((atual) => (atual?.id === id ? null : atual)),
-            aoEncerrarChamada: (id) => {
-                setTocando((atual) => (atual?.id === id ? null : atual));
-                setChamada((atual) => (atual?.id !== id ? atual : atual.toque ? { ...atual, toque: "semResposta" } : null));
-            },
+            aoEncerrarChamada: (id) => aoEncerrarChamada(id),
             aoConectar: () => { carregarAmigos(); carregarMencoes(); setConexoes((n) => n + 1); },
         });
     }, []);
@@ -353,10 +402,19 @@ export default function Home() {
                 ) : (
                     <>
                 <div className="shrink-0 border-b border-linha p-3">
-                    <button className="flex h-8 w-full cursor-text items-center gap-2 rounded-md bg-fundo px-2 text-sm text-texto-3 transition-colors hover:text-texto-2">
-                        <Search size={16} strokeWidth={1.5} />
-                        Buscar conversa
-                    </button>
+                    <label className="flex h-8 w-full cursor-text items-center gap-2 rounded-md bg-fundo px-2 text-texto-3 transition-colors focus-within:outline focus-within:outline-destaque">
+                        <Search size={16} strokeWidth={1.5} className="shrink-0" />
+                        <input
+                            type="text"
+                            aria-label="Buscar conversa"
+                            placeholder="Buscar conversa"
+                            value={busca}
+                            onChange={(e) => setBusca(e.target.value)}
+                            onKeyDown={(e) => { if (e.key === "Escape") setBusca(""); }}
+                            autoComplete="off"
+                            className="min-w-0 flex-1 bg-transparent text-sm text-texto outline-none placeholder:text-texto-3"
+                        />
+                    </label>
                 </div>
 
                 <div className="px-2 pt-2">
@@ -378,9 +436,11 @@ export default function Home() {
                         <p className="px-2 py-1 text-sm text-texto-3">Carregando…</p>
                     ) : amigos.length === 0 ? (
                         <p className="px-2 py-1 text-sm text-texto-3">Nenhum amigo ainda</p>
+                    ) : amigosAchados.length === 0 ? (
+                        <p role="status" className="px-2 py-1 text-sm text-texto-3">Nenhuma conversa encontrada</p>
                     ) : (
                         <div className="flex flex-col gap-0.5">
-                            {amigos.map((amigo) => {
+                            {amigosAchados.map((amigo) => {
                                 const ativo = selecionado?.id === amigo.id;
                                 return (
                                     <button
@@ -424,14 +484,17 @@ export default function Home() {
                         url={voz.url}
                         token={voz.token}
                         nome={voz.nome}
-                        toque={voz.toque}
-                        onToque={(toque) => setChamada((atual) => atual && { ...atual, toque })}
+                        chamando={!!voz.chamando}
+                        onAtendida={() => setChamada((atual) => atual && { ...atual, chamando: false })}
+                        onSemResposta={() => { semResposta(voz); encerrarChamada(voz.id).catch(console.error); }}
                         palco={palco}
                         onSair={() => mudarVoz(null)}
                     />
                 )}
-                <BarraUsuario {...eu} onAbrirPerfil={abrirPerfil} />
+                <BarraUsuario {...eu} onAbrirPerfil={abrirPerfil} onConfigurar={() => setConfigurando(true)} />
             </aside>
+
+            {configurando && <Configuracoes onFechar={() => setConfigurando(false)} />}
 
             {recebendo && (
                 <ChamadaRecebida
@@ -440,7 +503,7 @@ export default function Home() {
                     palco={naConversa ? palco : null}
                     som={eu.status !== Status.NaoPerturbe}
                     onAtender={() => atender(recebendo)}
-                    onRecusar={() => recusar(recebendo.id)}
+                    onRecusar={() => recusar(recebendo)}
                 />
             )}
 
@@ -458,7 +521,7 @@ export default function Home() {
                         />
                     )
                 ) : selecionado ? (
-                    <ChatPrivado amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} status={amigos.find((a) => a.id === selecionado.id)?.status} onAbrirPerfil={abrirPerfil} onLigar={() => ligar({ id: selecionado.id, nome: selecionado.nome })} emChamada={voz?.id === selecionado.id || naConversa} palco={setPalco} />
+                    <ChatPrivado amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} status={amigos.find((a) => a.id === selecionado.id)?.status} onAbrirPerfil={abrirPerfil} onLigar={() => ligar({ id: selecionado.id, nome: selecionado.nome })} emChamada={voz?.id === selecionado.id || naConversa} palco={setPalco} avisos={avisos.filter((a) => a.amigoId === selecionado.id)} />
                 ) : tela === "amigos" ? (
                     <TelaAmigos aoAceitar={carregarAmigos} />
                 ) : (

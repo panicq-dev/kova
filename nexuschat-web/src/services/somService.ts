@@ -1,3 +1,5 @@
+import { lerPreferencias } from "@/services/preferenciasService";
+
 type Nota = [frequencia: number, inicio: number, duracao: number];
 
 const SONS = {
@@ -20,7 +22,10 @@ function tocar(som: keyof typeof SONS) {
     const saida = contexto.createGain();
     saida.gain.value = 0.12;
 
-    contexto.resume().then(() => {
+    // nem todo navegador deixa trocar a saída por aqui
+    const comSaida = contexto as AudioContext & { setSinkId?: (id: string) => Promise<void> };
+    const { saidaId } = lerPreferencias();
+    Promise.resolve(comSaida.setSinkId?.(saidaId === "default" ? "" : saidaId)).catch(() => {}).then(() => contexto.resume()).then(() => {
         saida.connect(contexto.destination);
         for (const [frequencia, inicio, duracao] of SONS[som]) {
             // o harmônico curto por cima dá o ataque de marimba
@@ -40,8 +45,15 @@ function tocar(som: keyof typeof SONS) {
     }).catch(console.error);
 }
 
+function naSaidaEscolhida(som: HTMLAudioElement) {
+    const { saidaId } = lerPreferencias();
+    // aparelho desconectado: segue na saída padrão
+    if (saidaId !== "default") som.setSinkId?.(saidaId).catch(() => {});
+    return som;
+}
+
 function tocarArquivo(som: keyof typeof ARQUIVOS) {
-    const arquivo = new Audio(`/sons/${ARQUIVOS[som].nome}.mp3`);
+    const arquivo = naSaidaEscolhida(new Audio(`/sons/${ARQUIVOS[som].nome}.mp3`));
     arquivo.volume = ARQUIVOS[som].volume;
     arquivo.play().catch(console.error);
 }
@@ -58,7 +70,7 @@ export function tocarEfeito(som: Som) {
 }
 
 export function tocarToque(): () => void {
-    const som = new Audio("/sons/ligando-som.mp3");
+    const som = naSaidaEscolhida(new Audio("/sons/ligando-som.mp3"));
     som.loop = true;
     // sem nenhuma interação com a página o navegador recusa o som: tenta de novo na primeira
     const tentar = () => { som.play().catch(() => {}); };

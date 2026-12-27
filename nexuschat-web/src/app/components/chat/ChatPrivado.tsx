@@ -4,7 +4,9 @@ import { FormEvent, Ref, useEffect, useRef, useState } from "react";
 import { chatPrivado, MensagemSalva } from "@/services/chatPrivadoService";
 import Avatar from "../Avatar";
 import AvisoResposta from "./AvisoResposta";
-import ListaMensagens from "./ListaMensagens";
+import { alternarFixada, lerFixadas } from "@/services/fixadasService";
+import ListaMensagens, { Aviso } from "./ListaMensagens";
+import PainelMensagens from "./PainelMensagens";
 import { AbrirPerfil } from "../PerfilUsuario";
 import { Status } from "@/types/usuario";
 import {
@@ -28,9 +30,10 @@ export interface ChatPrivadoProps {
     onLigar: () => Promise<void>;
     emChamada: boolean;
     palco: Ref<HTMLDivElement>;
+    avisos: Aviso[];
 }
 
-export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emChamada, palco }: ChatPrivadoProps) {
+export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emChamada, palco, avisos }: ChatPrivadoProps) {
 
     const [texto, setTexto] = useState("");
     const [mensagens, setMensagens] = useState<MensagemSalva[]>([]);
@@ -39,6 +42,8 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emC
     const [erroConexao, setErroConexao] = useState("");
     const [meuId] = useState(() => chatPrivado.getTokenInfo().userId);
     const [respondendo, setRespondendo] = useState<MensagemSalva | null>(null);
+    const [fixadas, setFixadas] = useState(() => lerFixadas(meuId));
+    const [painel, setPainel] = useState<"buscar" | "fixadas" | null>(null);
     const formulario = useRef<HTMLFormElement>(null);
 
     function responder(mensagem: MensagemSalva) {
@@ -46,11 +51,20 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emC
         formulario.current?.querySelector("input")?.focus();
     }
 
+    const fixar = (mensagemId: string) => setFixadas(alternarFixada(meuId, mensagemId));
+
+    function irPara(mensagemId: string) {
+        const linha = document.getElementById(`mensagem-${mensagemId}`);
+        linha?.scrollIntoView({ block: "center" });
+        linha?.animate([{ backgroundColor: "color-mix(in srgb, var(--color-destaque) 35%, transparent)" }, {}], 1500);
+    }
+
     useEffect(() => {
         let cancelado = false;
 
         setMensagens([]);
         setRespondendo(null);
+        setPainel(null);
         setConectado(false);
         setErroConexao("");
 
@@ -120,13 +134,13 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emC
         }
     };
 
-    const acoesTopo: { Icon: LucideIcon; rotulo: string; acao?: () => void }[] = [
+    const acoesTopo: { Icon: LucideIcon; rotulo: string; acao?: () => void; aberto?: boolean }[] = [
         ...(emChamada ? [] : [
             { Icon: Phone, rotulo: "Ligar", acao: () => onLigar().catch(() => setErroConexao("Não foi possível ligar.")) },
             { Icon: Video, rotulo: "Chamada de vídeo" },
         ]),
-        { Icon: Pin, rotulo: "Mensagens fixadas" },
-        { Icon: Search, rotulo: "Buscar" },
+        { Icon: Pin, rotulo: "Mensagens fixadas", acao: () => setPainel(painel === "fixadas" ? null : "fixadas"), aberto: painel === "fixadas" },
+        { Icon: Search, rotulo: "Buscar", acao: () => setPainel(painel === "buscar" ? null : "buscar"), aberto: painel === "buscar" },
         { Icon: Inbox, rotulo: "Caixa de entrada" },
     ];
     const acoesCampo = [
@@ -138,7 +152,7 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emC
     const icone = "flex h-8 w-8 items-center justify-center rounded-md text-texto-3 transition-colors hover:bg-elevado hover:text-texto";
 
     return (
-        <div className="flex h-full flex-col bg-fundo">
+        <div className="relative flex h-full flex-col bg-fundo">
 
             <header className={`flex h-12 shrink-0 items-center justify-between border-b px-4 ${emChamada ? "border-transparent bg-black" : "border-linha"}`}>
                 <button
@@ -151,13 +165,24 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emC
                 </button>
 
                 <div className="flex items-center gap-1">
-                    {acoesTopo.map(({ Icon, rotulo, acao }) => (
-                        <button key={rotulo} type="button" onClick={acao} aria-label={rotulo} title={rotulo} className={icone}>
+                    {acoesTopo.map(({ Icon, rotulo, acao, aberto }) => (
+                        <button key={rotulo} type="button" onClick={acao} aria-label={rotulo} aria-expanded={aberto} title={rotulo} className={`${icone} aria-expanded:text-texto`}>
                             <Icon size={18} strokeWidth={1.5} />
                         </button>
                     ))}
                 </div>
             </header>
+
+            {painel && (
+                <PainelMensagens
+                    key={painel}
+                    tipo={painel}
+                    mensagens={painel === "buscar" ? mensagens : mensagens.filter((m) => fixadas.includes(m.id))}
+                    onIr={irPara}
+                    onDesafixar={fixar}
+                    onFechar={() => setPainel(null)}
+                />
+            )}
 
             {emChamada && <div ref={palco} className="max-h-[60%] shrink-0 overflow-y-auto" />}
 
@@ -178,11 +203,11 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emC
                     )}
 
                     <div className="flex flex-col">
-                        {mensagens.length === 0 && !conectando && (
+                        {mensagens.length === 0 && avisos.length === 0 && !conectando && (
                             <p className="px-4 text-sm text-texto-3">Nenhuma mensagem ainda</p>
                         )}
 
-                        <ListaMensagens mensagens={mensagens} meuId={meuId} onReagir={chatPrivado.reagir} onEditar={chatPrivado.editar} onResponder={responder} onAbrirPerfil={onAbrirPerfil} />
+                        <ListaMensagens mensagens={mensagens} meuId={meuId} onReagir={chatPrivado.reagir} onEditar={chatPrivado.editar} onResponder={responder} onAbrirPerfil={onAbrirPerfil} fixadas={fixadas} onFixar={fixar} avisos={avisos} />
                     </div>
                 </div>
             </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useContext, useState } from "react";
-import { Pencil, Reply, SmilePlus } from "lucide-react";
+import { PhoneMissed, Pencil, Pin, PinOff, Reply, SmilePlus } from "lucide-react";
 import { MensagemSalva } from "@/services/chatPrivadoService";
 import { Membro } from "@/services/servidorService";
 import Avatar, { corDoNome, Visuais } from "../Avatar";
@@ -13,8 +13,10 @@ import { menciona, separarMencoes } from "./mencoes";
 const EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🎉"];
 const acao = "flex h-7 w-7 items-center justify-center rounded-md text-texto-3 transition-colors hover:bg-white/10 hover:text-texto";
 
-const horaDe = (m: MensagemSalva) => new Date(m.enviadaEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-const diaDe = (m: MensagemSalva) => new Date(m.enviadaEm).toDateString();
+export type Aviso = { id: string; amigoId: string; texto: string; quando: string };
+
+const horaDe = (quando: string) => new Date(quando).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const diaDe = (quando: string) => new Date(quando).toDateString();
 
 function nomeDoDia(dia: string): string {
     const ontem = new Date();
@@ -24,7 +26,7 @@ function nomeDoDia(dia: string): string {
     return new Date(dia).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
 }
 
-export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId, onAbrirPerfil, onReagir, onEditar, onResponder }: {
+export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId, onAbrirPerfil, onReagir, onEditar, onResponder, fixadas, onFixar, avisos = [] }: {
     mensagens: MensagemSalva[];
     membros?: Membro[];
     meuNome?: string;
@@ -33,6 +35,9 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
     onReagir: (mensagemId: string, emoji: string) => Promise<void>;
     onEditar: (mensagemId: string, texto: string) => Promise<void>;
     onResponder: (mensagem: MensagemSalva) => void;
+    fixadas?: string[];
+    onFixar?: (mensagemId: string) => void;
+    avisos?: Aviso[];
 }) {
     const [reagindoId, setReagindoId] = useState<string | null>(null);
     const [edicao, setEdicao] = useState<{ id: string; texto: string } | null>(null);
@@ -59,12 +64,19 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
         }
     }
 
+    const avisosEntre = (antes: MensagemSalva | undefined, depois: MensagemSalva | undefined) => avisos.filter((a) => {
+        const quando = Date.parse(a.quando);
+        return (!antes || quando >= Date.parse(antes.enviadaEm)) && (!depois || quando < Date.parse(depois.enviadaEm));
+    });
+
     return (
         <>
             {mensagens.map((msg, index) => {
-                const hora = horaDe(msg);
-                const novoDia = index === 0 || diaDe(msg) !== diaDe(mensagens[index - 1]);
-                const grupo = novoDia || !!msg.respostaAId || msg.remetenteId !== mensagens[index - 1].remetenteId;
+                const hora = horaDe(msg.enviadaEm);
+                const antes = avisosEntre(mensagens[index - 1], msg);
+                const fixada = fixadas?.includes(msg.id);
+                const novoDia = index === 0 || diaDe(msg.enviadaEm) !== diaDe(mensagens[index - 1].enviadaEm);
+                const grupo = novoDia || antes.length > 0 || !!msg.respostaAId || msg.remetenteId !== mensagens[index - 1].remetenteId;
                 const original = msg.respostaAId ? mensagens.find((m) => m.id === msg.respostaAId) : undefined;
                 const contagem = EMOJIS.map((emoji) => ({ emoji, ids: msg.reacoes.filter((r) => r.emoji === emoji).map((r) => r.usuarioId) })).filter((r) => r.ids.length > 0);
                 const partes = separarLinks(msg.texto);
@@ -73,14 +85,17 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
 
                 return (
                     <Fragment key={msg.id}>
+                    {antes.filter((a) => diaDe(a.quando) !== diaDe(msg.enviadaEm)).map((a) => <LinhaDeAviso key={a.id} aviso={a} />)}
                     {novoDia && (
                         <div className="mx-4 mt-6 flex items-center gap-3 text-xs font-medium text-texto-3">
                             <span className="h-px flex-1 bg-linha" />
-                            <h3>{nomeDoDia(diaDe(msg))}</h3>
+                            <h3>{nomeDoDia(diaDe(msg.enviadaEm))}</h3>
                             <span className="h-px flex-1 bg-linha" />
                         </div>
                     )}
+                    {antes.filter((a) => diaDe(a.quando) === diaDe(msg.enviadaEm)).map((a) => <LinhaDeAviso key={a.id} aviso={a} />)}
                     <div
+                        id={`mensagem-${msg.id}`}
                         className={`group relative flex gap-4 px-4 py-0.5 transition-colors ${paraMim ? "bg-mencao/10 shadow-[inset_2px_0_0_var(--color-mencao)] hover:bg-mencao/15" : "hover:bg-painel"} ${grupo ? "mt-4" : ""}`}
                     >
                         <div className="w-10 shrink-0">
@@ -157,6 +172,7 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
                                     ),
                                 )}
                                 {msg.editadaEm && <span className="ml-1 text-[11px] text-texto-3">(editada)</span>}
+                                {fixada && <Pin size={12} strokeWidth={1.5} role="img" aria-label="Fixada" className="ml-1 inline text-destaque-texto" />}
                             </p>
                             )}
                             {contagem.length > 0 && (
@@ -195,6 +211,11 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
                                 <button type="button" aria-label="Responder" title="Responder" onClick={() => onResponder(msg)} className={acao}>
                                     <Reply size={16} strokeWidth={1.5} />
                                 </button>
+                                {onFixar && (
+                                    <button type="button" aria-label={fixada ? "Desafixar mensagem" : "Fixar mensagem"} title={fixada ? "Desafixar mensagem" : "Fixar mensagem"} onClick={() => onFixar(msg.id)} className={acao}>
+                                        {fixada ? <PinOff size={16} strokeWidth={1.5} /> : <Pin size={16} strokeWidth={1.5} />}
+                                    </button>
+                                )}
                                 {msg.remetenteId === meuId && (
                                     <button type="button" aria-label="Editar mensagem" title="Editar mensagem" onClick={() => { setErro(null); setEdicao({ id: msg.id, texto: msg.texto }); }} className={acao}>
                                         <Pencil size={16} strokeWidth={1.5} />
@@ -206,6 +227,21 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
                     </Fragment>
                 );
             })}
+            {avisosEntre(mensagens.at(-1), undefined).map((a) => <LinhaDeAviso key={a.id} aviso={a} />)}
         </>
+    );
+}
+
+function LinhaDeAviso({ aviso }: { aviso: Aviso }) {
+    return (
+        <div role="status" className="mt-4 flex gap-4 px-4 py-0.5">
+            <span className="flex w-10 shrink-0 justify-center pt-0.5 text-texto-3"><PhoneMissed size={18} strokeWidth={1.5} aria-hidden /></span>
+            <div className="min-w-0 flex-1">
+                <p className="break-words text-sm leading-6 text-texto-2">
+                    {aviso.texto} <span className="ml-1 text-xs tabular-nums text-texto-3">{horaDe(aviso.quando)}</span>
+                </p>
+                <p className="text-xs text-texto-3">Só você vê este aviso</p>
+            </div>
+        </div>
     );
 }

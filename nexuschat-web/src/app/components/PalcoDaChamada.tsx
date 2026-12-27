@@ -3,13 +3,14 @@
 import { ChevronDown, MicOff, MonitorPlay, Phone, Video, VideoOff } from "lucide-react";
 import { TrackToggle, useIsSpeaking, useLocalParticipant, useMediaDeviceSelect, useParticipants, useTracks, VideoTrack } from "@livekit/components-react";
 import { Participant, Track } from "livekit-client";
+import { salvarPreferencias, usePreferencias } from "@/services/preferenciasService";
 import Avatar from "./Avatar";
-import { BotaoTela, Microfone, type Toque, useTelas } from "./ChamadaDeVoz";
+import { BotaoTela, Microfone, useTelas } from "./ChamadaDeVoz";
 
 const grupo = "flex h-12 items-center rounded-xl border border-linha bg-fundo px-1";
 const botao = "flex h-10 w-11 items-center justify-center rounded-lg transition-colors hover:bg-elevado";
 
-export default function PalcoDaChamada({ amigo, toque, onSair }: { amigo: string; toque?: Toque; onSair: () => void }) {
+export default function PalcoDaChamada({ amigo, chamando, onSair }: { amigo: string; chamando: boolean; onSair: () => void }) {
     const participantes = useParticipants().filter((p) => p.name || p.isLocal);
     const { telaDe, dialogo } = useTelas();
 
@@ -17,25 +18,23 @@ export default function PalcoDaChamada({ amigo, toque, onSair }: { amigo: string
         <section aria-label={`Chamada com ${amigo}`} className="flex flex-col items-center gap-3 bg-black px-4 pb-4 pt-6">
             <ul aria-label="Na chamada" className="flex flex-wrap items-center justify-center gap-4">
                 {participantes.map((p) => <Participante key={p.isLocal ? "eu" : p.identity} participante={p} onVerTela={telaDe(p)} />)}
-                {toque && (
-                    <li aria-hidden className={`relative ${toque === "chamando" ? "" : "opacity-40"}`}>
-                        {toque === "chamando" && [0, 1].map((onda) => (
+                {chamando && (
+                    <li aria-hidden className="relative">
+                        {[0, 1].map((onda) => (
                             <span key={onda} className="onda-chamada absolute inset-0 rounded-full bg-online" style={{ animationDelay: `${onda}s` }} />
                         ))}
                         <Avatar nome={amigo} tamanho={80} />
                     </li>
                 )}
             </ul>
-            {toque && (
+            {chamando && (
                 <p role="status" className="flex max-w-full items-baseline gap-1.5 text-sm text-texto-2">
-                    <span className="truncate">{toque === "chamando" ? "Chamando " : ""}<span className="font-medium text-texto">{amigo}</span>{toque === "semResposta" && " não atendeu"}</span>
-                    {toque === "chamando" && (
-                        <span aria-hidden className="flex gap-1">
-                            {[0, 1, 2].map((ponto) => (
-                                <span key={ponto} className="h-1 w-1 animate-bounce rounded-full bg-online motion-reduce:animate-none" style={{ animationDelay: `${ponto * 0.15}s` }} />
-                            ))}
-                        </span>
-                    )}
+                    <span className="truncate">Chamando <span className="font-medium text-texto">{amigo}</span></span>
+                    <span aria-hidden className="flex gap-1">
+                        {[0, 1, 2].map((ponto) => (
+                            <span key={ponto} className="h-1 w-1 animate-bounce rounded-full bg-online motion-reduce:animate-none" style={{ animationDelay: `${ponto * 0.15}s` }} />
+                        ))}
+                    </span>
                 </p>
             )}
             <div className="flex flex-wrap items-center justify-center gap-3">
@@ -100,18 +99,20 @@ function Participante({ participante, onVerTela }: { participante: Participant; 
 }
 
 function EscolherMicrofone() {
-    const { devices, activeDeviceId, setActiveMediaDevice } = useMediaDeviceSelect({ kind: "audioinput" });
+    const { devices } = useMediaDeviceSelect({ kind: "audioinput" });
+    const { microfoneId } = usePreferencias();
     return (
         <span className="relative flex h-10 w-7 items-center justify-center rounded-lg text-texto transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-destaque hover:bg-elevado">
             <ChevronDown size={16} strokeWidth={2} />
             <select
                 aria-label="Escolher microfone"
                 title="Escolher microfone"
-                value={activeDeviceId}
-                onChange={(e) => setActiveMediaDevice(e.target.value).catch(console.error)}
+                value={microfoneId}
+                onChange={(e) => salvarPreferencias({ microfoneId: e.target.value })}
                 className="absolute inset-0 cursor-pointer bg-superficie text-sm text-texto opacity-0"
             >
-                {devices.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label || "Microfone"}</option>)}
+                <option value="default">Padrão do sistema</option>
+                {devices.filter((d) => d.deviceId && d.deviceId !== "default").map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label || "Microfone"}</option>)}
             </select>
         </span>
     );
