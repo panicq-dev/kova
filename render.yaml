@@ -22,3 +22,15 @@ services:
         sync: false
       - key: Site__Origens
         sync: false
+      # Resend por SMTP; a porta 2587 porque o plano grátis do Render bloqueia as comuns (25, 465 e 587).
+      # onboarding@resend.dev só entrega ao dono da conta: com um domínio verificado, trocar o remetente.
+      - key: Email__Servidor
+        value: smtp.resend.com
+      - key: Email__Porta
+        value: 2587
+      - key: Email__Usuario
+        value: resend
+      - key: Email__Remetente
+        value: onboarding@resend.dev
+      - key: Email__Senha
+        sync: false
