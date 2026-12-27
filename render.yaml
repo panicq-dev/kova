@@ -1,0 +1,24 @@
+# API no Render (o site fica na Vercel). Os valores secretos são pedidos no painel na criação.
+services:
+  - type: web
+    name: kova-api
+    runtime: docker
+    plan: free
+    region: virginia
+    rootDir: NexusChat.Api
+    healthCheckPath: /saude
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: JWTKey__Key
+        generateValue: true
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: LiveKit__Url
+        sync: false
+      - key: LiveKit__Key
+        sync: false
+      - key: LiveKit__Secret
+        sync: false
+      - key: Site__Origens
+        sync: false

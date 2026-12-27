@@ -14,6 +14,8 @@ export interface JwtResponse {
 }
 
 function extrairMensagemErro(erroData: unknown, status: number): string {
+    if (status === 429) return "Muitas tentativas seguidas. Espere um minuto e tente de novo.";
+
     if (Array.isArray(erroData) && erroData.length > 0) {
         return erroData
             .map((e: { description?: string }) => e.description || JSON.stringify(e))
@@ -92,7 +94,7 @@ export async function loginUsuario(
     if (!response.ok) {
         const erroData = await response.json().catch(() => null);
         if (response.status === 401) {
-            throw new Error("Usuário ou senha inválidos.");
+            throw new Error("Usuário ou senha inválidos. Depois de 5 erros seguidos, a conta espera 5 minutos.");
         }
         throw new Error(extrairMensagemErro(erroData, response.status));
     }
@@ -105,6 +107,24 @@ export async function loginUsuario(
 
     return tokens;
 }
+
+async function enviarDadosDaConta(caminho: string, dados: object): Promise<void> {
+    const response = await fetch(`${API_URL}/api/usuario/${caminho}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dados),
+    }).catch(() => { throw new Error("Não foi possível conectar ao Kova."); });
+    if (response.ok) return;
+
+    const erroData = await response.json().catch(() => null);
+    if (Array.isArray(erroData) && erroData.some((e) => e.code === "InvalidToken")) throw new Error("Código inválido ou vencido.");
+    throw new Error(extrairMensagemErro(erroData, response.status));
+}
+
+export const pedirCodigoDeSenha = (email: string) => enviarDadosDaConta("esqueci-senha", { email });
+
+export const redefinirSenha = (email: string, codigo: string, senha: string) =>
+    enviarDadosDaConta("redefinir-senha", { email, codigo, senha });
 
 let renovacao: Promise<JwtResponse | null> | null = null;
 

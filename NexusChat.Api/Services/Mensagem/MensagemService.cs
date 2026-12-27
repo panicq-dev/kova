@@ -14,24 +14,63 @@ public class MensagemService : IMensagemService
     private readonly IAmizadeRepositorio _amizadeRepositorio;
     private readonly IChatRepositorio _chatRepositorio;
     private readonly IHubContext<ChatHub> _hub;
+    private readonly ServidorService _servidorService;
 
     public MensagemService(
         IMensagemRepositorio mensagemRepositorio,
         IAmizadeRepositorio amizadeRepositorio,
         IChatRepositorio chatRepositorio,
-        IHubContext<ChatHub> hub)
+        IHubContext<ChatHub> hub,
+        ServidorService servidorService)
     {
+        _servidorService = servidorService;
         _mensagemRepositorio = mensagemRepositorio;
         _amizadeRepositorio = amizadeRepositorio;
         _chatRepositorio = chatRepositorio;
         _hub = hub;
     }
 
-    public async Task<List<MensagemResponse>?> Historico(string usuarioId, string amigoId)
+    public async Task<List<MensagemResponse>?> Historico(string usuarioId, string amigoId, string? antesDe)
     {
         if (!await SaoAmigos(usuarioId, amigoId)) return null;
 
-        return await _mensagemRepositorio.ListarPrivadas(usuarioId, amigoId);
+        return await _mensagemRepositorio.ListarPrivadas(usuarioId, amigoId, antesDe);
+    }
+
+    public async Task<List<MensagemResponse>?> Buscar(string usuarioId, string amigoId, string texto)
+    {
+        return await SaoAmigos(usuarioId, amigoId) ? await _mensagemRepositorio.BuscarPrivadas(usuarioId, amigoId, texto) : null;
+    }
+
+    public async Task<List<MensagemResponse>?> Fixadas(string usuarioId, string amigoId)
+    {
+        return await SaoAmigos(usuarioId, amigoId) ? await _mensagemRepositorio.ListarFixadas(usuarioId, amigoId) : null;
+    }
+
+    public async Task<MensagemResponse?> Fixar(string usuarioId, string mensagemId)
+    {
+        var mensagem = await ObterDaMinhaConversa(usuarioId, mensagemId);
+        if (mensagem is null || mensagem.ChatId is not null) return null;
+
+        mensagem.Fixada = !mensagem.Fixada;
+        await _mensagemRepositorio.Salvar();
+        return await _mensagemRepositorio.ObterResponse(mensagemId);
+    }
+
+    public async Task<Mensagem?> Apagar(string usuarioId, string mensagemId)
+    {
+        var mensagem = await ObterDaMinhaConversa(usuarioId, mensagemId);
+        if (mensagem is null || (mensagem.RemetenteId != usuarioId && !await PodeModerar(usuarioId, mensagem))) return null;
+
+        await _mensagemRepositorio.Excluir(mensagem);
+        return mensagem;
+    }
+
+    private async Task<bool> PodeModerar(string usuarioId, Mensagem mensagem)
+    {
+        return mensagem.ChatId is { } chatId
+            && await _chatRepositorio.Buscar(chatId) is { } chat
+            && (await _servidorService.ObterPermissoes(usuarioId, chat.ServidorId)).HasFlag(Permissao.GerenciarChats);
     }
 
     public async Task<MensagemResponse?> EnviarPrivada(string remetenteId, string remetenteNome, string destinatarioId, string texto, string? respostaAId, List<Anexo>? anexos = null)
@@ -49,11 +88,11 @@ public class MensagemService : IMensagemService
         return _chatRepositorio.EhMembroDoChat(usuarioId, chatId);
     }
 
-    public async Task<List<MensagemResponse>?> HistoricoDoChat(string usuarioId, string chatId)
+    public async Task<List<MensagemResponse>?> HistoricoDoChat(string usuarioId, string chatId, string? antesDe)
     {
         if (!await PodeAcessarChat(usuarioId, chatId)) return null;
 
-        return await _mensagemRepositorio.ListarPorChat(chatId);
+        return await _mensagemRepositorio.ListarPorChat(chatId, antesDe);
     }
 
     public async Task<MensagemResponse?> EnviarNoChat(string remetenteId, string remetenteNome, string chatId, string texto, string? respostaAId, List<Anexo>? anexos = null)

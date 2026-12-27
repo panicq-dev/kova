@@ -26,6 +26,7 @@ export default function PainelChats({
     dialogo,
     onDialogo,
     onSelecionar,
+    onAbrir,
     onVoz,
     onEditar,
     onExcluir,
@@ -39,6 +40,7 @@ export default function PainelChats({
     dialogo: "configurar" | "criar-chat" | null;
     onDialogo: (dialogo: "configurar" | "criar-chat" | null) => void;
     onSelecionar: (chat: Chat | null) => void;
+    onAbrir: (chat: Chat) => void;
     onVoz: (chat: Chat | null) => Promise<void>;
     onEditar: (servidor: Servidor) => void;
     onExcluir: (servidorId: string) => void;
@@ -122,7 +124,7 @@ export default function PainelChats({
             <button
                 type="button"
                 title={chat.ehDeVoz ? `Entrar em ${chat.nome}` : chat.nome}
-                onClick={() => (chat.ehDeVoz ? entrarNaVoz(chat) : onSelecionar(chat))}
+                onClick={() => (chat.ehDeVoz ? entrarNaVoz(chat) : onAbrir(chat))}
                 className="flex h-full min-w-0 flex-1 items-center gap-2 pl-2 text-left"
             >
                 {chat.ehDeVoz
@@ -191,6 +193,7 @@ export default function PainelChats({
                         onConfigurar={(aberto) => onDialogo(aberto ? "configurar" : null)}
                         onEditar={onEditar}
                         onExcluir={onExcluir}
+                        onSair={onExcluir}
                         onMudarMembros={onMudarMembros}
                         onCriar={criar}
                     />

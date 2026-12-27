@@ -15,14 +15,20 @@ public class UsuarioService : IUsuarioService
     private readonly IConfiguration _configuration;
     private readonly IHubContext<ChatHub> _hub;
     private readonly Presenca _presenca;
+    private readonly EnviadorDeEmail _email;
+    private readonly ILogger<UsuarioService> _logger;
 
     public UsuarioService(
         AutenticacaoService autenticacaoService,
         IUsuarioRepositorio usuarioRepositorio,
         IConfiguration configuration,
         IHubContext<ChatHub> hub,
-        Presenca presenca)
+        Presenca presenca,
+        EnviadorDeEmail email,
+        ILogger<UsuarioService> logger)
     {
+        _email = email;
+        _logger = logger;
         _autenticacaoService = autenticacaoService;
         _usuarioRepositorio = usuarioRepositorio;
         _configuration = configuration;
@@ -39,6 +45,42 @@ public class UsuarioService : IUsuarioService
         };
 
         return await _usuarioRepositorio.Registrar(usuario, usuarioRequest.Senha);
+    }
+
+    public async Task EnviarCodigoDeSenha(string email)
+    {
+        // a resposta é a mesma com ou sem conta: quem pergunta não descobre se o e-mail está cadastrado
+        var usuario = await _usuarioRepositorio.ObterPorEmail(email);
+        if (usuario is null) return;
+
+        // não espera o envio: a demora também contaria que a conta existe
+        _ = EnviarCodigo(usuario, await _usuarioRepositorio.GerarCodigoDeSenha(usuario));
+    }
+
+    private async Task EnviarCodigo(Usuario usuario, string codigo)
+    {
+        try
+        {
+            await _email.Enviar(usuario.Email!, $"{codigo} é o seu código do Kova",
+                $"Olá, {usuario.UserName}!\n\nSeu código para criar uma nova senha é {codigo}. Ele vale por alguns minutos.\n\nSe não foi você que pediu, ignore este e-mail: a sua senha continua a mesma.");
+        }
+        catch (Exception erro)
+        {
+            _logger.LogError(erro, "Não foi possível enviar o código de senha.");
+        }
+    }
+
+    public async Task<IdentityResult> RedefinirSenha(RedefinirSenhaRequest request)
+    {
+        var usuario = await _usuarioRepositorio.ObterPorEmail(request.Email);
+        if (usuario is null) return IdentityResult.Failed(new IdentityErrorDescriber().InvalidToken());
+
+        var resultado = await _usuarioRepositorio.RedefinirSenha(usuario, request.Codigo.Trim(), request.Senha);
+        if (!resultado.Succeeded) return resultado;
+
+        // quem entrou com a senha antiga não consegue mais renovar a sessão
+        usuario.RefreshToken = null;
+        return await _usuarioRepositorio.Atualizar(usuario);
     }
 
     public async Task<JwtResponse?> Entrar(UsuarioSignRequest usuarioRequest)
@@ -105,6 +147,7 @@ public class UsuarioService : IUsuarioService
         var resposta = ParaResponse(usuario);
         if (usuario.Id == meuId)
         {
+            resposta.Email = usuario.Email ?? string.Empty;
             resposta.Status = usuario.Status;
             resposta.Recado = usuario.Recado;
         }
@@ -146,7 +189,6 @@ public class UsuarioService : IUsuarioService
     {
         Id = usuario.Id,
         NomeDeUsuario = usuario.UserName ?? string.Empty,
-        Email = usuario.Email ?? string.Empty,
         Bio = usuario.Bio,
         Pronomes = usuario.Pronomes,
         Cor = usuario.Cor,

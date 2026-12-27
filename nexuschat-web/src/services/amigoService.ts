@@ -41,11 +41,15 @@ export async function listarAmigos(): Promise<AmigoResponse[]> {
     return data;
 }
 
+export async function desfazerAmizade(amigoId: string): Promise<void> {
+    const response = await fetchAutenticado(`/api/amizade/${encodeURIComponent(amigoId)}`, { method: "DELETE" });
+    if (!response.ok) throw new Error("Não foi possível desfazer a amizade.");
+}
+
 interface PedidoAmizadeResponse {
     amizadeId: string;
     solicitanteId: string;
     solicitanteNome: string;
-    solicitanteEmail: string;
     criadoEm: string;
 }
 
@@ -82,8 +86,9 @@ function renovarSeRecusado(erro: unknown) {
     if (String(erro).includes("401")) renovarSessao();
 }
 
-export function ouvirAvisos({ aoAceitarAmizade, aoMudarPresenca, aoMencionar, aoMudarServidores, aoMudarPerfil, aoReceberChamada, aoAtenderChamada, aoEncerrarChamada, aoConectar }: {
+export function ouvirAvisos({ aoAceitarAmizade, aoDesfazerAmizade, aoMudarPresenca, aoMencionar, aoMudarServidores, aoMudarPerfil, aoReceberChamada, aoAtenderChamada, aoEncerrarChamada, aoConectar }: {
     aoAceitarAmizade: () => void;
+    aoDesfazerAmizade: (amigoId: string) => void;
     aoMudarPresenca: (usuarioId: string, status: Status, recado: string | null) => void;
     aoMencionar: () => void;
     aoMudarServidores: () => void;
@@ -105,6 +110,7 @@ export function ouvirAvisos({ aoAceitarAmizade, aoMudarPresenca, aoMencionar, ao
         .build();
 
     conexao.on("AmizadeAceita", aoAceitarAmizade);
+    conexao.on("AmizadeDesfeita", aoDesfazerAmizade);
     conexao.on("PresencaMudou", aoMudarPresenca);
     conexao.on("Mencionado", aoMencionar);
     conexao.on("ServidoresMudaram", aoMudarServidores);

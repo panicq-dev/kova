@@ -12,7 +12,10 @@ export interface MensagemSalva {
     texto: string;
     enviadaEm: string;
     editadaEm: string | null;
+    fixada: boolean;
     respostaAId: string | null;
+    respostaANome: string | null;
+    respostaATexto: string | null;
     reacoes: { emoji: string; usuarioId: string }[];
     anexos: Anexo[];
 }
@@ -43,9 +46,21 @@ function getDadosToken() {
 
 export const chatPrivado = {
     
-    async getHistorico(amigoId: string): Promise<MensagemSalva[]> {
-        const response = await fetchAutenticado(`/api/mensagem/${encodeURIComponent(amigoId)}`);
+    async getHistorico(amigoId: string, antesDe?: string): Promise<MensagemSalva[]> {
+        const response = await fetchAutenticado(`/api/mensagem/${encodeURIComponent(amigoId)}${antesDe ? `?antesDe=${encodeURIComponent(antesDe)}` : ""}`);
         if (!response.ok) throw new Error("Não foi possível carregar o histórico.");
+        return response.json();
+    },
+
+    async buscar(amigoId: string, texto: string): Promise<MensagemSalva[]> {
+        const response = await fetchAutenticado(`/api/mensagem/${encodeURIComponent(amigoId)}/buscar?texto=${encodeURIComponent(texto)}`);
+        if (!response.ok) throw new Error("Não foi possível buscar.");
+        return response.json();
+    },
+
+    async listarFixadas(amigoId: string): Promise<MensagemSalva[]> {
+        const response = await fetchAutenticado(`/api/mensagem/${encodeURIComponent(amigoId)}/fixadas`);
+        if (!response.ok) throw new Error("Não foi possível carregar as mensagens fixadas.");
         return response.json();
     },
 
@@ -53,7 +68,7 @@ export const chatPrivado = {
         return getDadosToken();
     },
 
-    async connect(hubUrl: string) {
+    async connect(hubUrl: string, onReconectar?: () => void) {
         if (
             connection &&
             connection.state !== signalR.HubConnectionState.Disconnected
@@ -66,6 +81,7 @@ export const chatPrivado = {
             .configureLogging(signalR.LogLevel.None)
             .withAutomaticReconnect()
             .build();
+        if (onReconectar) connection.onreconnected(onReconectar);
 
         await connection.start();
     },
@@ -78,6 +94,19 @@ export const chatPrivado = {
     onMudar(callback: (mensagem: MensagemSalva) => void) {
         connection?.off("MensagemMudou");
         connection?.on("MensagemMudou", callback);
+    },
+
+    onApagar(callback: (mensagemId: string) => void) {
+        connection?.off("MensagemApagada");
+        connection?.on("MensagemApagada", callback);
+    },
+
+    async apagar(mensagemId: string) {
+        await connection?.invoke("ApagarMensagem", mensagemId);
+    },
+
+    async fixar(mensagemId: string) {
+        await connection?.invoke("FixarMensagem", mensagemId);
     },
 
     async reagir(mensagemId: string, emoji: string) {

@@ -265,6 +265,17 @@ public class AmizadeService : IAmizadeService
         };
     }
 
+    public async Task<bool> DesfazerAmizade(string usuarioId, string amigoId)
+    {
+        var amizade = await _amizadeRepositorio.ObterAmizadeEntreUsuarios(usuarioId, amigoId);
+        if (amizade?.Status != AmizadeStatus.Aceito) return false;
+
+        await _amizadeRepositorio.Remover(amizade);
+        await _hub.Clients.User(usuarioId).SendAsync("AmizadeDesfeita", amigoId);
+        await _hub.Clients.User(amigoId).SendAsync("AmizadeDesfeita", usuarioId);
+        return true;
+    }
+
     public async Task<List<AmigosResponse>> ListarAmigos(string usuarioId)
     {
         var amizades = await _amizadeRepositorio.ObterAmizadesAceitasPorUsuario(usuarioId);
@@ -308,7 +319,6 @@ public class AmizadeService : IAmizadeService
                     AmizadeId = amizade.Id,
                     SolicitanteId = solicitante.Id,
                     SolicitanteNome = solicitante.UserName ?? string.Empty,
-                    SolicitanteEmail = solicitante.Email ?? string.Empty,
                     CriadoEm = amizade.CriadoEm
                 });
             }

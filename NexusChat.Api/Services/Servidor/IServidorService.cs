@@ -15,6 +15,7 @@ public interface IServidorService
     public Task<ServidorResponse?> Editar(string usuarioId, string servidorId, EditarServidorRequest request);
     public Task<ServidorResponse?> TrocarConvite(string usuarioId, string servidorId);
     public Task<bool> Excluir(string usuarioId, string servidorId);
+    public Task<bool> Sair(string usuarioId, string servidorId);
     public Task<bool> ExpulsarMembro(string usuarioId, string servidorId, string membroId);
     public Task<List<CargoResponse>?> ListarCargos(string usuarioId, string servidorId);
     public Task<CargoResponse?> CriarCargo(string usuarioId, string servidorId, SalvarCargoRequest request);

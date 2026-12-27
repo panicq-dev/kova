@@ -18,13 +18,13 @@ interface Props {
 }
 
 export default function PainelMembros(props: Props) {
-    const [aberto, setAberto] = useState(true);
+    const [aberto, setAberto] = useState(() => window.innerWidth >= 768);
     const rotulo = aberto ? "Fechar membros" : "Abrir membros";
 
     return (
         <aside
             aria-label="Membros"
-            className={`flex shrink-0 flex-col border-l border-linha bg-painel transition-[width] motion-reduce:transition-none ${aberto ? "w-60" : "w-12"}`}
+            className={`flex shrink-0 flex-col border-l border-linha bg-painel transition-[width] motion-reduce:transition-none ${aberto ? "w-60 max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-30 max-md:w-72 max-md:shadow-[0_0_40px_rgb(0_0_0/0.6)]" : "w-12 max-md:absolute max-md:right-0 max-md:top-0 max-md:border-0 max-md:bg-transparent"}`}
         >
             <div className={`flex h-12 shrink-0 items-center border-b border-linha ${aberto ? "justify-between pl-4 pr-2" : "justify-center"}`}>
                 {aberto && <h2 className="text-sm font-medium">Membros</h2>}

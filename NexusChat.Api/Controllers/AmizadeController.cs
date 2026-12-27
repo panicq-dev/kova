@@ -118,6 +118,16 @@ public class AmizadeController : ControllerBase
         return Ok(resposta);
     }
 
+    [HttpDelete("{amigoId}")]
+    public async Task<IActionResult> DesfazerAmizade(string amigoId)
+    {
+        var usuarioId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                            ?? User.FindFirst("sub")?.Value;
+        if (string.IsNullOrEmpty(usuarioId)) return Unauthorized();
+
+        return await _amizadeService.DesfazerAmizade(usuarioId, amigoId) ? NoContent() : NotFound();
+    }
+
     [HttpGet("listar")]
     [ProducesResponseType(typeof(List<UsuarioResponse>), StatusCodes.Status200OK)]
     public async Task<IActionResult> ListarAmigos()

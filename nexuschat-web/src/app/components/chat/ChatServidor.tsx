@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Hash, Plus, SendHorizontal } from "lucide-react";
 import { chatService } from "@/services/chatGeralService";
 import { chatPrivado, MensagemSalva } from "@/services/chatPrivadoService";
@@ -10,19 +10,24 @@ import { useAnexos } from "./Anexos";
 import AvisoResposta from "./AvisoResposta";
 import CampoComMencoes from "./CampoComMencoes";
 import ListaMensagens from "./ListaMensagens";
+import { useHistorico } from "./useHistorico";
+import BotaoVoltar from "../BotaoVoltar";
 import { AbrirPerfil } from "../PerfilUsuario";
 
 type Status = "conectando" | "conectado" | "offline";
 
-export default function ChatServidor({ chat, membros, boasVindas, onAbrirPerfil }: {
+export default function ChatServidor({ chat, membros, podeModerar, boasVindas, onAbrirPerfil, onVoltar }: {
     chat: Chat;
     membros: Membro[];
+    podeModerar: boolean;
     boasVindas: ReactNode;
     onAbrirPerfil: AbrirPerfil;
+    onVoltar: () => void;
 }) {
     const { id: chatId, nome } = chat;
     const [status, setStatus] = useState<Status>("conectando");
-    const [mensagens, setMensagens] = useState<MensagemSalva[]>([]);
+    const historico = useHistorico((antesDe) => chatService.getHistorico(chatId, antesDe));
+    const { mensagens } = historico;
     const [meuNome] = useState(() => localStorage.getItem("nexus_username") ?? "");
     const [meuId] = useState(() => chatPrivado.getTokenInfo().userId);
     const [texto, setTexto] = useState("");
@@ -38,6 +43,14 @@ export default function ChatServidor({ chat, membros, boasVindas, onAbrirPerfil 
         formulario.current?.querySelector("input")?.focus();
     }
 
+    const aoReceber = useEffectEvent(historico.aoReceber);
+    const aoMudar = useEffectEvent(historico.aoMudar);
+    const aoApagar = useEffectEvent((id: string) => {
+        historico.aoApagar(id);
+        setRespondendo((atual) => (atual?.id === id ? null : atual));
+    });
+    const carregar = useEffectEvent(historico.carregar);
+
     useEffect(() => {
         let cancelado = false;
         const atualizar = (novo: Status) => {
@@ -47,19 +60,12 @@ export default function ChatServidor({ chat, membros, boasVindas, onAbrirPerfil 
         const abrirChat = async () => {
             if (cancelado) return;
             try {
-                chatService.onMessage((m) => {
-                    if (cancelado) return;
-                    setMensagens((atuais) => atuais.some((x) => x.id === m.id) ? atuais : [...atuais, m]);
-                });
-                chatService.onMudar((m) => {
-                    if (!cancelado) setMensagens((atuais) => atuais.map((x) => (x.id === m.id ? m : x)));
-                });
+                chatService.onMessage((m) => { if (!cancelado) aoReceber(m); });
+                chatService.onMudar((m) => { if (!cancelado) aoMudar(m); });
+                chatService.onApagar((id) => { if (!cancelado) aoApagar(id); });
                 await chatService.entrar(chatId);
 
-                const historico = await chatService.getHistorico(chatId);
-                if (cancelado) return;
-                const ids = new Set(historico.map((m) => m.id));
-                setMensagens((aoVivo) => [...historico, ...aoVivo.filter((m) => !ids.has(m.id))]);
+                await carregar();
                 atualizar("conectado");
             } catch {
                 atualizar("offline");
@@ -98,8 +104,9 @@ export default function ChatServidor({ chat, membros, boasVindas, onAbrirPerfil 
     return (
         <div className="flex h-full flex-col bg-fundo">
             <header className="flex h-12 shrink-0 items-center gap-2 border-b border-linha px-4">
-                <Hash size={18} strokeWidth={1.5} className="text-texto-3" />
-                <span className="text-sm font-medium">{nome}</span>
+                <BotaoVoltar onVoltar={onVoltar} />
+                <Hash size={18} strokeWidth={1.5} className="shrink-0 text-texto-3" />
+                <span className="truncate text-sm font-medium max-md:pr-10">{nome}</span>
             </header>
 
             {status === "offline" && (
@@ -110,11 +117,11 @@ export default function ChatServidor({ chat, membros, boasVindas, onAbrirPerfil 
 
             <div className="flex flex-1 flex-col-reverse overflow-y-auto">
                 <div className="py-4">
-                    <h2 className="px-4 font-titulo text-2xl font-medium">#{nome}</h2>
+                    {historico.anteriores || <h2 className="px-4 font-titulo text-2xl font-medium">#{nome}</h2>}
                     {status === "conectado" && mensagens.length === 0 && (boasVindas ||
                         <p className="mt-1 px-4 text-sm text-texto-3">Nenhuma mensagem ainda</p>
                     )}
-                    <ListaMensagens mensagens={mensagens} membros={membros} meuNome={meuNome} meuId={meuId} onReagir={chatService.reagir} onEditar={chatService.editar} onResponder={responder} onAbrirPerfil={onAbrirPerfil} />
+                    <ListaMensagens mensagens={mensagens} membros={membros} meuNome={meuNome} meuId={meuId} onReagir={chatService.reagir} onEditar={chatService.editar} onApagar={chatService.apagar} podeModerar={podeModerar} onResponder={responder} onAbrirPerfil={onAbrirPerfil} />
                 </div>
             </div>
 

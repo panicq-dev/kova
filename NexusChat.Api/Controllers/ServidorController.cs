@@ -107,6 +107,15 @@ public class ServidorController : ControllerBase
         return Ok(servidor);
     }
 
+    [HttpPost("{id}/sair")]
+    public async Task<IActionResult> Sair(string id)
+    {
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
+
+        return await _servidorService.Sair(meuId, id) ? NoContent() : Forbid();
+    }
+
     [HttpDelete("{id}/membros/{membroId}")]
     public async Task<IActionResult> ExpulsarMembro(string id, string membroId)
     {

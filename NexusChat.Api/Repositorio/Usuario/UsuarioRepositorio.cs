@@ -29,9 +29,37 @@ public class UsuarioRepositorio : IUsuarioRepositorio
         return _userManager.FindByNameAsync(nomeDeUsuario);
     }
 
-    public Task<bool> VerificarSenha(Usuario usuario, string senha)
+    public Task<Usuario?> ObterPorEmail(string email)
     {
-        return _userManager.CheckPasswordAsync(usuario, senha);
+        return _userManager.FindByEmailAsync(email);
+    }
+
+    public async Task<bool> VerificarSenha(Usuario usuario, string senha)
+    {
+        if (await _userManager.IsLockedOutAsync(usuario)) return false;
+        if (await _userManager.CheckPasswordAsync(usuario, senha))
+        {
+            await _userManager.ResetAccessFailedCountAsync(usuario);
+            return true;
+        }
+        await _userManager.AccessFailedAsync(usuario);
+        return false;
+    }
+
+    public Task<string> GerarCodigoDeSenha(Usuario usuario)
+    {
+        return _userManager.GeneratePasswordResetTokenAsync(usuario);
+    }
+
+    public async Task<IdentityResult> RedefinirSenha(Usuario usuario, string codigo, string senha)
+    {
+        // o código tem 6 números: sem o mesmo limite do login daria para adivinhar
+        if (await _userManager.IsLockedOutAsync(usuario)) return IdentityResult.Failed(_userManager.ErrorDescriber.InvalidToken());
+
+        var resultado = await _userManager.ResetPasswordAsync(usuario, codigo, senha);
+        if (resultado.Succeeded) await _userManager.ResetAccessFailedCountAsync(usuario);
+        else if (resultado.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.InvalidToken))) await _userManager.AccessFailedAsync(usuario);
+        return resultado;
     }
 
     public Task<IdentityResult> Atualizar(Usuario usuario)

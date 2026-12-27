@@ -1,8 +1,8 @@
 "use client";
 
 import { CSSProperties, FormEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Pencil, UserPlus } from "lucide-react";
-import { enviarPedidoAmizade } from "@/services/amigoService";
+import { Check, ChevronDown, Pencil, UserMinus, UserPlus } from "lucide-react";
+import { desfazerAmizade, enviarPedidoAmizade } from "@/services/amigoService";
 import { chatPrivado } from "@/services/chatPrivadoService";
 import { Cargo, contarServidoresEmComum } from "@/services/servidorService";
 import { buscarUsuarioPorId, salvarPerfil } from "@/services/usuarioService";
@@ -42,6 +42,7 @@ export default function PerfilUsuario({ usuario, posicao, status, recado, cargos
     const [novoRecado, setNovoRecado] = useState(recado);
     const [texto, setTexto] = useState("");
     const [enviando, setEnviando] = useState(false);
+    const [desfazendo, setDesfazendo] = useState(false);
     const [pedidoEnviado, setPedidoEnviado] = useState(false);
     const [erro, setErro] = useState("");
     const visual = rascunho ?? dados ?? undefined;
@@ -73,6 +74,20 @@ export default function PerfilUsuario({ usuario, posicao, status, recado, cargos
         } catch (err) {
             setErro(err instanceof Error ? err.message : "Erro ao enviar pedido de amizade.");
         } finally {
+            setEnviando(false);
+        }
+    }
+
+    async function desfazer() {
+        if (!desfazendo) return setDesfazendo(true);
+
+        setEnviando(true);
+        setErro("");
+        try {
+            await desfazerAmizade(usuario.id);
+            onFechar();
+        } catch (err) {
+            setErro(err instanceof Error ? err.message : "Não foi possível desfazer a amizade.");
             setEnviando(false);
         }
     }
@@ -250,6 +265,13 @@ export default function PerfilUsuario({ usuario, posicao, status, recado, cargos
                             className="h-10 w-full rounded-lg border border-linha bg-superficie px-3 text-sm outline-none transition-colors placeholder:text-texto-3 focus:border-destaque"
                         />
                     </form>
+                )}
+
+                {amigo && (
+                    <button type="button" onClick={desfazer} onBlur={() => setDesfazendo(false)} disabled={enviando} className={`${botao} flex items-center gap-3 self-start ${desfazendo ? "text-erro hover:text-erro" : ""}`}>
+                        <UserMinus size={14} strokeWidth={1.5} />
+                        {desfazendo ? `Desfazer mesmo com ${usuario.nome}?` : "Desfazer amizade"}
+                    </button>
                 )}
 
                 {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}

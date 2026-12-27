@@ -20,6 +20,8 @@ public class Mensagem
 
     public DateTime? EditadaEm { get; set; }
 
+    public bool Fixada { get; set; }
+
     public string? RespostaAId { get; set; }
     public Mensagem? RespostaA { get; set; }
 

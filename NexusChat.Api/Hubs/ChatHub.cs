@@ -119,11 +119,22 @@ public class ChatHub : Hub
             ?? throw new HubException("Você só pode editar as suas mensagens."));
     }
 
-    private Task AvisarMudanca(MensagemResponse mensagem)
+    public async Task FixarMensagem(string mensagemId)
     {
-        var destino = mensagem.ChatId is { } chatId
-            ? Clients.Group(chatId)
-            : Clients.Users(mensagem.RemetenteId, mensagem.DestinatarioId!);
-        return destino.SendAsync("MensagemMudou", mensagem);
+        await AvisarMudanca(await _mensagemService.Fixar(Context.UserIdentifier!, mensagemId)
+            ?? throw new HubException("Você não pode fixar esta mensagem."));
     }
+
+    public async Task ApagarMensagem(string mensagemId)
+    {
+        var apagada = await _mensagemService.Apagar(Context.UserIdentifier!, mensagemId)
+            ?? throw new HubException("Você não pode apagar esta mensagem.");
+        await DaConversa(apagada.ChatId, apagada.RemetenteId, apagada.DestinatarioId).SendAsync("MensagemApagada", mensagemId);
+    }
+
+    private Task AvisarMudanca(MensagemResponse mensagem) =>
+        DaConversa(mensagem.ChatId, mensagem.RemetenteId, mensagem.DestinatarioId).SendAsync("MensagemMudou", mensagem);
+
+    private IClientProxy DaConversa(string? chatId, string remetenteId, string? destinatarioId) =>
+        chatId is not null ? Clients.Group(chatId) : Clients.Users(remetenteId, destinatarioId!);
 }

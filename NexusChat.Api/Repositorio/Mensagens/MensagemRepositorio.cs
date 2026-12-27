@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using NexusChat.Data;
 using NexusChat.DTOs.Response;
@@ -15,22 +14,57 @@ public class MensagemRepositorio : IMensagemRepositorio
         _db = db;
     }
 
-    public Task<List<MensagemResponse>> ListarPrivadas(string usuarioId1, string usuarioId2)
+    private const int PorPagina = 50;
+
+    public Task<List<MensagemResponse>> ListarPrivadas(string usuarioId1, string usuarioId2, string? antesDe)
     {
-        return Listar(m => (m.RemetenteId == usuarioId1 && m.DestinatarioId == usuarioId2) ||
-                           (m.RemetenteId == usuarioId2 && m.DestinatarioId == usuarioId1));
+        return Pagina(Entre(usuarioId1, usuarioId2), antesDe);
     }
 
-    public Task<List<MensagemResponse>> ListarPorChat(string chatId)
+    public Task<List<MensagemResponse>> ListarPorChat(string chatId, string? antesDe)
     {
-        return Listar(m => m.ChatId == chatId);
+        return Pagina(_db.Mensagens.Where(m => m.ChatId == chatId), antesDe);
     }
 
-    private Task<List<MensagemResponse>> Listar(Expression<Func<Mensagem, bool>> filtro)
+    public Task<List<MensagemResponse>> BuscarPrivadas(string usuarioId1, string usuarioId2, string texto)
     {
-        return _db.Mensagens
-            .Where(filtro)
-            .OrderBy(m => m.EnviadaEm)
+        return MaisNovas(Entre(usuarioId1, usuarioId2).Where(m =>
+            EF.Functions.Unaccent(m.Texto).ToLower().Contains(EF.Functions.Unaccent(texto).ToLower()) ||
+            m.Anexos.Any(a => EF.Functions.Unaccent(a.Nome).ToLower().Contains(EF.Functions.Unaccent(texto).ToLower()))));
+    }
+
+    public Task<List<MensagemResponse>> ListarFixadas(string usuarioId1, string usuarioId2)
+    {
+        return MaisNovas(Entre(usuarioId1, usuarioId2).Where(m => m.Fixada));
+    }
+
+    private IQueryable<Mensagem> Entre(string usuarioId1, string usuarioId2)
+    {
+        return _db.Mensagens.Where(m => (m.RemetenteId == usuarioId1 && m.DestinatarioId == usuarioId2) ||
+                                        (m.RemetenteId == usuarioId2 && m.DestinatarioId == usuarioId1));
+    }
+
+    private async Task<List<MensagemResponse>> Pagina(IQueryable<Mensagem> mensagens, string? antesDe)
+    {
+        if (antesDe is not null)
+        {
+            var marco = await _db.Mensagens.Where(m => m.Id == antesDe).Select(m => (DateTime?)m.EnviadaEm).FirstOrDefaultAsync();
+            if (marco is null) return [];
+            mensagens = mensagens.Where(m => m.EnviadaEm < marco || (m.EnviadaEm == marco && string.Compare(m.Id, antesDe) < 0));
+        }
+        return await MaisNovas(mensagens);
+    }
+
+    private async Task<List<MensagemResponse>> MaisNovas(IQueryable<Mensagem> mensagens)
+    {
+        var lista = await Listar(mensagens.OrderByDescending(m => m.EnviadaEm).ThenByDescending(m => m.Id).Take(PorPagina));
+        lista.Reverse();
+        return lista;
+    }
+
+    private static Task<List<MensagemResponse>> Listar(IQueryable<Mensagem> mensagens)
+    {
+        return mensagens
             .Select(m => new MensagemResponse
             {
                 Id = m.Id,
@@ -41,7 +75,10 @@ public class MensagemRepositorio : IMensagemRepositorio
                 Texto = m.Texto,
                 EnviadaEm = m.EnviadaEm,
                 EditadaEm = m.EditadaEm,
+                Fixada = m.Fixada,
                 RespostaAId = m.RespostaAId,
+                RespostaANome = m.RespostaA!.Remetente.UserName,
+                RespostaATexto = m.RespostaA.Texto,
                 Reacoes = m.Reacoes.Select(r => new ReacaoResponse { Emoji = r.Emoji, UsuarioId = r.UsuarioId }).ToList(),
                 Anexos = m.Anexos.OrderBy(a => a.Nome).Select(a => new AnexoResponse { Id = a.Id, Nome = a.Nome, Tipo = a.Tipo, Tamanho = a.Tamanho }).ToList()
             })
@@ -54,6 +91,12 @@ public class MensagemRepositorio : IMensagemRepositorio
         await _db.SaveChangesAsync();
     }
 
+    public async Task Excluir(Mensagem mensagem)
+    {
+        _db.Mensagens.Remove(mensagem);
+        await _db.SaveChangesAsync();
+    }
+
     public Task<Mensagem?> ObterPorId(string mensagemId)
     {
         return _db.Mensagens.FirstOrDefaultAsync(m => m.Id == mensagemId);
@@ -61,7 +104,7 @@ public class MensagemRepositorio : IMensagemRepositorio
 
     public async Task<MensagemResponse> ObterResponse(string mensagemId)
     {
-        return (await Listar(m => m.Id == mensagemId)).Single();
+        return (await Listar(_db.Mensagens.Where(m => m.Id == mensagemId))).Single();
     }
 
     public Task<Anexo?> ObterAnexo(string anexoId)

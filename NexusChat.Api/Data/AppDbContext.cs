@@ -26,6 +26,9 @@ public class AppDbContext :  IdentityDbContext<Usuario>
     {
         base.OnModelCreating(builder);
 
+        // busca que ignora acentos
+        builder.HasPostgresExtension("unaccent");
+
         builder.Entity<Amizade>(entity =>
         {
             // Solicitante

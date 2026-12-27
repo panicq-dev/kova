@@ -149,6 +149,17 @@ public class ServidorService : IServidorService
                 || !minhas.HasFlag(doMembro)) return false;
         }
 
+        return await Remover(servidorId, membroId);
+    }
+
+    public async Task<bool> Sair(string usuarioId, string servidorId)
+    {
+        var servidor = await _servidorRepositorio.BuscarPorId(servidorId);
+        return servidor is not null && servidor.DonoId != usuarioId && await Remover(servidorId, usuarioId);
+    }
+
+    private async Task<bool> Remover(string servidorId, string membroId)
+    {
         var membros = await IdsDosMembros(servidorId);
         if (!await _servidorRepositorio.RemoverMembro(servidorId, membroId)) return false;
 

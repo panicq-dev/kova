@@ -1,28 +1,25 @@
 "use client";
 
-import { FormEvent, Ref, useEffect, useRef, useState } from "react";
+import { FormEvent, Ref, useEffect, useEffectEvent, useRef, useState } from "react";
 import { chatPrivado, MensagemSalva } from "@/services/chatPrivadoService";
 import Avatar from "../Avatar";
 import { enviarAnexos } from "@/services/anexoService";
 import { useAnexos } from "./Anexos";
 import AvisoResposta from "./AvisoResposta";
-import { alternarFixada, lerFixadas } from "@/services/fixadasService";
 import ListaMensagens, { Aviso } from "./ListaMensagens";
 import PainelMensagens from "./PainelMensagens";
+import { useHistorico } from "./useHistorico";
+import BotaoVoltar from "../BotaoVoltar";
 import { AbrirPerfil } from "../PerfilUsuario";
 import { Status } from "@/types/usuario";
 import {
     type LucideIcon,
     Phone,
-    Video,
     Pin,
     Search,
-    Inbox,
-    SmilePlus,
-    Gift,
     ImagePlus,
     Plus,
-    Sticker,
+    SendHorizontal,
 } from "lucide-react";
 
 export interface ChatPrivadoProps {
@@ -33,18 +30,19 @@ export interface ChatPrivadoProps {
     emChamada: boolean;
     palco: Ref<HTMLDivElement>;
     avisos: Aviso[];
+    onVoltar: () => void;
 }
 
-export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emChamada, palco, avisos }: ChatPrivadoProps) {
+export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emChamada, palco, avisos, onVoltar }: ChatPrivadoProps) {
 
     const [texto, setTexto] = useState("");
-    const [mensagens, setMensagens] = useState<MensagemSalva[]>([]);
+    const historico = useHistorico((antesDe) => chatPrivado.getHistorico(amigo.id, antesDe));
+    const { mensagens } = historico;
     const [conectando, setConectando] = useState(false);
     const [conectado, setConectado] = useState(false);
     const [erroConexao, setErroConexao] = useState("");
     const [meuId] = useState(() => chatPrivado.getTokenInfo().userId);
     const [respondendo, setRespondendo] = useState<MensagemSalva | null>(null);
-    const [fixadas, setFixadas] = useState(() => lerFixadas(meuId));
     const [painel, setPainel] = useState<"buscar" | "fixadas" | null>(null);
     const [enviando, setEnviando] = useState(false);
     const anexos = useAnexos();
@@ -55,56 +53,34 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emC
         formulario.current?.querySelector("input")?.focus();
     }
 
-    const fixar = (mensagemId: string) => setFixadas(alternarFixada(meuId, mensagemId));
-
-    function irPara(mensagemId: string) {
-        const linha = document.getElementById(`mensagem-${mensagemId}`);
-        linha?.scrollIntoView({ block: "center" });
-        linha?.animate([{ backgroundColor: "color-mix(in srgb, var(--color-destaque) 35%, transparent)" }, {}], 1500);
-    }
+    const aoReceber = useEffectEvent((m: MensagemSalva) => {
+        const dessaConversa = m.remetenteId === amigo.id || (m.remetenteId === meuId && m.destinatarioId === amigo.id);
+        if (dessaConversa) historico.aoReceber(m);
+    });
+    const aoMudar = useEffectEvent(historico.aoMudar);
+    const aoApagar = useEffectEvent((id: string) => {
+        historico.aoApagar(id);
+        setRespondendo((atual) => (atual?.id === id ? null : atual));
+    });
+    const carregar = useEffectEvent(historico.carregar);
 
     useEffect(() => {
         let cancelado = false;
-
-        setMensagens([]);
-        setRespondendo(null);
-        setPainel(null);
-        setConectado(false);
-        setErroConexao("");
 
         const iniciarChat = async () => {
             setConectando(true);
 
             try {
-                await chatPrivado.connect(`${process.env.NEXT_PUBLIC_API_URL}/chat`);
+                await chatPrivado.connect(`${process.env.NEXT_PUBLIC_API_URL}/chat`, () => { if (!cancelado) carregar().catch(() => setErroConexao("Não foi possível atualizar a conversa.")); });
 
                 if (cancelado) return;
 
-                // Verifica o historico
-                chatPrivado.onMessage((m) => {
-                    if (cancelado) return;
-                    const dessaConversa =
-                        m.remetenteId === amigo.id ||
-                        (m.remetenteId === meuId && m.destinatarioId === amigo.id);
-                    if (!dessaConversa) return;
+                chatPrivado.onMessage((m) => { if (!cancelado) aoReceber(m); });
+                chatPrivado.onMudar((m) => { if (!cancelado) aoMudar(m); });
+                chatPrivado.onApagar((id) => { if (!cancelado) aoApagar(id); });
 
-                    setMensagens((prev) =>
-                        prev.some((x) => x.id === m.id) ? prev : [...prev, m]
-                    );
-                });
-
-                chatPrivado.onMudar((m) => {
-                    if (!cancelado) setMensagens((atuais) => atuais.map((x) => (x.id === m.id ? m : x)));
-                });
-
-                const historico = await chatPrivado.getHistorico(amigo.id);
+                await carregar();
                 if (cancelado) return;
-
-                // historico primeiro
-                setMensagens((aoVivo) => {
-                    const ids = new Set(historico.map((m) => m.id));
-                    return [...historico, ...aoVivo.filter((m) => !ids.has(m.id))];
-                });
 
                 setConectado(true);
                 setConectando(false);
@@ -127,7 +103,7 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emC
 
     const handleEnviarMensagem = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (!conectado || enviando || (!texto.trim() && anexos.arquivos.length === 0)) return;
+        if (!podeEnviar) return;
 
         setEnviando(true);
         setErroConexao("");
@@ -143,37 +119,31 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emC
         setEnviando(false);
     };
 
-    const acoesTopo: { Icon: LucideIcon; rotulo: string; acao?: () => void; aberto?: boolean }[] = [
+    const acoesTopo: { Icon: LucideIcon; rotulo: string; acao: () => void; aberto?: boolean }[] = [
         ...(emChamada ? [] : [
             { Icon: Phone, rotulo: "Ligar", acao: () => onLigar().catch(() => setErroConexao("Não foi possível ligar.")) },
-            { Icon: Video, rotulo: "Chamada de vídeo" },
         ]),
         { Icon: Pin, rotulo: "Mensagens fixadas", acao: () => setPainel(painel === "fixadas" ? null : "fixadas"), aberto: painel === "fixadas" },
         { Icon: Search, rotulo: "Buscar", acao: () => setPainel(painel === "buscar" ? null : "buscar"), aberto: painel === "buscar" },
-        { Icon: Inbox, rotulo: "Caixa de entrada" },
     ];
-    const acoesCampo: { Icon: LucideIcon; rotulo: string; acao?: () => void }[] = [
-        { Icon: Gift, rotulo: "Presente" },
-        { Icon: ImagePlus, rotulo: "Imagem", acao: () => anexos.escolher(true) },
-        { Icon: Sticker, rotulo: "Figurinha" },
-        { Icon: SmilePlus, rotulo: "Emoji" },
-    ];
+    const podeEnviar = conectado && !enviando && (!!texto.trim() || anexos.arquivos.length > 0);
     const icone = "flex h-8 w-8 items-center justify-center rounded-md text-texto-3 transition-colors hover:bg-elevado hover:text-texto";
 
     return (
         <div className="relative flex h-full flex-col bg-fundo">
 
             <header className={`flex h-12 shrink-0 items-center justify-between border-b px-4 ${emChamada ? "border-transparent bg-black" : "border-linha"}`}>
+                <BotaoVoltar onVoltar={onVoltar} />
                 <button
                     type="button"
                     onClick={(e) => onAbrirPerfil({ id: amigo.id, nome: amigo.nomeDeUsuario }, e.currentTarget)}
-                    className="flex items-center gap-2"
+                    className="mr-auto flex min-w-0 items-center gap-2"
                 >
                     <Avatar nome={amigo.nomeDeUsuario} tamanho={24} status={status} borda={emChamada ? "#000" : "var(--color-fundo)"} />
-                    <span className="text-sm font-medium text-texto">{amigo.nomeDeUsuario}</span>
+                    <span className="truncate text-sm font-medium text-texto">{amigo.nomeDeUsuario}</span>
                 </button>
 
-                <div className="flex items-center gap-1">
+                <div className="flex shrink-0 items-center gap-1">
                     {acoesTopo.map(({ Icon, rotulo, acao, aberto }) => (
                         <button key={rotulo} type="button" onClick={acao} aria-label={rotulo} aria-expanded={aberto} title={rotulo} className={`${icone} aria-expanded:text-texto`}>
                             <Icon size={18} strokeWidth={1.5} />
@@ -186,9 +156,10 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emC
                 <PainelMensagens
                     key={painel}
                     tipo={painel}
-                    mensagens={painel === "buscar" ? mensagens : mensagens.filter((m) => fixadas.includes(m.id))}
-                    onIr={irPara}
-                    onDesafixar={fixar}
+                    amigoId={amigo.id}
+                    versao={mensagens.map((m) => m.id + m.fixada + m.editadaEm).join()}
+                    onIr={historico.irPara}
+                    onDesafixar={chatPrivado.fixar}
                     onFechar={() => setPainel(null)}
                 />
             )}
@@ -197,13 +168,13 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emC
 
             <div className="flex flex-1 flex-col-reverse overflow-y-auto">
                 <div className="mb-auto py-4">
-                    <div className="mb-6 px-4">
+                    {historico.anteriores || <div className="mb-6 px-4">
                         <Avatar nome={amigo.nomeDeUsuario} tamanho={64} />
                         <h2 className="mt-4 font-titulo text-2xl font-medium text-texto">{amigo.nomeDeUsuario}</h2>
                         <p className="mt-1 text-sm text-texto-3">
                             Começo da sua conversa com @{amigo.nomeDeUsuario}
                         </p>
-                    </div>
+                    </div>}
 
                     {erroConexao && (
                         <p role="alert" className="mx-4 mb-4 rounded-lg border border-erro/30 bg-erro/10 px-3 py-2 text-sm text-erro">
@@ -216,7 +187,7 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emC
                             <p className="px-4 text-sm text-texto-3">Nenhuma mensagem ainda</p>
                         )}
 
-                        <ListaMensagens mensagens={mensagens} meuId={meuId} onReagir={chatPrivado.reagir} onEditar={chatPrivado.editar} onResponder={responder} onAbrirPerfil={onAbrirPerfil} fixadas={fixadas} onFixar={fixar} avisos={avisos} />
+                        <ListaMensagens mensagens={mensagens} meuId={meuId} onReagir={chatPrivado.reagir} onEditar={chatPrivado.editar} onApagar={chatPrivado.apagar} onResponder={responder} onAbrirPerfil={onAbrirPerfil} onFixar={chatPrivado.fixar} avisos={avisos} />
                     </div>
                 </div>
             </div>
@@ -242,11 +213,12 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emC
                         />
 
                         <div className="flex items-center gap-1">
-                            {acoesCampo.map(({ Icon, rotulo, acao }) => (
-                                <button key={rotulo} type="button" onClick={acao} aria-label={rotulo} title={rotulo} className={icone}>
-                                    <Icon size={18} strokeWidth={1.5} />
-                                </button>
-                            ))}
+                            <button type="button" onClick={() => anexos.escolher(true)} aria-label="Imagem" title="Imagem" className={icone}>
+                                <ImagePlus size={18} strokeWidth={1.5} />
+                            </button>
+                            <button type="submit" disabled={!podeEnviar} aria-label="Enviar" title="Enviar" className={`${icone} enabled:text-destaque-texto disabled:hover:bg-transparent`}>
+                                <SendHorizontal size={18} strokeWidth={1.5} />
+                            </button>
                         </div>
                     </div>
                 </form>

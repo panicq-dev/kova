@@ -124,6 +124,11 @@ export async function excluirServidor(servidorId: string): Promise<void> {
     if (!response.ok) throw new Error("Não foi possível excluir o servidor.");
 }
 
+export async function sairDoServidor(servidorId: string): Promise<void> {
+    const response = await fetchAutenticado(`/api/servidor/${encodeURIComponent(servidorId)}/sair`, { method: "POST" });
+    if (!response.ok) throw new Error("Não foi possível sair do servidor.");
+}
+
 export async function expulsarMembro(servidorId: string, membroId: string): Promise<void> {
     const response = await fetchAutenticado(
         `/api/servidor/${encodeURIComponent(servidorId)}/membros/${encodeURIComponent(membroId)}`,

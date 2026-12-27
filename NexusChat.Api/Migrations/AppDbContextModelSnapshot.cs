@@ -17,9 +17,10 @@ namespace NexusChat.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "unaccent");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("CargoUsuario", b =>
@@ -462,6 +463,9 @@ namespace NexusChat.Migrations
 
                     b.Property<DateTime>("EnviadaEm")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Fixada")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("RemetenteId")
                         .IsRequired()

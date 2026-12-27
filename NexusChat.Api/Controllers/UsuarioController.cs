@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using NexusChat.DTOs;
 using NexusChat.DTOs.Request;
 using NexusChat.Services;
@@ -12,12 +13,15 @@ namespace NexusChat.Controllers;
 public class UsuarioController : ControllerBase
 {
     private readonly UsuarioService _usuarioService;
+    private readonly EnviadorDeEmail _email;
 
-    public UsuarioController(UsuarioService usuarioService)
+    public UsuarioController(UsuarioService usuarioService, EnviadorDeEmail email)
     {
+        _email = email;
         _usuarioService = usuarioService;
     }
 
+    [EnableRateLimiting("conta")]
     [HttpPost("registrar")]
     public async Task<IActionResult> Registrar(UsuarioSignRequest usuarioRequest)
     {
@@ -29,6 +33,26 @@ public class UsuarioController : ControllerBase
         return Ok(resultado);
         
     }
+
+    [EnableRateLimiting("conta")]
+    [HttpPost("esqueci-senha")]
+    public async Task<IActionResult> EsqueciSenha(EsqueciSenhaRequest request)
+    {
+        if (!_email.Configurado) return StatusCode(StatusCodes.Status503ServiceUnavailable, new { mensagem = "A recuperação de senha ainda não está disponível." });
+
+        await _usuarioService.EnviarCodigoDeSenha(request.Email);
+        return NoContent();
+    }
+
+    [EnableRateLimiting("conta")]
+    [HttpPost("redefinir-senha")]
+    public async Task<IActionResult> RedefinirSenha(RedefinirSenhaRequest request)
+    {
+        var resultado = await _usuarioService.RedefinirSenha(request);
+        return resultado.Succeeded ? NoContent() : BadRequest(resultado.Errors);
+    }
+
+    [EnableRateLimiting("conta")]
     [HttpPost("login")]
     public async Task<IActionResult> Login(UsuarioSignRequest usuarioRequest)
     {
@@ -51,6 +75,7 @@ public class UsuarioController : ControllerBase
         return Ok(resposta);
     }
 
+    [Authorize]
     [HttpGet("buscar-usuario")]
     public async Task<IActionResult> BuscarPorNome(string nomeDeUsuario)
     {

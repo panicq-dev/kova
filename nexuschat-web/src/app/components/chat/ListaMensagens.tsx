@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useContext, useState } from "react";
-import { PhoneMissed, Pencil, Pin, PinOff, Reply, SmilePlus } from "lucide-react";
+import { PhoneMissed, Pencil, Pin, PinOff, Reply, SmilePlus, Trash2 } from "lucide-react";
 import { resumo } from "@/services/anexoService";
 import { MensagemSalva } from "@/services/chatPrivadoService";
 import { Membro } from "@/services/servidorService";
@@ -28,7 +28,7 @@ function nomeDoDia(dia: string): string {
     return new Date(dia).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
 }
 
-export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId, onAbrirPerfil, onReagir, onEditar, onResponder, fixadas, onFixar, avisos = [] }: {
+export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId, onAbrirPerfil, onReagir, onEditar, onApagar, onResponder, onFixar, podeModerar = false, avisos = [] }: {
     mensagens: MensagemSalva[];
     membros?: Membro[];
     meuNome?: string;
@@ -36,23 +36,29 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
     onAbrirPerfil: AbrirPerfil;
     onReagir: (mensagemId: string, emoji: string) => Promise<void>;
     onEditar: (mensagemId: string, texto: string) => Promise<void>;
+    onApagar: (mensagemId: string) => Promise<void>;
     onResponder: (mensagem: MensagemSalva) => void;
-    fixadas?: string[];
-    onFixar?: (mensagemId: string) => void;
+    onFixar?: (mensagemId: string) => Promise<void>;
+    podeModerar?: boolean;
     avisos?: Aviso[];
 }) {
     const [reagindoId, setReagindoId] = useState<string | null>(null);
+    const [apagandoId, setApagandoId] = useState<string | null>(null);
+    const [tocadaId, setTocadaId] = useState<string | null>(null);
     const [edicao, setEdicao] = useState<{ id: string; texto: string } | null>(null);
     const [erro, setErro] = useState<{ id: string; texto: string } | null>(null);
     const visuais = useContext(Visuais);
     const cargos = new Map(membros?.map((m) => [m.id, m.cargos[0]]));
     const nomes = membros?.map((m) => m.nome) ?? [];
 
-    async function reagir(id: string, emoji: string) {
+    async function tentar(id: string, acao: Promise<void>, falha: string) {
         setReagindoId(null);
+        setApagandoId(null);
         setErro(null);
-        await onReagir(id, emoji).catch(() => setErro({ id, texto: "Não foi possível reagir." }));
+        await acao.catch(() => setErro({ id, texto: falha }));
     }
+
+    const reagir = (id: string, emoji: string) => tentar(id, onReagir(id, emoji), "Não foi possível reagir.");
 
     async function salvarEdicao(original: MensagemSalva) {
         const texto = edicao?.texto.trim();
@@ -76,10 +82,13 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
             {mensagens.map((msg, index) => {
                 const hora = horaDe(msg.enviadaEm);
                 const antes = avisosEntre(mensagens[index - 1], msg);
-                const fixada = fixadas?.includes(msg.id);
                 const novoDia = index === 0 || diaDe(msg.enviadaEm) !== diaDe(mensagens[index - 1].enviadaEm);
                 const grupo = novoDia || antes.length > 0 || !!msg.respostaAId || msg.remetenteId !== mensagens[index - 1].remetenteId;
-                const original = msg.respostaAId ? mensagens.find((m) => m.id === msg.respostaAId) : undefined;
+                const carregada = msg.respostaAId ? mensagens.find((m) => m.id === msg.respostaAId) : undefined;
+                const original = msg.respostaAId && {
+                    nome: carregada?.remetenteNome ?? msg.respostaANome,
+                    texto: carregada ? resumo(carregada) : msg.respostaATexto || "📎 Anexo",
+                };
                 const contagem = EMOJIS.map((emoji) => ({ emoji, ids: msg.reacoes.filter((r) => r.emoji === emoji).map((r) => r.usuarioId) })).filter((r) => r.ids.length > 0);
                 const partes = separarLinks(msg.texto);
                 const autor = { id: msg.remetenteId, nome: msg.remetenteNome };
@@ -98,6 +107,7 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
                     {antes.filter((a) => diaDe(a.quando) === diaDe(msg.enviadaEm)).map((a) => <LinhaDeAviso key={a.id} aviso={a} />)}
                     <div
                         id={`mensagem-${msg.id}`}
+                        onClick={() => setTocadaId(msg.id)}
                         className={`group relative flex gap-4 px-4 py-0.5 transition-colors ${paraMim ? "bg-mencao/10 shadow-[inset_2px_0_0_var(--color-mencao)] hover:bg-mencao/15" : "hover:bg-painel"} ${grupo ? "mt-4" : ""}`}
                     >
                         <div className="w-10 shrink-0">
@@ -116,8 +126,8 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
                             {original && (
                                 <p className="flex items-center gap-1 text-xs text-texto-3">
                                     <Reply size={12} strokeWidth={1.5} aria-label="Em resposta a" className="shrink-0" />
-                                    <span className="shrink-0 font-medium text-texto-2">{original.remetenteNome}</span>
-                                    <span className="truncate">{resumo(original)}</span>
+                                    <span className="shrink-0 font-medium text-texto-2">{original.nome}</span>
+                                    <span className="truncate">{original.texto}</span>
                                 </p>
                             )}
                             {grupo && (
@@ -174,7 +184,7 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
                                     ),
                                 )}
                                 {msg.editadaEm && <span className="ml-1 text-[11px] text-texto-3">(editada)</span>}
-                                {fixada && <Pin size={12} strokeWidth={1.5} role="img" aria-label="Fixada" className="ml-1 inline text-destaque-texto" />}
+                                {msg.fixada && <Pin size={12} strokeWidth={1.5} role="img" aria-label="Fixada" className="ml-1 inline text-destaque-texto" />}
                             </p>
                             )}
                             {msg.anexos.length > 0 && <AnexosDaMensagem anexos={msg.anexos} />}
@@ -199,9 +209,9 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
 
                         {edicao?.id !== msg.id && (
                             <div
-                                onMouseLeave={() => setReagindoId(null)}
-                                onKeyDown={(e) => { if (e.key === "Escape") setReagindoId(null); }}
-                                className="absolute -top-4 right-4 z-10 flex rounded-lg border border-linha bg-elevado p-0.5 focus-within:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-within:opacity-100"
+                                onMouseLeave={() => { setReagindoId(null); setApagandoId(null); }}
+                                onKeyDown={(e) => { if (e.key === "Escape") { setReagindoId(null); setApagandoId(null); } }}
+                                className={`absolute -top-4 right-4 z-10 flex rounded-lg border border-linha bg-elevado p-0.5 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-within:opacity-100 ${tocadaId === msg.id ? "" : "[@media(hover:none)]:hidden"}`}
                             >
                                 {reagindoId === msg.id && EMOJIS.map((emoji) => (
                                     <button key={emoji} type="button" aria-label={`Reagir com ${emoji}`} onClick={() => reagir(msg.id, emoji)} className={acao}>
@@ -215,8 +225,8 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
                                     <Reply size={16} strokeWidth={1.5} />
                                 </button>
                                 {onFixar && (
-                                    <button type="button" aria-label={fixada ? "Desafixar mensagem" : "Fixar mensagem"} title={fixada ? "Desafixar mensagem" : "Fixar mensagem"} onClick={() => onFixar(msg.id)} className={acao}>
-                                        {fixada ? <PinOff size={16} strokeWidth={1.5} /> : <Pin size={16} strokeWidth={1.5} />}
+                                    <button type="button" aria-label={msg.fixada ? "Desafixar mensagem" : "Fixar mensagem"} title={msg.fixada ? "Desafixar mensagem" : "Fixar mensagem"} onClick={() => tentar(msg.id, onFixar(msg.id), "Não foi possível fixar a mensagem.")} className={acao}>
+                                        {msg.fixada ? <PinOff size={16} strokeWidth={1.5} /> : <Pin size={16} strokeWidth={1.5} />}
                                     </button>
                                 )}
                                 {msg.remetenteId === meuId && (
@@ -224,6 +234,15 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
                                         <Pencil size={16} strokeWidth={1.5} />
                                     </button>
                                 )}
+                                {(msg.remetenteId === meuId || podeModerar) && (apagandoId === msg.id ? (
+                                    <button type="button" onClick={() => tentar(msg.id, onApagar(msg.id), "Não foi possível apagar a mensagem.")} className="h-7 whitespace-nowrap rounded-md bg-red-600 px-2 text-xs font-medium text-white transition-colors hover:bg-red-700">
+                                        Apagar mesmo?
+                                    </button>
+                                ) : (
+                                    <button type="button" aria-label="Apagar mensagem" title="Apagar mensagem" onClick={() => { setReagindoId(null); setApagandoId(msg.id); }} className={`${acao} hover:text-erro`}>
+                                        <Trash2 size={16} strokeWidth={1.5} />
+                                    </button>
+                                ))}
                             </div>
                         )}
                     </div>

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -24,24 +25,44 @@ public class MensagemController : ControllerBase
     }
 
     [HttpGet("{amigoId}")]
-    public async Task<IActionResult> Historico(string amigoId)
+    public async Task<IActionResult> Historico(string amigoId, string? antesDe)
     {
         var meuId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
         if (meuId is null) return Unauthorized();
 
-        var mensagens = await _mensagemService.Historico(meuId, amigoId);
+        var mensagens = await _mensagemService.Historico(meuId, amigoId, antesDe);
         if (mensagens is null) return Forbid();
 
         return Ok(mensagens);
     }
 
-    [HttpGet("chat/{chatId}")]
-    public async Task<IActionResult> HistoricoDoChat(string chatId)
+    [HttpGet("{amigoId}/buscar")]
+    public async Task<IActionResult> Buscar(string amigoId, [FromQuery, Required, MaxLength(100)] string texto)
     {
         var meuId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
         if (meuId is null) return Unauthorized();
 
-        var mensagens = await _mensagemService.HistoricoDoChat(meuId, chatId);
+        var mensagens = await _mensagemService.Buscar(meuId, amigoId, texto.Trim());
+        return mensagens is null ? Forbid() : Ok(mensagens);
+    }
+
+    [HttpGet("{amigoId}/fixadas")]
+    public async Task<IActionResult> Fixadas(string amigoId)
+    {
+        var meuId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        if (meuId is null) return Unauthorized();
+
+        var mensagens = await _mensagemService.Fixadas(meuId, amigoId);
+        return mensagens is null ? Forbid() : Ok(mensagens);
+    }
+
+    [HttpGet("chat/{chatId}")]
+    public async Task<IActionResult> HistoricoDoChat(string chatId, string? antesDe)
+    {
+        var meuId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        if (meuId is null) return Unauthorized();
+
+        var mensagens = await _mensagemService.HistoricoDoChat(meuId, chatId, antesDe);
         if (mensagens is null) return Forbid();
 
         return Ok(mensagens);

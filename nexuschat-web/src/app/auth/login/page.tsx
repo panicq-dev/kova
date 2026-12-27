@@ -106,9 +106,9 @@ export default function LoginPage() {
                                 {mostrarSenha ? <EyeOff size={16} strokeWidth={1.5} /> : <Eye size={16} strokeWidth={1.5} />}
                             </button>
                         </div>
-                        <span className={`mt-2 inline-block cursor-pointer text-sm ${link}`}>
+                        <Link href="/auth/recuperar" className={`mt-2 inline-block text-sm ${link}`}>
                             Esqueceu sua senha?
-                        </span>
+                        </Link>
                     </div>
 
                     <button type="submit" disabled={carregando} className={botaoPrincipal}>

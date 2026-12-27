@@ -5,8 +5,8 @@ import { MensagemSalva } from "@/services/chatPrivadoService";
 
 let connection: signalR.HubConnection | null = null;
 export const chatService = {
-    async getHistorico(chatId: string): Promise<MensagemSalva[]> {
-        const response = await fetchAutenticado(`/api/mensagem/chat/${encodeURIComponent(chatId)}`);
+    async getHistorico(chatId: string, antesDe?: string): Promise<MensagemSalva[]> {
+        const response = await fetchAutenticado(`/api/mensagem/chat/${encodeURIComponent(chatId)}${antesDe ? `?antesDe=${encodeURIComponent(antesDe)}` : ""}`);
         if (!response.ok) throw new Error("Não foi possível carregar o histórico.");
         return response.json();
     },
@@ -43,6 +43,15 @@ export const chatService = {
     onMudar(callback: (mensagem: MensagemSalva) => void) {
         connection?.off("MensagemMudou");
         connection?.on("MensagemMudou", callback);
+    },
+
+    onApagar(callback: (mensagemId: string) => void) {
+        connection?.off("MensagemApagada");
+        connection?.on("MensagemApagada", callback);
+    },
+
+    async apagar(mensagemId: string) {
+        await connection?.invoke("ApagarMensagem", mensagemId);
     },
 
     async reagir(mensagemId: string, emoji: string) {

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Check, CirclePlus, FolderPlus, MoreHorizontal, Settings, UserPlus } from "lucide-react";
-import { linkConvite, Membro, Permissao, pode, Servidor } from "@/services/servidorService";
+import { Check, CirclePlus, FolderPlus, LogOut, MoreHorizontal, Settings, UserPlus } from "lucide-react";
+import { linkConvite, Membro, Permissao, pode, sairDoServidor, Servidor } from "@/services/servidorService";
 import ConfigServidor, { abasDe } from "./ConfigServidor";
 
 const item = "flex h-9 w-full items-center gap-3 rounded-md px-2 text-left text-sm font-medium text-texto-2 transition-colors hover:bg-destaque hover:text-white";
@@ -15,6 +15,7 @@ export default function MenuServidor({
     onConfigurar,
     onEditar,
     onExcluir,
+    onSair,
     onMudarMembros,
     onCriar,
 }: {
@@ -25,13 +26,30 @@ export default function MenuServidor({
     onConfigurar: (aberto: boolean) => void;
     onEditar: (servidor: Servidor) => void;
     onExcluir: (servidorId: string) => void;
+    onSair: (servidorId: string) => void;
     onMudarMembros: () => Promise<void>;
     onCriar: (tipo: "chat" | "categoria") => void;
 }) {
     const [aberto, setAberto] = useState(false);
     const [resultado, setResultado] = useState<"copiado" | "erro" | null>(null);
 
+    const [saindo, setSaindo] = useState(false);
+    const [erroAoSair, setErroAoSair] = useState("");
+
+    async function sair() {
+        if (!saindo) return setSaindo(true);
+        setErroAoSair("");
+        try {
+            await sairDoServidor(servidor.id);
+            onSair(servidor.id);
+        } catch (err) {
+            setErroAoSair(err instanceof Error ? err.message : "Não foi possível sair do servidor.");
+        }
+    }
+
     function alternar() {
+        setSaindo(false);
+        setErroAoSair("");
         setResultado(null);
         setAberto(!aberto);
     }
@@ -90,6 +108,16 @@ export default function MenuServidor({
                                 <FolderPlus size={18} strokeWidth={1.5} />
                                 Criar categoria
                             </button>
+                        </>
+                    )}
+                    {!servidor.souDono && (
+                        <>
+                            <div className="mx-2 my-1.5 h-px bg-linha" />
+                            <button type="button" onClick={sair} className={`${item} text-erro! hover:bg-red-600! hover:text-white!`}>
+                                <LogOut size={18} strokeWidth={1.5} />
+                                {saindo ? "Sair mesmo?" : "Sair do servidor"}
+                            </button>
+                            {erroAoSair && <p role="alert" className="px-2 py-1 text-xs text-erro">{erroAoSair}</p>}
                         </>
                     )}
                 </div>

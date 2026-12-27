@@ -11,6 +11,7 @@ import { alternarAudio, alternarMicrofone, usePreferencias } from "@/services/pr
 import { contem } from "@/services/texto";
 import { AmigoResponse, Status, STATUS, Visual } from "@/types/usuario";
 import ChamadaDeVoz from "./components/ChamadaDeVoz";
+import BotaoVoltar from "./components/BotaoVoltar";
 import ChamadaRecebida from "./components/ChamadaRecebida";
 import ChatPrivado from "./components/chat/ChatPrivado";
 import { Aviso } from "./components/chat/ListaMensagens";
@@ -20,7 +21,7 @@ import BoasVindas from "./components/servidores/BoasVindas";
 import PainelChats from "./components/servidores/PainelChats";
 import PainelMembros from "./components/servidores/PainelMembros";
 import { encerrarChamada, ligarPara } from "@/services/chamadaService";
-import { Chat, entrarNaVoz, listarMembros, listarServidores, Membro, Servidor } from "@/services/servidorService";
+import { Chat, entrarNaVoz, listarMembros, listarServidores, Membro, Permissao, pode, Servidor } from "@/services/servidorService";
 import Avatar, { Visuais } from "./components/Avatar";
 import { somarMencoes } from "./components/ContadorMencoes";
 import PerfilUsuario, { AbrirPerfil } from "./components/PerfilUsuario";
@@ -47,15 +48,16 @@ function TelaVazia() {
     );
 }
 
-function TelaAmigos({ aoAceitar }: { aoAceitar: () => void }) {
+function TelaAmigos({ aoAceitar, onVoltar }: { aoAceitar: () => void; onVoltar: () => void }) {
     return (
         <div className="flex h-full flex-col bg-fundo">
             <header className="flex h-12 shrink-0 items-center gap-2 border-b border-linha px-4">
+                <BotaoVoltar onVoltar={onVoltar} />
                 <Users size={18} strokeWidth={1.5} className="text-texto-3" />
                 <span className="text-sm font-medium">Amigos</span>
             </header>
             <div className="flex-1 overflow-y-auto">
-                <div className="flex max-w-xl flex-col gap-10 p-8">
+                <div className="flex max-w-xl flex-col gap-10 p-8 max-md:p-4">
                     <BuscarAmigo />
                     <PedidosRecebidos aoAceitar={aoAceitar} />
                 </div>
@@ -119,6 +121,8 @@ export default function Home() {
     const [selecionado, setSelecionado] = useState<AmigoResponse | null>(null);
     const [carregando, setCarregando] = useState(true);
     const [tela, setTela] = useState<"amigos" | null>(null);
+    // no celular cabe uma coisa por vez: a lista ou a conversa
+    const [verLista, setVerLista] = useState(true);
     const [servidores, setServidores] = useState<Servidor[]>([]);
     const [servidorId, setServidorId] = useState<string | null>(null);
     const servidor = servidores.find((s) => s.id === servidorId);
@@ -171,6 +175,7 @@ export default function Home() {
         setChat(null);
         setTela(null);
         setSelecionado(amigo);
+        setVerLista(false);
         setPerfil(null);
     }
 
@@ -190,11 +195,12 @@ export default function Home() {
     }, []);
 
     useEffect(() => {
-        if (!chatId || !visivel || !mencoes.some((m) => m.chatId === chatId)) return;
+        const escondido = verLista && window.matchMedia("(max-width: 767px)").matches;
+        if (!chatId || !visivel || escondido || !mencoes.some((m) => m.chatId === chatId)) return;
         lerMencoes(chatId)
             .then(() => setMencoes((atuais) => atuais.filter((m) => m.chatId !== chatId)))
             .catch(console.error);
-    }, [chatId, visivel, mencoes]);
+    }, [chatId, visivel, verLista, mencoes]);
 
     useEffect(() => {
         document.title = totalMencoes > 0 ? `(${totalMencoes}) Kova` : "Kova";
@@ -267,6 +273,15 @@ export default function Home() {
         else setChamada(null);
     });
 
+    const aoDesfazerAmizade = useEffectEvent((id: string) => {
+        setAmigos((atuais) => atuais.filter((a) => a.id !== id));
+        setTocando((atual) => (atual?.id === id ? null : atual));
+        setChamada((atual) => (atual?.id === id ? null : atual));
+        if (selecionado?.id !== id) return;
+        setSelecionado(null);
+        setVerLista(true);
+    });
+
     const aoApertarTecla = useEffectEvent((e: KeyboardEvent) => {
         const atalho = !e.repeat && atalhoDe(e);
         if (!atalho) return;
@@ -330,6 +345,7 @@ export default function Home() {
         carregarMeuStatus();
         return ouvirAvisos({
             aoAceitarAmizade: carregarAmigos,
+            aoDesfazerAmizade: (id) => aoDesfazerAmizade(id),
             aoMudarPresenca: mudarPresenca,
             aoMencionar: carregarMencoes,
             aoMudarServidores: () => {
@@ -348,11 +364,11 @@ export default function Home() {
     return (
         <Visuais.Provider value={visuais}>
         <div
-            className={`flex h-screen overflow-hidden bg-fundo text-texto ${servidor ? "tema-servidor" : ""}`}
+            className={`flex h-dvh overflow-hidden bg-fundo text-texto ${servidor ? "tema-servidor" : ""}`}
             style={servidor && ({ "--cor-servidor": corDoServidor(servidor) } as CSSProperties)}
         >
 
-            <nav className="flex w-[72px] shrink-0 flex-col items-center gap-2 border-r border-linha bg-fundo py-3">
+            <nav className={`${verLista ? "" : "max-md:hidden"} flex w-[72px] shrink-0 flex-col items-center gap-2 border-r border-linha bg-fundo py-3`}>
                 <div className="flex h-12 w-12 items-center justify-center font-titulo text-lg font-semibold text-texto">
                     K
                 </div>
@@ -381,7 +397,7 @@ export default function Home() {
                 />
             </nav>
 
-            <aside className="flex w-60 shrink-0 flex-col bg-painel">
+            <aside className={`${verLista ? "max-md:w-auto max-md:min-w-0 max-md:flex-1" : "max-md:hidden"} flex w-60 shrink-0 flex-col bg-painel`}>
 
                 {servidor ? (
                     <PainelChats
@@ -394,6 +410,7 @@ export default function Home() {
                         dialogo={dialogo}
                         onDialogo={setDialogo}
                         onSelecionar={setChat}
+                        onAbrir={(novo) => { setChat(novo); setVerLista(false); }}
                         onVoz={mudarVoz}
                         onEditar={servidorEditado}
                         onExcluir={(id) => setServidores((atuais) => atuais.filter((s) => s.id !== id))}
@@ -419,7 +436,7 @@ export default function Home() {
 
                 <div className="px-2 pt-2">
                     <button
-                        onClick={() => { setTela("amigos"); setSelecionado(null); }}
+                        onClick={() => { setTela("amigos"); setSelecionado(null); setVerLista(false); }}
                         className={`flex h-10 w-full items-center gap-3 rounded-md px-2 text-sm font-medium transition-colors ${
                             tela === "amigos" ? "bg-elevado text-texto" : "text-texto-2 hover:bg-superficie hover:text-texto"
                         }`}
@@ -445,7 +462,7 @@ export default function Home() {
                                 return (
                                     <button
                                         key={amigo.id}
-                                        onClick={() => { setSelecionado(amigo); setTela(null); }}
+                                        onClick={() => { setSelecionado(amigo); setTela(null); setVerLista(false); }}
                                         className={`group flex h-11 w-full items-center gap-3 rounded-md px-2 text-left transition-colors ${
                                             ativo
                                                 ? "bg-elevado text-texto"
@@ -507,6 +524,7 @@ export default function Home() {
                 />
             )}
 
+            <div className={`${verLista ? "max-md:hidden" : ""} relative flex min-w-0 flex-1`}>
             <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
                 {servidor ? (
                     chat && (
@@ -514,6 +532,8 @@ export default function Home() {
                             key={chat.id}
                             chat={chat}
                             membros={Array.isArray(membros) ? membros : []}
+                            podeModerar={pode(servidor, Permissao.GerenciarChats)}
+                            onVoltar={() => setVerLista(true)}
                             boasVindas={Array.isArray(membros) && membros.length === 1 && (
                                 <BoasVindas servidor={servidor} onPersonalizar={() => setDialogo("configurar")} onCriarChat={() => setDialogo("criar-chat")} />
                             )}
@@ -521,15 +541,16 @@ export default function Home() {
                         />
                     )
                 ) : selecionado ? (
-                    <ChatPrivado key={selecionado.id} amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} status={amigos.find((a) => a.id === selecionado.id)?.status} onAbrirPerfil={abrirPerfil} onLigar={() => ligar({ id: selecionado.id, nome: selecionado.nome })} emChamada={voz?.id === selecionado.id || naConversa} palco={setPalco} avisos={avisos.filter((a) => a.amigoId === selecionado.id)} />
+                    <ChatPrivado key={selecionado.id} amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} status={amigos.find((a) => a.id === selecionado.id)?.status} onAbrirPerfil={abrirPerfil} onLigar={() => ligar({ id: selecionado.id, nome: selecionado.nome })} emChamada={voz?.id === selecionado.id || naConversa} palco={setPalco} avisos={avisos.filter((a) => a.amigoId === selecionado.id)} onVoltar={() => setVerLista(true)} />
                 ) : tela === "amigos" ? (
-                    <TelaAmigos aoAceitar={carregarAmigos} />
+                    <TelaAmigos aoAceitar={carregarAmigos} onVoltar={() => setVerLista(true)} />
                 ) : (
                     <TelaVazia />
                 )}
             </main>
 
             {servidor?.codigoConvite && <PainelMembros servidor={servidor} membros={membros} onMudar={recarregarMembros} onAbrirPerfil={abrirPerfil} />}
+            </div>
 
             {perfil && (
                 <PerfilUsuario

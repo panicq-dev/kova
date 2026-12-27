@@ -12,5 +12,7 @@ public interface IUsuarioService
     public Task<bool> SalvarStatus(string usuarioId, SalvarStatusRequest request);
     public Task<JwtResponse?> RecriarRefreshToken(RefreshTokenRequest refreshRequest);
     public Task<JwtResponse?> Entrar(UsuarioSignRequest usuarioRequest);
+    public Task EnviarCodigoDeSenha(string email);
+    public Task<IdentityResult> RedefinirSenha(RedefinirSenhaRequest request);
     public Task<IdentityResult> Registrar(UsuarioSignRequest usuarioRequest);
 }
