@@ -61,8 +61,8 @@ public class UsuarioService : IUsuarioService
     {
         try
         {
-            await _email.Enviar(usuario.Email!, $"{codigo} é o seu código do Kova",
-                $"Olá, {usuario.UserName}!\n\nSeu código para criar uma nova senha é {codigo}. Ele vale por alguns minutos.\n\nSe não foi você que pediu, ignore este e-mail: a sua senha continua a mesma.");
+            var nome = usuario.UserName!;
+            await _email.Enviar(usuario.Email!, EmailDeSenha.Assunto(codigo), EmailDeSenha.Texto(nome, codigo), EmailDeSenha.Html(nome, codigo));
         }
         catch (Exception erro)
         {
