@@ -3,6 +3,8 @@
 import { FormEvent, Ref, useEffect, useRef, useState } from "react";
 import { chatPrivado, MensagemSalva } from "@/services/chatPrivadoService";
 import Avatar from "../Avatar";
+import { enviarAnexos } from "@/services/anexoService";
+import { useAnexos } from "./Anexos";
 import AvisoResposta from "./AvisoResposta";
 import { alternarFixada, lerFixadas } from "@/services/fixadasService";
 import ListaMensagens, { Aviso } from "./ListaMensagens";
@@ -44,6 +46,8 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emC
     const [respondendo, setRespondendo] = useState<MensagemSalva | null>(null);
     const [fixadas, setFixadas] = useState(() => lerFixadas(meuId));
     const [painel, setPainel] = useState<"buscar" | "fixadas" | null>(null);
+    const [enviando, setEnviando] = useState(false);
+    const anexos = useAnexos();
     const formulario = useRef<HTMLFormElement>(null);
 
     function responder(mensagem: MensagemSalva) {
@@ -123,15 +127,20 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emC
 
     const handleEnviarMensagem = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (!conectado || !texto.trim()) return;
+        if (!conectado || enviando || (!texto.trim() && anexos.arquivos.length === 0)) return;
 
+        setEnviando(true);
+        setErroConexao("");
         try {
-            await chatPrivado.sendMessage(amigo.id, texto.trim(), respondendo?.id);
+            if (anexos.arquivos.length > 0) await enviarAnexos({ destinatarioId: amigo.id }, texto.trim(), anexos.arquivos, respondendo?.id);
+            else await chatPrivado.sendMessage(amigo.id, texto.trim(), respondendo?.id);
+            anexos.limpar();
             setRespondendo(null);
             setTexto("");
         } catch {
             setErroConexao("Falha ao enviar a mensagem.");
         }
+        setEnviando(false);
     };
 
     const acoesTopo: { Icon: LucideIcon; rotulo: string; acao?: () => void; aberto?: boolean }[] = [
@@ -143,9 +152,9 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emC
         { Icon: Search, rotulo: "Buscar", acao: () => setPainel(painel === "buscar" ? null : "buscar"), aberto: painel === "buscar" },
         { Icon: Inbox, rotulo: "Caixa de entrada" },
     ];
-    const acoesCampo = [
+    const acoesCampo: { Icon: LucideIcon; rotulo: string; acao?: () => void }[] = [
         { Icon: Gift, rotulo: "Presente" },
-        { Icon: ImagePlus, rotulo: "Imagem" },
+        { Icon: ImagePlus, rotulo: "Imagem", acao: () => anexos.escolher(true) },
         { Icon: Sticker, rotulo: "Figurinha" },
         { Icon: SmilePlus, rotulo: "Emoji" },
     ];
@@ -213,10 +222,12 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emC
             </div>
 
             <div className="shrink-0 px-4 pb-6">
-                <form ref={formulario} onSubmit={handleEnviarMensagem}>
+                <form ref={formulario} onSubmit={handleEnviarMensagem} onPaste={anexos.aoColar}>
                     {respondendo && <AvisoResposta mensagem={respondendo} onCancelar={() => setRespondendo(null)} />}
+                    {anexos.campo}
+                    {enviando && anexos.arquivos.length > 0 && <p role="status" className="mb-2 text-xs text-texto-3">Enviando anexos…</p>}
                     <div className="flex h-12 items-center gap-2 rounded-lg border border-linha bg-superficie px-2 transition-colors focus-within:border-destaque">
-                        <button type="button" aria-label="Anexar" className={icone}>
+                        <button type="button" onClick={() => anexos.escolher()} aria-label="Anexar" title="Anexar" className={icone}>
                             <Plus size={18} strokeWidth={1.5} />
                         </button>
 
@@ -231,8 +242,8 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emC
                         />
 
                         <div className="flex items-center gap-1">
-                            {acoesCampo.map(({ Icon, rotulo }) => (
-                                <button key={rotulo} type="button" aria-label={rotulo} title={rotulo} className={icone}>
+                            {acoesCampo.map(({ Icon, rotulo, acao }) => (
+                                <button key={rotulo} type="button" onClick={acao} aria-label={rotulo} title={rotulo} className={icone}>
                                     <Icon size={18} strokeWidth={1.5} />
                                 </button>
                             ))}

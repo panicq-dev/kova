@@ -2,10 +2,12 @@
 
 import { Fragment, useContext, useState } from "react";
 import { PhoneMissed, Pencil, Pin, PinOff, Reply, SmilePlus } from "lucide-react";
+import { resumo } from "@/services/anexoService";
 import { MensagemSalva } from "@/services/chatPrivadoService";
 import { Membro } from "@/services/servidorService";
 import Avatar, { corDoNome, Visuais } from "../Avatar";
 import { AbrirPerfil } from "../PerfilUsuario";
+import AnexosDaMensagem from "./Anexos";
 import { enderecoDoLink, separarLinks } from "./links";
 import { menciona, separarMencoes } from "./mencoes";
 
@@ -115,7 +117,7 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
                                 <p className="flex items-center gap-1 text-xs text-texto-3">
                                     <Reply size={12} strokeWidth={1.5} aria-label="Em resposta a" className="shrink-0" />
                                     <span className="shrink-0 font-medium text-texto-2">{original.remetenteNome}</span>
-                                    <span className="truncate">{original.texto}</span>
+                                    <span className="truncate">{resumo(original)}</span>
                                 </p>
                             )}
                             {grupo && (
@@ -175,6 +177,7 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
                                 {fixada && <Pin size={12} strokeWidth={1.5} role="img" aria-label="Fixada" className="ml-1 inline text-destaque-texto" />}
                             </p>
                             )}
+                            {msg.anexos.length > 0 && <AnexosDaMensagem anexos={msg.anexos} />}
                             {contagem.length > 0 && (
                                 <div className="mb-1 mt-1 flex flex-wrap gap-1">
                                     {contagem.map(({ emoji, ids }) => (

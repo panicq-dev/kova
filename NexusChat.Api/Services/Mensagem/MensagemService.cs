@@ -34,11 +34,11 @@ public class MensagemService : IMensagemService
         return await _mensagemRepositorio.ListarPrivadas(usuarioId, amigoId);
     }
 
-    public async Task<MensagemResponse?> EnviarPrivada(string remetenteId, string remetenteNome, string destinatarioId, string texto, string? respostaAId)
+    public async Task<MensagemResponse?> EnviarPrivada(string remetenteId, string remetenteNome, string destinatarioId, string texto, string? respostaAId, List<Anexo>? anexos = null)
     {
         if (!await SaoAmigos(remetenteId, destinatarioId)) return null;
 
-        var nova = new Mensagem { RemetenteId = remetenteId, DestinatarioId = destinatarioId, Texto = texto };
+        var nova = new Mensagem { RemetenteId = remetenteId, DestinatarioId = destinatarioId, Texto = texto, Anexos = anexos ?? [] };
         nova.RespostaAId = await RespostaValida(nova, respostaAId);
         await _mensagemRepositorio.Criar(nova);
         return ParaResponse(nova, remetenteNome);
@@ -56,11 +56,11 @@ public class MensagemService : IMensagemService
         return await _mensagemRepositorio.ListarPorChat(chatId);
     }
 
-    public async Task<MensagemResponse?> EnviarNoChat(string remetenteId, string remetenteNome, string chatId, string texto, string? respostaAId)
+    public async Task<MensagemResponse?> EnviarNoChat(string remetenteId, string remetenteNome, string chatId, string texto, string? respostaAId, List<Anexo>? anexos = null)
     {
         if (!await PodeAcessarChat(remetenteId, chatId)) return null;
 
-        var nova = new Mensagem { RemetenteId = remetenteId, ChatId = chatId, Texto = texto };
+        var nova = new Mensagem { RemetenteId = remetenteId, ChatId = chatId, Texto = texto, Anexos = anexos ?? [] };
         nova.RespostaAId = await RespostaValida(nova, respostaAId);
         var mencionados = await BuscarMencionados(chatId, texto);
         mencionados.Remove(remetenteId);
@@ -69,6 +69,12 @@ public class MensagemService : IMensagemService
         await _mensagemRepositorio.Criar(nova);
         if (mencionados.Count > 0) await _hub.Clients.Users(mencionados).SendAsync("Mencionado");
         return ParaResponse(nova, remetenteNome);
+    }
+
+    public async Task<Anexo?> ObterAnexo(string usuarioId, string anexoId)
+    {
+        var anexo = await _mensagemRepositorio.ObterAnexo(anexoId);
+        return anexo is not null && await ObterDaMinhaConversa(usuarioId, anexo.MensagemId) is not null ? anexo : null;
     }
 
     public async Task<MensagemResponse?> Reagir(string usuarioId, string mensagemId, string emoji)
@@ -146,7 +152,8 @@ public class MensagemService : IMensagemService
         RemetenteNome = remetenteNome,
         Texto = mensagem.Texto,
         EnviadaEm = mensagem.EnviadaEm,
-        RespostaAId = mensagem.RespostaAId
+        RespostaAId = mensagem.RespostaAId,
+        Anexos = mensagem.Anexos.OrderBy(a => a.Nome).Select(a => new AnexoResponse { Id = a.Id, Nome = a.Nome, Tipo = a.Tipo, Tamanho = a.Tamanho }).ToList()
     };
 
     private async Task<bool> SaoAmigos(string usuarioId1, string usuarioId2)

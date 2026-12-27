@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PinOff, X } from "lucide-react";
+import { resumo } from "@/services/anexoService";
 import { MensagemSalva } from "@/services/chatPrivadoService";
 import { contem } from "@/services/texto";
 import Avatar from "../Avatar";
@@ -17,7 +18,7 @@ export default function PainelMensagens({ tipo, mensagens, onIr, onDesafixar, on
 }) {
     const [busca, setBusca] = useState("");
     const buscando = tipo === "buscar";
-    const achadas = (buscando ? mensagens.filter((m) => busca.trim() && contem(m.texto, busca)) : mensagens).toReversed();
+    const achadas = (buscando ? mensagens.filter((m) => busca.trim() && contem(resumo(m), busca)) : mensagens).toReversed();
     const vazio = !buscando ? "Nenhuma mensagem fixada. Passe o mouse em uma mensagem e clique no alfinete."
         : busca.trim() ? "Nenhuma mensagem encontrada" : "Digite para buscar nesta conversa";
 
@@ -56,7 +57,7 @@ export default function PainelMensagens({ tipo, mensagens, onIr, onDesafixar, on
                                         <span className="truncate text-sm font-medium text-texto">{m.remetenteNome}</span>
                                         <span className="shrink-0 text-xs tabular-nums text-texto-3">{new Date(m.enviadaEm).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</span>
                                     </span>
-                                    <span className="line-clamp-3 break-words text-sm text-texto-2">{m.texto}</span>
+                                    <span className="line-clamp-3 break-words text-sm text-texto-2">{resumo(m)}</span>
                                 </span>
                             </button>
                             {!buscando && (

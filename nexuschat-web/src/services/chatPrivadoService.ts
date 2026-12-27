@@ -1,5 +1,6 @@
 import * as signalR from "@microsoft/signalr";
 import { jwtDecode } from "jwt-decode";
+import { Anexo } from "@/services/anexoService";
 import { expulsar, fetchAutenticado, obterTokenValido } from "@/services/authService";
 
 export interface MensagemSalva {
@@ -13,6 +14,7 @@ export interface MensagemSalva {
     editadaEm: string | null;
     respostaAId: string | null;
     reacoes: { emoji: string; usuarioId: string }[];
+    anexos: Anexo[];
 }
 
 let connection: signalR.HubConnection | null = null;

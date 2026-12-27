@@ -42,7 +42,8 @@ public class MensagemRepositorio : IMensagemRepositorio
                 EnviadaEm = m.EnviadaEm,
                 EditadaEm = m.EditadaEm,
                 RespostaAId = m.RespostaAId,
-                Reacoes = m.Reacoes.Select(r => new ReacaoResponse { Emoji = r.Emoji, UsuarioId = r.UsuarioId }).ToList()
+                Reacoes = m.Reacoes.Select(r => new ReacaoResponse { Emoji = r.Emoji, UsuarioId = r.UsuarioId }).ToList(),
+                Anexos = m.Anexos.OrderBy(a => a.Nome).Select(a => new AnexoResponse { Id = a.Id, Nome = a.Nome, Tipo = a.Tipo, Tamanho = a.Tamanho }).ToList()
             })
             .ToListAsync();
     }
@@ -61,6 +62,11 @@ public class MensagemRepositorio : IMensagemRepositorio
     public async Task<MensagemResponse> ObterResponse(string mensagemId)
     {
         return (await Listar(m => m.Id == mensagemId)).Single();
+    }
+
+    public Task<Anexo?> ObterAnexo(string anexoId)
+    {
+        return _db.Anexos.AsNoTracking().FirstOrDefaultAsync(a => a.Id == anexoId);
     }
 
     public Task Salvar()

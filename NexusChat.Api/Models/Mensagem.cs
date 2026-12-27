@@ -25,4 +25,5 @@ public class Mensagem
 
     public List<Mencao> Mencoes { get; set; } = new();
     public List<Reacao> Reacoes { get; set; } = new();
+    public List<Anexo> Anexos { get; set; } = new();
 }

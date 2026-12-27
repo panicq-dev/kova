@@ -301,6 +301,39 @@ namespace NexusChat.Migrations
                     b.ToTable("Amizades");
                 });
 
+            modelBuilder.Entity("NexusChat.Models.Anexo", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<byte[]>("Dados")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("MensagemId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<int>("Tamanho")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MensagemId");
+
+                    b.ToTable("Anexos");
+                });
+
             modelBuilder.Entity("NexusChat.Models.Cargo", b =>
                 {
                     b.Property<string>("Id")
@@ -623,6 +656,17 @@ namespace NexusChat.Migrations
                     b.Navigation("Solicitante");
                 });
 
+            modelBuilder.Entity("NexusChat.Models.Anexo", b =>
+                {
+                    b.HasOne("NexusChat.Models.Mensagem", "Mensagem")
+                        .WithMany("Anexos")
+                        .HasForeignKey("MensagemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Mensagem");
+                });
+
             modelBuilder.Entity("NexusChat.Models.Cargo", b =>
                 {
                     b.HasOne("NexusChat.Models.Servidor", "Servidor")
@@ -776,6 +820,8 @@ namespace NexusChat.Migrations
 
             modelBuilder.Entity("NexusChat.Models.Mensagem", b =>
                 {
+                    b.Navigation("Anexos");
+
                     b.Navigation("Mencoes");
 
                     b.Navigation("Reacoes");

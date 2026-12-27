@@ -12,4 +12,5 @@ public class MensagemResponse
     public DateTime? EditadaEm { get; set; }
     public string? RespostaAId { get; set; }
     public List<ReacaoResponse> Reacoes { get; set; } = new();
+    public List<AnexoResponse> Anexos { get; set; } = new();
 }

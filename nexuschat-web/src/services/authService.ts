@@ -186,7 +186,8 @@ export async function fetchAutenticado(
         fetch(`${API_URL}${endpoint}`, {
             ...options,
             headers: {
-                "Content-Type": "application/json",
+                // em formulários o navegador define o tipo, com o separador dos arquivos
+                ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
                 ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
                 ...options.headers,
             },

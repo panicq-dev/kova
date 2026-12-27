@@ -1,10 +1,12 @@
 "use client";
 
 import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
-import { Hash, SendHorizontal } from "lucide-react";
+import { Hash, Plus, SendHorizontal } from "lucide-react";
 import { chatService } from "@/services/chatGeralService";
 import { chatPrivado, MensagemSalva } from "@/services/chatPrivadoService";
 import { Chat, Membro } from "@/services/servidorService";
+import { enviarAnexos } from "@/services/anexoService";
+import { useAnexos } from "./Anexos";
 import AvisoResposta from "./AvisoResposta";
 import CampoComMencoes from "./CampoComMencoes";
 import ListaMensagens from "./ListaMensagens";
@@ -26,6 +28,9 @@ export default function ChatServidor({ chat, membros, boasVindas, onAbrirPerfil 
     const [texto, setTexto] = useState("");
     const [erroEnvio, setErroEnvio] = useState("");
     const [respondendo, setRespondendo] = useState<MensagemSalva | null>(null);
+    const [enviando, setEnviando] = useState(false);
+    const anexos = useAnexos();
+    const podeEnviar = status === "conectado" && !enviando && (!!texto.trim() || anexos.arquivos.length > 0);
     const formulario = useRef<HTMLFormElement>(null);
 
     function responder(mensagem: MensagemSalva) {
@@ -74,16 +79,20 @@ export default function ChatServidor({ chat, membros, boasVindas, onAbrirPerfil 
 
     async function enviar(e: FormEvent) {
         e.preventDefault();
-        if (status !== "conectado" || !texto.trim()) return;
+        if (!podeEnviar) return;
 
         setErroEnvio("");
+        setEnviando(true);
         try {
-            await chatService.sendMessage(chatId, texto.trim(), respondendo?.id);
+            if (anexos.arquivos.length > 0) await enviarAnexos({ chatId }, texto.trim(), anexos.arquivos, respondendo?.id);
+            else await chatService.sendMessage(chatId, texto.trim(), respondendo?.id);
+            anexos.limpar();
             setRespondendo(null);
             setTexto("");
         } catch {
             setErroEnvio("Falha ao enviar a mensagem.");
         }
+        setEnviando(false);
     }
 
     return (
@@ -109,10 +118,15 @@ export default function ChatServidor({ chat, membros, boasVindas, onAbrirPerfil 
                 </div>
             </div>
 
-            <form ref={formulario} className="shrink-0 px-4 pb-6" onSubmit={enviar}>
+            <form ref={formulario} className="shrink-0 px-4 pb-6" onSubmit={enviar} onPaste={anexos.aoColar}>
                 {respondendo && <AvisoResposta mensagem={respondendo} onCancelar={() => setRespondendo(null)} />}
                 {erroEnvio && <p role="alert" className="mb-2 text-sm text-erro">{erroEnvio}</p>}
+                {anexos.campo}
+                {enviando && anexos.arquivos.length > 0 && <p role="status" className="mb-2 text-xs text-texto-3">Enviando anexos…</p>}
                 <div className="flex h-12 items-center rounded-lg border border-linha bg-superficie px-3 transition-colors focus-within:border-destaque">
+                    <button type="button" onClick={() => anexos.escolher()} aria-label="Anexar" title="Anexar" className="mr-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-texto-3 transition-colors hover:bg-elevado hover:text-texto">
+                        <Plus size={18} strokeWidth={1.5} />
+                    </button>
                     <CampoComMencoes
                         texto={texto}
                         onMudar={setTexto}
@@ -124,7 +138,7 @@ export default function ChatServidor({ chat, membros, boasVindas, onAbrirPerfil 
                         type="submit"
                         aria-label="Enviar"
                         title="Enviar"
-                        disabled={status !== "conectado" || !texto.trim()}
+                        disabled={!podeEnviar}
                         className="ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-destaque-texto transition-colors hover:bg-elevado disabled:text-texto-3 disabled:hover:bg-transparent"
                     >
                         <SendHorizontal size={18} strokeWidth={1.5} />

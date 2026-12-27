@@ -10,6 +10,7 @@ public interface IMensagemRepositorio
     Task Criar(Mensagem mensagem);
     Task<Mensagem?> ObterPorId(string mensagemId);
     Task<MensagemResponse> ObterResponse(string mensagemId);
+    Task<Anexo?> ObterAnexo(string anexoId);
     Task Salvar();
     Task AlternarReacao(string mensagemId, string usuarioId, string emoji);
     Task<Dictionary<string, string>> BuscarMembrosPorNome(string chatId, List<string> nomes);

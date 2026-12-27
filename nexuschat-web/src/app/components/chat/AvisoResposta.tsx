@@ -1,11 +1,12 @@
 import { X } from "lucide-react";
+import { resumo } from "@/services/anexoService";
 import { MensagemSalva } from "@/services/chatPrivadoService";
 
 export default function AvisoResposta({ mensagem, onCancelar }: { mensagem: MensagemSalva; onCancelar: () => void }) {
     return (
         <div className="mb-2 flex items-center gap-2 rounded-lg bg-superficie py-1 pl-3 pr-1 text-sm text-texto-2">
             <p className="min-w-0 flex-1 truncate">
-                Respondendo a <span className="font-medium text-texto">{mensagem.remetenteNome}</span>: {mensagem.texto}
+                Respondendo a <span className="font-medium text-texto">{mensagem.remetenteNome}</span>: {resumo(mensagem)}
             </p>
             <button
                 type="button"

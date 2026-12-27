@@ -20,6 +20,7 @@ public class AppDbContext :  IdentityDbContext<Usuario>
     public DbSet<Categoria> Categorias { get; set; }
     public DbSet<Mencao> Mencoes { get; set; }
     public DbSet<Reacao> Reacoes { get; set; }
+    public DbSet<Anexo> Anexos { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

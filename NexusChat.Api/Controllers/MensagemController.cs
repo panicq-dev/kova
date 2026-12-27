@@ -1,6 +1,10 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using NexusChat.DTOs.Request;
+using NexusChat.Hubs;
+using NexusChat.Models;
 using NexusChat.Services;
 
 namespace NexusChat.Controllers;
@@ -11,10 +15,12 @@ namespace NexusChat.Controllers;
 public class MensagemController : ControllerBase
 {
     private readonly MensagemService _mensagemService;
+    private readonly IHubContext<ChatHub> _hub;
 
-    public MensagemController(MensagemService mensagemService)
+    public MensagemController(MensagemService mensagemService, IHubContext<ChatHub> hub)
     {
         _mensagemService = mensagemService;
+        _hub = hub;
     }
 
     [HttpGet("{amigoId}")]
@@ -39,6 +45,61 @@ public class MensagemController : ControllerBase
         if (mensagens is null) return Forbid();
 
         return Ok(mensagens);
+    }
+
+    [HttpPost("anexos")]
+    [RequestSizeLimit(Anexo.TamanhoMaximo + 1024 * 1024)]
+    public async Task<IActionResult> EnviarAnexos([FromForm] EnviarAnexosRequest pedido)
+    {
+        var meuId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        var nome = User.FindFirstValue("name");
+        if (meuId is null || nome is null) return Unauthorized();
+        if (pedido.ChatId is null == pedido.DestinatarioId is null) return BadRequest("Informe o chat ou o destinatário.");
+        if (pedido.Arquivos.Sum(a => a.Length) > Anexo.TamanhoMaximo) return BadRequest("Os arquivos passam de 10 MB.");
+
+        var anexos = new List<Anexo>();
+        foreach (var arquivo in pedido.Arquivos)
+        {
+            using var dados = new MemoryStream();
+            await arquivo.CopyToAsync(dados);
+            var nomeDoArquivo = Path.GetFileName(arquivo.FileName);
+            anexos.Add(new Anexo
+            {
+                Nome = nomeDoArquivo.Length > 255 ? nomeDoArquivo[^255..] : nomeDoArquivo,
+                Tipo = Anexo.Imagens.Contains(arquivo.ContentType) ? arquivo.ContentType : "application/octet-stream",
+                Tamanho = (int)arquivo.Length,
+                Dados = dados.ToArray()
+            });
+        }
+
+        var texto = pedido.Texto?.Trim() ?? "";
+        if (pedido.ChatId is { } chatId)
+        {
+            var noChat = await _mensagemService.EnviarNoChat(meuId, nome, chatId, texto, pedido.RespostaAId, anexos);
+            if (noChat is null) return Forbid();
+            await _hub.Clients.Group(chatId).SendAsync("ReceberMensagemGeral", noChat);
+            return Ok(noChat);
+        }
+
+        var privada = await _mensagemService.EnviarPrivada(meuId, nome, pedido.DestinatarioId!, texto, pedido.RespostaAId, anexos);
+        if (privada is null) return Forbid();
+        await _hub.Clients.Users(pedido.DestinatarioId!, meuId).SendAsync("ReceberMensagem", privada);
+        return Ok(privada);
+    }
+
+    [HttpGet("anexo/{anexoId}")]
+    public async Task<IActionResult> BaixarAnexo(string anexoId)
+    {
+        var meuId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        if (meuId is null) return Unauthorized();
+
+        var anexo = await _mensagemService.ObterAnexo(meuId, anexoId);
+        if (anexo is null) return NotFound();
+
+        Response.Headers.XContentTypeOptions = "nosniff";
+        Response.Headers.CacheControl = "private, max-age=86400";
+        Response.Headers.Vary = "Authorization, Origin";
+        return File(anexo.Dados, anexo.Tipo, anexo.Nome);
     }
 
     [HttpGet("mencoes")]
