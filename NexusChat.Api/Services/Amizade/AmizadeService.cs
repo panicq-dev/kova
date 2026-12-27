@@ -105,6 +105,7 @@ public class AmizadeService : IAmizadeService
         };
 
         await _amizadeRepositorio.CriarPedido(novaAmizade);
+        await AvisarPedidos(novaAmizade);
 
         return new SolicitacaoAmizadeResponse
         {
@@ -182,7 +183,7 @@ public class AmizadeService : IAmizadeService
 
         await _amizadeRepositorio.Atualizar(amizade);
 
-        await _hub.Clients.User(amizade.SolicitanteId).SendAsync("AmizadeAceita");
+        await _hub.Clients.Users(amizade.SolicitanteId, amizade.DestinatarioId).SendAsync("AmizadeAceita");
 
         return new SolicitacaoAmizadeResponse
         {
@@ -192,15 +193,15 @@ public class AmizadeService : IAmizadeService
         };
     }
 
-    public async Task<SolicitacaoAmizadeResponse> RecusarAmizade(string amizadeId, string destinatarioId)
+    public async Task<SolicitacaoAmizadeResponse> RecusarAmizade(string amizadeId, string usuarioId)
     {
-        if (string.IsNullOrWhiteSpace(amizadeId) || string.IsNullOrWhiteSpace(destinatarioId))
+        if (string.IsNullOrWhiteSpace(amizadeId) || string.IsNullOrWhiteSpace(usuarioId))
         {
             return new SolicitacaoAmizadeResponse
             {
                 Sucesso = false,
                 Codigo = "DADOS_INVALIDOS",
-                Mensagem = "Os identificadores de destinatarioId e amizadeId são obrigatórios."
+                Mensagem = "Os identificadores de usuarioId e amizadeId são obrigatórios."
             };
         }
 
@@ -215,7 +216,8 @@ public class AmizadeService : IAmizadeService
             };
         }
 
-        if (amizade.DestinatarioId != destinatarioId)
+        // quem recebeu recusa, quem enviou cancela
+        if (amizade.DestinatarioId != usuarioId && amizade.SolicitanteId != usuarioId)
         {
             return new SolicitacaoAmizadeResponse
             {
@@ -256,6 +258,7 @@ public class AmizadeService : IAmizadeService
         }
 
         await _amizadeRepositorio.Remover(amizade);
+        await AvisarPedidos(amizade);
 
         return new SolicitacaoAmizadeResponse
         {
@@ -303,27 +306,25 @@ public class AmizadeService : IAmizadeService
         return amigos;
     }
 
-    public async Task<List<PedidoAmizadeResponse>> ListarPedidosRecebidos(string usuarioId)
+    public async Task<List<PedidoAmizadeResponse>> ListarPedidos(string usuarioId)
     {
-        var amizades = await _amizadeRepositorio.ObterPedidosRecebidos(usuarioId);
-        var pedidos = new List<PedidoAmizadeResponse>();
-
-        foreach (var amizade in amizades)
+        return (await _amizadeRepositorio.ObterPedidosPendentes(usuarioId)).Select(amizade =>
         {
-            var solicitante = await _usuarioRepositorio.ObterPorId(amizade.SolicitanteId);
-
-            if (solicitante is not null)
+            var enviado = amizade.SolicitanteId == usuarioId;
+            var outro = enviado ? amizade.Destinatario : amizade.Solicitante;
+            return new PedidoAmizadeResponse
             {
-                pedidos.Add(new PedidoAmizadeResponse
-                {
-                    AmizadeId = amizade.Id,
-                    SolicitanteId = solicitante.Id,
-                    SolicitanteNome = solicitante.UserName ?? string.Empty,
-                    CriadoEm = amizade.CriadoEm
-                });
-            }
-        }
-
-        return pedidos;
+                AmizadeId = amizade.Id,
+                UsuarioId = outro.Id,
+                Nome = outro.UserName ?? string.Empty,
+                Cor = outro.Cor,
+                CorSecundaria = outro.CorSecundaria,
+                Enviado = enviado,
+                CriadoEm = amizade.CriadoEm
+            };
+        }).ToList();
     }
+
+    private Task AvisarPedidos(Amizade amizade) =>
+        _hub.Clients.Users(amizade.SolicitanteId, amizade.DestinatarioId).SendAsync("PedidosMudaram");
 }

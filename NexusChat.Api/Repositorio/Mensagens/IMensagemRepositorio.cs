@@ -17,6 +17,7 @@ public interface IMensagemRepositorio
     Task Salvar();
     Task AlternarReacao(string mensagemId, string usuarioId, string emoji);
     Task<Dictionary<string, string>> BuscarMembrosPorNome(string chatId, List<string> nomes);
-    Task<List<MencoesResponse>> ListarMencoes(string usuarioId);
-    Task ExcluirMencoes(string usuarioId, string chatId);
+    Task<List<string>> ListarMembrosDoChat(string chatId);
+    Task<List<NaoLidasResponse>> ListarNaoLidas(string usuarioId);
+    Task MarcarComoLida(string usuarioId, string conversaId);
 }

@@ -1,6 +1,7 @@
 import * as signalR from "@microsoft/signalr";
 import {fetchAutenticado, obterTokenValido, renovarSessao} from "@/services/authService";
-import {AmigoResponse, Status, UsuarioResponse} from "@/types/usuario";
+import {MensagemSalva} from "@/services/chatPrivadoService";
+import {AmigoResponse, Status, Visual} from "@/types/usuario";
 
 export interface SolicitacaoAmizadeResponse {
     sucesso: boolean,
@@ -46,15 +47,16 @@ export async function desfazerAmizade(amigoId: string): Promise<void> {
     if (!response.ok) throw new Error("Não foi possível desfazer a amizade.");
 }
 
-interface PedidoAmizadeResponse {
+export interface PedidoAmizade extends Visual {
     amizadeId: string;
-    solicitanteId: string;
-    solicitanteNome: string;
+    usuarioId: string;
+    nome: string;
+    enviado: boolean;
     criadoEm: string;
 }
 
-export async function listarPedidosRecebidos(): Promise<PedidoAmizadeResponse[]> {
-    const response = await fetchAutenticado("/api/amizade/pedidos-recebidos", {
+export async function listarPedidos(): Promise<PedidoAmizade[]> {
+    const response = await fetchAutenticado("/api/amizade/pedidos", {
         method: "GET",
     });
 
@@ -62,7 +64,7 @@ export async function listarPedidosRecebidos(): Promise<PedidoAmizadeResponse[]>
         throw new Error("Erro ao listar pedidos.");
     }
 
-    const data: PedidoAmizadeResponse[] = await response.json();
+    const data: PedidoAmizade[] = await response.json();
     return data;
 }
 
@@ -86,11 +88,13 @@ function renovarSeRecusado(erro: unknown) {
     if (String(erro).includes("401")) renovarSessao();
 }
 
-export function ouvirAvisos({ aoAceitarAmizade, aoDesfazerAmizade, aoMudarPresenca, aoMencionar, aoMudarServidores, aoMudarPerfil, aoReceberChamada, aoAtenderChamada, aoEncerrarChamada, aoConectar }: {
+export function ouvirAvisos({ aoAceitarAmizade, aoDesfazerAmizade, aoMudarPedidos, aoMudarPresenca, aoReceberPrivada, aoReceberNoServidor, aoMudarServidores, aoMudarPerfil, aoReceberChamada, aoAtenderChamada, aoEncerrarChamada, aoConectar }: {
     aoAceitarAmizade: () => void;
     aoDesfazerAmizade: (amigoId: string) => void;
+    aoMudarPedidos: () => void;
     aoMudarPresenca: (usuarioId: string, status: Status, recado: string | null) => void;
-    aoMencionar: () => void;
+    aoReceberPrivada: (mensagem: MensagemSalva) => void;
+    aoReceberNoServidor: (chatId: string, servidorId: string, mencionado: boolean) => void;
     aoMudarServidores: () => void;
     aoMudarPerfil: () => void;
     aoReceberChamada: (amigoId: string, nome: string) => void;
@@ -112,7 +116,9 @@ export function ouvirAvisos({ aoAceitarAmizade, aoDesfazerAmizade, aoMudarPresen
     conexao.on("AmizadeAceita", aoAceitarAmizade);
     conexao.on("AmizadeDesfeita", aoDesfazerAmizade);
     conexao.on("PresencaMudou", aoMudarPresenca);
-    conexao.on("Mencionado", aoMencionar);
+    conexao.on("PedidosMudaram", aoMudarPedidos);
+    conexao.on("ReceberMensagem", aoReceberPrivada);
+    conexao.on("MensagemNoServidor", aoReceberNoServidor);
     conexao.on("ServidoresMudaram", aoMudarServidores);
     conexao.on("PerfilMudou", aoMudarPerfil);
     conexao.on("ChamadaRecebida", aoReceberChamada);

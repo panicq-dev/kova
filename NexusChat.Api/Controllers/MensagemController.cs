@@ -123,22 +123,21 @@ public class MensagemController : ControllerBase
         return File(anexo.Dados, anexo.Tipo, anexo.Nome);
     }
 
-    [HttpGet("mencoes")]
-    public async Task<IActionResult> ListarMencoes()
+    [HttpGet("nao-lidas")]
+    public async Task<IActionResult> ListarNaoLidas()
     {
         var meuId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
         if (meuId is null) return Unauthorized();
 
-        return Ok(await _mensagemService.ListarMencoes(meuId));
+        return Ok(await _mensagemService.ListarNaoLidas(meuId));
     }
 
-    [HttpDelete("mencoes/{chatId}")]
-    public async Task<IActionResult> LerMencoes(string chatId)
+    [HttpDelete("nao-lidas/{conversaId}")]
+    public async Task<IActionResult> Ler(string conversaId)
     {
         var meuId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
         if (meuId is null) return Unauthorized();
 
-        await _mensagemService.LerMencoes(meuId, chatId);
-        return NoContent();
+        return await _mensagemService.Ler(meuId, conversaId) ? NoContent() : Forbid();
     }
 }

@@ -11,6 +11,7 @@ public interface IServidorRepositorio
     Task<Servidor?> BuscarPorCodigo(string codigo);
     Task<Servidor?> BuscarPorId(string servidorId);
     Task<List<Usuario>> BuscarMembros(string servidorId);
+    Task MarcarChatsComoLidos(string usuarioId, string servidorId);
     Task<bool> RemoverMembro(string servidorId, string membroId);
     Task Excluir(Servidor servidor);
     Task<List<Cargo>> ListarCargos(string servidorId);

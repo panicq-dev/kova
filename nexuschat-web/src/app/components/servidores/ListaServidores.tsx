@@ -3,19 +3,19 @@
 import { FormEvent, useRef, useState } from "react";
 import { Camera, Plus, X } from "lucide-react";
 import IconeServidor from "./IconeServidor";
-import ContadorMencoes, { somarMencoes } from "../ContadorMencoes";
-import { MencoesDoChat } from "@/services/mencaoService";
+import Contador, { somar } from "../Contador";
+import { NaoLidas } from "@/services/naoLidasService";
 import { criarServidor, Servidor } from "@/services/servidorService";
 
 export default function ListaServidores({
     servidores,
-    mencoes,
+    naoLidas,
     ativoId,
     onSelecionar,
     onCriar,
 }: {
     servidores: Servidor[];
-    mencoes: MencoesDoChat[];
+    naoLidas: NaoLidas[];
     ativoId?: string;
     onSelecionar: (servidor: Servidor) => void;
     onCriar: (servidor: Servidor) => void;
@@ -48,10 +48,13 @@ export default function ListaServidores({
 
     return (
         <>
-            <div className="flex min-h-0 flex-col items-center gap-2 overflow-y-auto">
-                {servidores.map((s) => (
+            <div className="flex min-h-0 w-full flex-col items-center gap-2 overflow-y-auto">
+                {servidores.map((s) => {
+                    const doServidor = naoLidas.filter((n) => n.servidorId === s.id);
+                    return (
+                    <div key={s.id} className="relative flex w-full shrink-0 justify-center">
+                    {doServidor.length > 0 && <span role="img" aria-label="Mensagens não lidas" className="absolute left-0 top-1/2 h-3 w-1 -translate-y-1/2 rounded-r-full bg-texto" />}
                     <button
-                        key={s.id}
                         type="button"
                         aria-label={s.nome}
                         title={s.nome}
@@ -60,12 +63,16 @@ export default function ListaServidores({
                         className="relative rounded-2xl border-2 border-transparent aria-[current=true]:border-texto"
                     >
                         <IconeServidor servidor={s} />
-                        <ContadorMencoes
-                            total={somarMencoes(mencoes.filter((m) => m.servidorId === s.id))}
+                        <Contador
+                            total={somar(doServidor, "mencoes")}
+                            um="menção não lida"
+                            varios="menções não lidas"
                             className="absolute -bottom-0.5 -right-0.5 ring-2 ring-fundo"
                         />
                     </button>
-                ))}
+                    </div>
+                    );
+                })}
             </div>
 
             <button

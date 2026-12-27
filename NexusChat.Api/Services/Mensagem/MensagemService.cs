@@ -106,7 +106,7 @@ public class MensagemService : IMensagemService
         nova.Mencoes.AddRange(mencionados.Select(id => new Mencao { UsuarioId = id }));
 
         await _mensagemRepositorio.Criar(nova);
-        if (mencionados.Count > 0) await _hub.Clients.Users(mencionados).SendAsync("Mencionado");
+        await AvisarNoServidor(remetenteId, chatId, mencionados);
         return ParaResponse(nova, remetenteNome);
     }
 
@@ -159,14 +159,26 @@ public class MensagemService : IMensagemService
         return mesmaConversa ? original.Id : null;
     }
 
-    public Task<List<MencoesResponse>> ListarMencoes(string usuarioId)
+    public Task<List<NaoLidasResponse>> ListarNaoLidas(string usuarioId)
     {
-        return _mensagemRepositorio.ListarMencoes(usuarioId);
+        return _mensagemRepositorio.ListarNaoLidas(usuarioId);
     }
 
-    public Task LerMencoes(string usuarioId, string chatId)
+    public async Task<bool> Ler(string usuarioId, string conversaId)
     {
-        return _mensagemRepositorio.ExcluirMencoes(usuarioId, chatId);
+        if (!await PodeAcessarChat(usuarioId, conversaId) && !await SaoAmigos(usuarioId, conversaId)) return false;
+
+        await _mensagemRepositorio.MarcarComoLida(usuarioId, conversaId);
+        return true;
+    }
+
+    private async Task AvisarNoServidor(string remetenteId, string chatId, HashSet<string> mencionados)
+    {
+        if (await _chatRepositorio.Buscar(chatId) is not { } chat) return;
+
+        var outros = (await _mensagemRepositorio.ListarMembrosDoChat(chatId)).Where(id => id != remetenteId && !mencionados.Contains(id)).ToList();
+        await _hub.Clients.Users(outros).SendAsync("MensagemNoServidor", chatId, chat.ServidorId, false);
+        await _hub.Clients.Users(mencionados).SendAsync("MensagemNoServidor", chatId, chat.ServidorId, true);
     }
 
     private async Task<HashSet<string>> BuscarMencionados(string chatId, string texto)

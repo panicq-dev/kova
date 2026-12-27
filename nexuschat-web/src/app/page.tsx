@@ -2,8 +2,8 @@
 
 import { CSSProperties, useEffect, useEffectEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { lerMencoes, listarMencoes, MencoesDoChat } from "@/services/mencaoService";
-import { listarAmigos, ouvirAvisos } from "@/services/amigoService";
+import { listarNaoLidas, marcarComoLida, NaoLidas } from "@/services/naoLidasService";
+import { listarAmigos, listarPedidos, ouvirAvisos, PedidoAmizade } from "@/services/amigoService";
 import { chatPrivado } from "@/services/chatPrivadoService";
 import { buscarUsuarioPorId, salvarStatus } from "@/services/usuarioService";
 import { atalhoDe } from "@/services/atalho";
@@ -11,7 +11,6 @@ import { alternarAudio, alternarMicrofone, usePreferencias } from "@/services/pr
 import { contem } from "@/services/texto";
 import { AmigoResponse, Status, STATUS, Visual } from "@/types/usuario";
 import ChamadaDeVoz from "./components/ChamadaDeVoz";
-import BotaoVoltar from "./components/BotaoVoltar";
 import ChamadaRecebida from "./components/ChamadaRecebida";
 import ChatPrivado from "./components/chat/ChatPrivado";
 import { Aviso } from "./components/chat/ListaMensagens";
@@ -23,13 +22,12 @@ import PainelMembros from "./components/servidores/PainelMembros";
 import { encerrarChamada, ligarPara } from "@/services/chamadaService";
 import { Chat, entrarNaVoz, listarMembros, listarServidores, Membro, Permissao, pode, Servidor } from "@/services/servidorService";
 import Avatar, { Visuais } from "./components/Avatar";
-import { somarMencoes } from "./components/ContadorMencoes";
+import Contador, { somar } from "./components/Contador";
 import PerfilUsuario, { AbrirPerfil } from "./components/PerfilUsuario";
 import PreviaConversa from "./components/PreviaConversa";
 import { corDoServidor } from "./components/servidores/IconeServidor";
 import ListaServidores from "./components/servidores/ListaServidores";
-import BuscarAmigo from "./components/amigos/BuscarAmigo";
-import PedidosRecebidos from "./components/amigos/PedidosRecebidos";
+import TelaAmigos from "./components/amigos/TelaAmigos";
 import { MessageCircle, Mic, MicOff, Headphones, HeadphoneOff, Settings, Search, Users, X } from "lucide-react";
 
 function TelaVazia() {
@@ -43,24 +41,6 @@ function TelaVazia() {
                 <p className="mt-2 text-sm text-texto-2">
                     Escolha um amigo na lista para abrir a conversa
                 </p>
-            </div>
-        </div>
-    );
-}
-
-function TelaAmigos({ aoAceitar, onVoltar }: { aoAceitar: () => void; onVoltar: () => void }) {
-    return (
-        <div className="flex h-full flex-col bg-fundo">
-            <header className="flex h-12 shrink-0 items-center gap-2 border-b border-linha px-4">
-                <BotaoVoltar onVoltar={onVoltar} />
-                <Users size={18} strokeWidth={1.5} className="text-texto-3" />
-                <span className="text-sm font-medium">Amigos</span>
-            </header>
-            <div className="flex-1 overflow-y-auto">
-                <div className="flex max-w-xl flex-col gap-10 p-8 max-md:p-4">
-                    <BuscarAmigo />
-                    <PedidosRecebidos aoAceitar={aoAceitar} />
-                </div>
             </div>
         </div>
     );
@@ -179,13 +159,34 @@ export default function Home() {
         setPerfil(null);
     }
 
-    const [mencoes, setMencoes] = useState<MencoesDoChat[]>([]);
+    const [naoLidasSalvas, setNaoLidas] = useState<NaoLidas[]>([]);
+    const [pedidos, setPedidos] = useState<PedidoAmizade[]>([]);
     const [visivel, setVisivel] = useState(true);
-    const chatId = chat?.id;
-    const totalMencoes = somarMencoes(mencoes);
+    const escondida = verLista && typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+    const conversaId = servidor ? chat?.id : selecionado?.id;
+    const lendoId = visivel && !escondida ? conversaId : undefined;
+    const lendo = naoLidasSalvas.find((n) => n.conversaId === lendoId);
+    const naoLidas = naoLidasSalvas.filter((n) => n !== lendo);
+    const privadas = naoLidas.filter((n) => !n.servidorId);
+    const pedidosRecebidos = pedidos.filter((p) => !p.enviado).length;
+    const novidadesPrivadas = somar(privadas, "total") + pedidosRecebidos;
+    const novidades = novidadesPrivadas + somar(naoLidas, "mencoes");
 
-    function carregarMencoes() {
-        listarMencoes().then(setMencoes).catch(console.error);
+    function carregarNaoLidas() {
+        listarNaoLidas().then(setNaoLidas).catch(console.error);
+    }
+
+    function carregarPedidos() {
+        listarPedidos().then(setPedidos).catch(console.error);
+    }
+
+    function contarNova(conversaId: string, servidorId: string | null, mencionado: boolean) {
+        setNaoLidas((atuais) => {
+            const antes = atuais.find((n) => n.conversaId === conversaId);
+            return [...atuais.filter((n) => n !== antes), {
+                conversaId, servidorId, total: (antes?.total ?? 0) + 1, mencoes: (antes?.mencoes ?? 0) + (mencionado ? 1 : 0),
+            }];
+        });
     }
 
     useEffect(() => {
@@ -195,17 +196,17 @@ export default function Home() {
     }, []);
 
     useEffect(() => {
-        const escondido = verLista && window.matchMedia("(max-width: 767px)").matches;
-        if (!chatId || !visivel || escondido || !mencoes.some((m) => m.chatId === chatId)) return;
-        lerMencoes(chatId)
-            .then(() => setMencoes((atuais) => atuais.filter((m) => m.chatId !== chatId)))
+        if (!lendo) return;
+        // se chegar outra durante o pedido, ela entra como um item novo e é lida em seguida
+        marcarComoLida(lendo.conversaId)
+            .then(() => setNaoLidas((atuais) => atuais.filter((n) => n !== lendo)))
             .catch(console.error);
-    }, [chatId, visivel, verLista, mencoes]);
+    }, [lendo]);
 
     useEffect(() => {
-        document.title = totalMencoes > 0 ? `(${totalMencoes}) Kova` : "Kova";
+        document.title = novidades > 0 ? `(${novidades}) Kova` : "Kova";
         return () => { document.title = "Kova"; };
-    }, [totalMencoes]);
+    }, [novidades]);
 
     function abrirServidor(novo: Servidor) {
         if (novo.id === servidorId) return;
@@ -275,6 +276,7 @@ export default function Home() {
 
     const aoDesfazerAmizade = useEffectEvent((id: string) => {
         setAmigos((atuais) => atuais.filter((a) => a.id !== id));
+        setNaoLidas((atuais) => atuais.filter((n) => n.conversaId !== id));
         setTocando((atual) => (atual?.id === id ? null : atual));
         setChamada((atual) => (atual?.id === id ? null : atual));
         if (selecionado?.id !== id) return;
@@ -344,20 +346,22 @@ export default function Home() {
         carregarAmigos();
         carregarMeuStatus();
         return ouvirAvisos({
-            aoAceitarAmizade: carregarAmigos,
+            aoAceitarAmizade: () => { carregarAmigos(); carregarPedidos(); },
+            aoMudarPedidos: carregarPedidos,
             aoDesfazerAmizade: (id) => aoDesfazerAmizade(id),
             aoMudarPresenca: mudarPresenca,
-            aoMencionar: carregarMencoes,
+            aoReceberPrivada: ({ remetenteId }) => { if (remetenteId !== chatPrivado.getTokenInfo().userId) contarNova(remetenteId, null, false); },
+            aoReceberNoServidor: contarNova,
             aoMudarServidores: () => {
                 listarServidores().then(setServidores).catch(console.error);
-                carregarMencoes();
+                carregarNaoLidas();
                 setConexoes((n) => n + 1);
             },
             aoMudarPerfil: () => { carregarMeuStatus(); carregarAmigos(); setConexoes((n) => n + 1); },
             aoReceberChamada: (id, nome) => setTocando({ id, nome }),
             aoAtenderChamada: (id) => setTocando((atual) => (atual?.id === id ? null : atual)),
             aoEncerrarChamada: (id) => aoEncerrarChamada(id),
-            aoConectar: () => { carregarAmigos(); carregarMencoes(); setConexoes((n) => n + 1); },
+            aoConectar: () => { carregarAmigos(); carregarPedidos(); carregarNaoLidas(); setConexoes((n) => n + 1); },
         });
     }, []);
 
@@ -379,18 +383,19 @@ export default function Home() {
                     aria-label="Mensagens diretas"
                     title="Mensagens diretas"
                     onClick={() => { setServidorId(null); setChat(null); }}
-                    className={`flex h-12 w-12 items-center justify-center rounded-xl transition-colors hover:bg-destaque hover:text-white ${
+                    className={`relative flex h-12 w-12 items-center justify-center rounded-xl transition-colors hover:bg-destaque hover:text-white ${
                         servidor ? "bg-superficie text-texto-2" : "bg-elevado text-texto"
                     }`}
                 >
                     <MessageCircle size={20} strokeWidth={1.5} />
+                    <Contador total={novidadesPrivadas} um="novidade" varios="novidades" className="absolute -bottom-0.5 -right-0.5 ring-2 ring-fundo" />
                 </button>
 
                 <div className="h-px w-8 bg-linha" />
 
                 <ListaServidores
                     servidores={servidores}
-                    mencoes={mencoes}
+                    naoLidas={naoLidas}
                     ativoId={servidor?.id}
                     onSelecionar={abrirServidor}
                     onCriar={(novo) => { setServidores((atuais) => [...atuais, novo]); abrirServidor(novo); }}
@@ -404,7 +409,7 @@ export default function Home() {
                         key={servidor.id}
                         servidor={servidor}
                         membros={Array.isArray(membros) ? membros : []}
-                        mencoes={mencoes}
+                        naoLidas={naoLidas}
                         chatAtivo={chat}
                         vozId={voz?.id}
                         dialogo={dialogo}
@@ -413,7 +418,7 @@ export default function Home() {
                         onAbrir={(novo) => { setChat(novo); setVerLista(false); }}
                         onVoz={mudarVoz}
                         onEditar={servidorEditado}
-                        onExcluir={(id) => setServidores((atuais) => atuais.filter((s) => s.id !== id))}
+                        onExcluir={(id) => { setServidores((atuais) => atuais.filter((s) => s.id !== id)); setNaoLidas((atuais) => atuais.filter((n) => n.servidorId !== id)); }}
                         onMudarMembros={recarregarMembros}
                     />
                 ) : (
@@ -442,7 +447,8 @@ export default function Home() {
                         }`}
                     >
                         <Users size={18} strokeWidth={1.5} />
-                        Amigos
+                        <span className="flex-1 text-left">Amigos</span>
+                        <Contador total={pedidosRecebidos} um="pedido recebido" varios="pedidos recebidos" />
                     </button>
                 </div>
 
@@ -459,6 +465,7 @@ export default function Home() {
                         <div className="flex flex-col gap-0.5">
                             {amigosAchados.map((amigo) => {
                                 const ativo = selecionado?.id === amigo.id;
+                                const novas = somar(privadas.filter((n) => n.conversaId === amigo.id), "total");
                                 return (
                                     <button
                                         key={amigo.id}
@@ -466,14 +473,15 @@ export default function Home() {
                                         className={`group flex h-11 w-full items-center gap-3 rounded-md px-2 text-left transition-colors ${
                                             ativo
                                                 ? "bg-elevado text-texto"
-                                                : "text-texto-2 hover:bg-superficie hover:text-texto"
+                                                : `${novas > 0 ? "text-texto" : "text-texto-2"} hover:bg-superficie hover:text-texto`
                                         }`}
                                     >
                                         <Avatar nome={amigo.nome} status={amigo.status} borda={ativo ? "var(--color-elevado)" : "var(--color-painel)"} />
                                         <span className="min-w-0 flex-1">
-                                            <span className="block truncate text-sm font-medium">{amigo.nome}</span>
+                                            <span className={`block truncate text-sm ${novas > 0 ? "font-semibold" : "font-medium"}`}>{amigo.nome}</span>
                                             {amigo.recado && <span title={amigo.recado} className="block truncate text-xs text-texto-3">{amigo.recado}</span>}
                                         </span>
+                                        <Contador total={novas} um="mensagem não lida" varios="mensagens não lidas" />
                                         {ativo && (
                                             <X
                                                 size={16}
@@ -543,7 +551,16 @@ export default function Home() {
                 ) : selecionado ? (
                     <ChatPrivado key={selecionado.id} amigo={{ id: selecionado.id, nomeDeUsuario: selecionado.nome }} status={amigos.find((a) => a.id === selecionado.id)?.status} onAbrirPerfil={abrirPerfil} onLigar={() => ligar({ id: selecionado.id, nome: selecionado.nome })} emChamada={voz?.id === selecionado.id || naConversa} palco={setPalco} avisos={avisos.filter((a) => a.amigoId === selecionado.id)} onVoltar={() => setVerLista(true)} />
                 ) : tela === "amigos" ? (
-                    <TelaAmigos aoAceitar={carregarAmigos} onVoltar={() => setVerLista(true)} />
+                    <TelaAmigos
+                        amigos={amigos}
+                        pedidos={pedidos}
+                        carregando={carregando}
+                        onConversar={abrirConversa}
+                        onLigar={(amigo) => { abrirConversa(amigo); ligar({ id: amigo.id, nome: amigo.nome }).catch(() => avisar({ id: amigo.id, nome: amigo.nome }, "Não foi possível ligar.")); }}
+                        onAbrirPerfil={abrirPerfil}
+                        onMudar={() => { carregarAmigos(); carregarPedidos(); }}
+                        onVoltar={() => setVerLista(true)}
+                    />
                 ) : (
                     <TelaVazia />
                 )}
@@ -562,6 +579,7 @@ export default function Home() {
                     onMudarStatus={mudarMeuStatus}
                     cargos={membroDoPerfil?.cargos}
                     amigo={!!amigoDoPerfil}
+                    pedido={pedidos.find((p) => p.usuarioId === perfil.usuario.id)}
                     onConversar={amigoDoPerfil && selecionado?.id !== amigoDoPerfil.id ? () => abrirConversa(amigoDoPerfil) : undefined}
                     onFechar={() => setPerfil(null)}
                 />

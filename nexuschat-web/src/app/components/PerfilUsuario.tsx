@@ -2,7 +2,7 @@
 
 import { CSSProperties, FormEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Pencil, UserMinus, UserPlus } from "lucide-react";
-import { desfazerAmizade, enviarPedidoAmizade } from "@/services/amigoService";
+import { aceitarPedido, desfazerAmizade, enviarPedidoAmizade, PedidoAmizade } from "@/services/amigoService";
 import { chatPrivado } from "@/services/chatPrivadoService";
 import { Cargo, contarServidoresEmComum } from "@/services/servidorService";
 import { buscarUsuarioPorId, salvarPerfil } from "@/services/usuarioService";
@@ -22,7 +22,7 @@ const botao = "h-8 rounded-md px-3 text-sm font-medium text-texto-2 transition-c
 
 type Perfil = { bio: string; pronomes: string; estampa: number } & Visual;
 
-export default function PerfilUsuario({ usuario, posicao, status, recado, cargos = [], souEu, amigo, onMudarStatus, onConversar, onFechar }: {
+export default function PerfilUsuario({ usuario, posicao, status, recado, cargos = [], souEu, amigo, pedido, onMudarStatus, onConversar, onFechar }: {
     usuario: { id: string; nome: string };
     posicao: DOMRect;
     status?: Status;
@@ -30,6 +30,7 @@ export default function PerfilUsuario({ usuario, posicao, status, recado, cargos
     cargos?: Cargo[];
     souEu: boolean;
     amigo: boolean;
+    pedido?: PedidoAmizade;
     onMudarStatus: (status: Status, recado: string) => Promise<void>;
     onConversar?: () => void;
     onFechar: () => void;
@@ -43,7 +44,8 @@ export default function PerfilUsuario({ usuario, posicao, status, recado, cargos
     const [texto, setTexto] = useState("");
     const [enviando, setEnviando] = useState(false);
     const [desfazendo, setDesfazendo] = useState(false);
-    const [pedidoEnviado, setPedidoEnviado] = useState(false);
+    const pedidoEnviado = !!pedido?.enviado;
+    const rotuloDoPedido = pedidoEnviado ? "Pedido enviado" : pedido ? "Aceitar pedido de amizade" : "Adicionar amigo";
     const [erro, setErro] = useState("");
     const visual = rascunho ?? dados ?? undefined;
     const cor = visual?.cor ?? corDoNome(usuario.nome);
@@ -69,8 +71,8 @@ export default function PerfilUsuario({ usuario, posicao, status, recado, cargos
         setEnviando(true);
         setErro("");
         try {
-            await enviarPedidoAmizade(usuario.id);
-            setPedidoEnviado(true);
+            // a lista de pedidos se atualiza pelo aviso do servidor
+            await (pedido ? aceitarPedido(pedido.amizadeId) : enviarPedidoAmizade(usuario.id));
         } catch (err) {
             setErro(err instanceof Error ? err.message : "Erro ao enviar pedido de amizade.");
         } finally {
@@ -159,8 +161,8 @@ export default function PerfilUsuario({ usuario, posicao, status, recado, cargos
                         type="button"
                         onClick={adicionar}
                         disabled={enviando || pedidoEnviado}
-                        aria-label={pedidoEnviado ? "Pedido enviado" : "Adicionar amigo"}
-                        title={pedidoEnviado ? "Pedido enviado" : "Adicionar amigo"}
+                        aria-label={rotuloDoPedido}
+                        title={rotuloDoPedido}
                         className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-fundo/70 text-texto transition-colors hover:bg-fundo disabled:cursor-default"
                     >
                         {pedidoEnviado ? <Check size={16} strokeWidth={1.5} /> : <UserPlus size={16} strokeWidth={1.5} />}

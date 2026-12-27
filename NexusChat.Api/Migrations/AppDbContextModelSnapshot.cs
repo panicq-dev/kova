@@ -432,6 +432,22 @@ namespace NexusChat.Migrations
                     b.ToTable("Chats");
                 });
 
+            modelBuilder.Entity("NexusChat.Models.Leitura", b =>
+                {
+                    b.Property<string>("UsuarioId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ConversaId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("LidaEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UsuarioId", "ConversaId");
+
+                    b.ToTable("Leituras");
+                });
+
             modelBuilder.Entity("NexusChat.Models.Mencao", b =>
                 {
                     b.Property<string>("UsuarioId")
@@ -709,6 +725,17 @@ namespace NexusChat.Migrations
                     b.Navigation("Categoria");
 
                     b.Navigation("Servidor");
+                });
+
+            modelBuilder.Entity("NexusChat.Models.Leitura", b =>
+                {
+                    b.HasOne("NexusChat.Api.Models.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("NexusChat.Models.Mencao", b =>

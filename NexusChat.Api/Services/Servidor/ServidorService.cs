@@ -73,6 +73,8 @@ public class ServidorService : IServidorService
         {
             servidor.Membros.Add(usuario);
             await _servidorRepositorio.Salvar();
+            // o que foi dito antes de eu chegar não conta como novidade
+            await _servidorRepositorio.MarcarChatsComoLidos(usuarioId, servidor.Id);
         }
 
         return await ParaResponse(servidor, usuarioId);

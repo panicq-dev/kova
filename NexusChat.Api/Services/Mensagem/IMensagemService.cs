@@ -17,6 +17,6 @@ public interface IMensagemService
     public Task<Anexo?> ObterAnexo(string usuarioId, string anexoId);
     public Task<MensagemResponse?> Reagir(string usuarioId, string mensagemId, string emoji);
     public Task<MensagemResponse?> Editar(string usuarioId, string mensagemId, string texto);
-    public Task<List<MencoesResponse>> ListarMencoes(string usuarioId);
-    public Task LerMencoes(string usuarioId, string chatId);
+    public Task<List<NaoLidasResponse>> ListarNaoLidas(string usuarioId);
+    public Task<bool> Ler(string usuarioId, string conversaId);
 }

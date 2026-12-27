@@ -7,8 +7,8 @@ import MenuServidor from "./MenuServidor";
 import { corDoServidor } from "./IconeServidor";
 import Avatar from "../Avatar";
 import Capa from "../Capa";
-import ContadorMencoes, { somarMencoes } from "../ContadorMencoes";
-import { MencoesDoChat } from "@/services/mencaoService";
+import Contador from "../Contador";
+import { NaoLidas } from "@/services/naoLidasService";
 import { Status } from "@/types/usuario";
 import {
     Categoria, Chat, excluirCategoria, excluirChat, listarCategorias, listarChats, listarNaVoz, Membro, Permissao, pode, salvarCategoria, salvarChat, Servidor,
@@ -20,7 +20,7 @@ const lapis = `${botao} focus-visible:opacity-100 [@media(hover:hover)]:opacity-
 export default function PainelChats({
     servidor,
     membros,
-    mencoes,
+    naoLidas,
     chatAtivo,
     vozId,
     dialogo,
@@ -34,7 +34,7 @@ export default function PainelChats({
 }: {
     servidor: Servidor;
     membros: Membro[];
-    mencoes: MencoesDoChat[];
+    naoLidas: NaoLidas[];
     chatAtivo: Chat | null;
     vozId?: string;
     dialogo: "configurar" | "criar-chat" | null;
@@ -112,13 +112,13 @@ export default function PainelChats({
         onVoz(chat).catch((err) => setErroLista(err instanceof Error ? err.message : "Não foi possível entrar no canal de voz."));
     }
 
-    const mencoesDe = (chat: Chat) => somarMencoes(mencoes.filter((m) => m.chatId === chat.id));
+    const naoLidasDe = (chat: Chat) => naoLidas.find((n) => n.conversaId === chat.id);
 
     const linha = (chat: Chat) => (
         <div key={chat.id}>
         <div
             className={`group flex h-9 items-center rounded-md pr-1 text-sm font-medium transition-colors ${
-                (chat.ehDeVoz ? vozId : chatAtivo?.id) === chat.id ? "bg-destaque/25 text-texto" : "text-texto-2 hover:bg-superficie hover:text-texto"
+                (chat.ehDeVoz ? vozId : chatAtivo?.id) === chat.id ? "bg-destaque/25 text-texto" : naoLidasDe(chat) ? "text-texto hover:bg-superficie" : "text-texto-2 hover:bg-superficie hover:text-texto"
             }`}
         >
             <button
@@ -130,9 +130,10 @@ export default function PainelChats({
                 {chat.ehDeVoz
                     ? <Volume2 size={16} strokeWidth={1.5} aria-label="Canal de voz" className="shrink-0 text-texto-3" />
                     : <Hash size={16} strokeWidth={1.5} className="shrink-0 text-texto-3" />}
-                <span className="truncate">{chat.nome}</span>
+                <span className={`truncate ${naoLidasDe(chat) ? "font-semibold" : ""}`}>{chat.nome}</span>
+                {naoLidasDe(chat) && <span role="img" aria-label="Mensagens não lidas" className="h-2 w-2 shrink-0 rounded-full bg-texto" />}
             </button>
-            <ContadorMencoes total={mencoesDe(chat)} />
+            <Contador total={naoLidasDe(chat)?.mencoes ?? 0} um="menção não lida" varios="menções não lidas" />
             {gerencia && (
                 <button
                     type="button"
@@ -226,7 +227,7 @@ export default function PainelChats({
 
                 {categorias.map((categoria) => {
                     const fechada = fechadas.includes(categoria.id);
-                    const visiveis = chats.filter((c) => c.categoriaId === categoria.id && (!fechada || c.id === chatAtivo?.id || c.id === vozId || mencoesDe(c) > 0));
+                    const visiveis = chats.filter((c) => c.categoriaId === categoria.id && (!fechada || c.id === chatAtivo?.id || c.id === vozId || naoLidasDe(c)));
                     return (
                         <section key={categoria.id} className="mt-4">
                             <div className="group mb-1 flex items-center pr-1">

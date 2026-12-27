@@ -1,22 +1,29 @@
 'use client';
 
 import { FormEvent, useState } from "react";
-import { Check, UserPlus } from "lucide-react";
+import { Check, UserPlus, X } from "lucide-react";
 import { buscarUsuario } from "@/services/usuarioService";
-import { enviarPedidoAmizade } from "@/services/amigoService";
-import { UsuarioResponse } from "@/types/usuario";
+import { enviarPedidoAmizade, PedidoAmizade } from "@/services/amigoService";
+import { AmigoResponse, UsuarioResponse } from "@/types/usuario";
 import Avatar from "../Avatar";
 
-export default function BuscarAmigo() {
+const botao = "flex h-8 items-center gap-2 rounded-md bg-elevado px-3 text-sm font-medium text-texto transition-colors hover:bg-destaque hover:text-white disabled:opacity-50";
+
+export default function BuscarAmigo({ amigos, pedidos, onResponder, onMudar }: {
+    amigos: AmigoResponse[];
+    pedidos: PedidoAmizade[];
+    onResponder: (pedido: PedidoAmizade, aceitar: boolean) => Promise<void>;
+    onMudar: () => void;
+}) {
     const [nome, setNome] = useState("");
     const [usuario, setUsuario] = useState<UsuarioResponse | null>(null);
     const [carregandoBusca, setCarregandoBusca] = useState(false);
     const [erroBusca, setErroBusca] = useState("");
 
     const [enviandoPedido, setEnviandoPedido] = useState(false);
-    const [pedidoEnviado, setPedidoEnviado] = useState(false);
     const [erroEnvio, setErroEnvio] = useState("");
 
+    const pedido = pedidos.find((p) => p.usuarioId === usuario?.id);
     const usuarioLogado = typeof window !== "undefined" ? localStorage.getItem("nexus_username") : null;
     const ehProprioUsuario =
         usuario && usuarioLogado && usuario.nomeDeUsuario.toLowerCase() === usuarioLogado.toLowerCase();
@@ -28,7 +35,6 @@ export default function BuscarAmigo() {
         setCarregandoBusca(true);
         setErroBusca("");
         setErroEnvio("");
-        setPedidoEnviado(false);
         setUsuario(null);
 
         try {
@@ -50,7 +56,7 @@ export default function BuscarAmigo() {
         setErroEnvio("");
         try {
             await enviarPedidoAmizade(destinatarioId);
-            setPedidoEnviado(true);
+            onMudar();
         } catch (error) {
             setErroEnvio(error instanceof Error ? error.message : "Erro ao enviar pedido de amizade.");
         } finally {
@@ -91,16 +97,27 @@ export default function BuscarAmigo() {
 
                     {ehProprioUsuario ? (
                         <span className="text-sm text-texto-3">Você</span>
-                    ) : pedidoEnviado ? (
+                    ) : amigos.some((a) => a.id === usuario.id) ? (
                         <span className="flex items-center gap-2 text-sm text-online">
-                            <Check size={16} strokeWidth={1.5} /> Pedido enviado
+                            <Check size={16} strokeWidth={1.5} /> Amigos
                         </span>
+                    ) : pedido?.enviado ? (
+                        <>
+                            <span className="text-sm text-online">Pedido enviado</span>
+                            <button type="button" onClick={() => onResponder(pedido, false)} className={botao}>
+                                <X size={16} strokeWidth={1.5} /> Cancelar
+                            </button>
+                        </>
+                    ) : pedido ? (
+                        <button type="button" onClick={() => onResponder(pedido, true)} className={botao}>
+                            <Check size={16} strokeWidth={1.5} /> Aceitar pedido
+                        </button>
                     ) : (
                         <button
                             type="button"
                             onClick={() => handleEnviarPedido(usuario.id)}
                             disabled={enviandoPedido}
-                            className="flex h-8 items-center gap-2 rounded-md bg-elevado px-3 text-sm font-medium text-texto transition-colors hover:bg-destaque hover:text-white disabled:opacity-50"
+                            className={botao}
                         >
                             <UserPlus size={16} strokeWidth={1.5} />
                             {enviandoPedido ? "Enviando…" : "Adicionar"}

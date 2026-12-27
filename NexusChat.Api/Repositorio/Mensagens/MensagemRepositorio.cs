@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using NexusChat.Data;
 using NexusChat.DTOs.Response;
+using NexusChat.Enums;
 using NexusChat.Models;
 
 namespace NexusChat.Repositorio;
@@ -137,18 +138,42 @@ public class MensagemRepositorio : IMensagemRepositorio
             .ToDictionaryAsync(u => u.NormalizedUserName!, u => u.Id);
     }
 
-    public Task<List<MencoesResponse>> ListarMencoes(string usuarioId)
+    public Task<List<string>> ListarMembrosDoChat(string chatId)
     {
-        return _db.Mencoes
-            .Where(m => m.UsuarioId == usuarioId)
-            .Join(_db.Chats, m => m.Mensagem.ChatId, c => c.Id, (m, c) => new { c.Id, c.ServidorId })
-            .GroupBy(x => new { x.Id, x.ServidorId })
-            .Select(g => new MencoesResponse { ChatId = g.Key.Id, ServidorId = g.Key.ServidorId, Total = g.Count() })
-            .ToListAsync();
+        return _db.Chats.Where(c => c.Id == chatId).SelectMany(c => c.Servidor.Membros).Select(u => u.Id).ToListAsync();
     }
 
-    public Task ExcluirMencoes(string usuarioId, string chatId)
+    public async Task<List<NaoLidasResponse>> ListarNaoLidas(string usuarioId)
     {
-        return _db.Mencoes.Where(m => m.UsuarioId == usuarioId && m.Mensagem.ChatId == chatId).ExecuteDeleteAsync();
+        var privadas = await _db.Mensagens
+            .Where(m => m.DestinatarioId == usuarioId &&
+                        _db.Amizades.Any(a => a.Status == AmizadeStatus.Aceito &&
+                                              ((a.SolicitanteId == usuarioId && a.DestinatarioId == m.RemetenteId) ||
+                                               (a.DestinatarioId == usuarioId && a.SolicitanteId == m.RemetenteId))) &&
+                        !_db.Leituras.Any(l => l.UsuarioId == usuarioId && l.ConversaId == m.RemetenteId && l.LidaEm >= m.EnviadaEm))
+            .GroupBy(m => m.RemetenteId)
+            .Select(g => new NaoLidasResponse { ConversaId = g.Key, Total = g.Count() })
+            .ToListAsync();
+
+        var dosServidores = await _db.Chats
+            .Where(c => c.Servidor.Membros.Any(u => u.Id == usuarioId))
+            .SelectMany(c => c.Mensagens, (c, m) => new { c.Id, c.ServidorId, Mensagem = m })
+            .Where(x => x.Mensagem.RemetenteId != usuarioId &&
+                        !_db.Leituras.Any(l => l.UsuarioId == usuarioId && l.ConversaId == x.Id && l.LidaEm >= x.Mensagem.EnviadaEm))
+            .Select(x => new { x.Id, x.ServidorId, Mencionado = x.Mensagem.Mencoes.Any(n => n.UsuarioId == usuarioId) })
+            .GroupBy(x => new { x.Id, x.ServidorId })
+            .Select(g => new NaoLidasResponse { ConversaId = g.Key.Id, ServidorId = g.Key.ServidorId, Total = g.Count(), Mencoes = g.Count(x => x.Mencionado) })
+            .ToListAsync();
+
+        return [.. privadas, .. dosServidores];
+    }
+
+    public Task MarcarComoLida(string usuarioId, string conversaId)
+    {
+        var agora = DateTime.UtcNow;
+        return _db.Database.ExecuteSqlAsync($"""
+            INSERT INTO "Leituras" ("UsuarioId", "ConversaId", "LidaEm") VALUES ({usuarioId}, {conversaId}, {agora})
+            ON CONFLICT ("UsuarioId", "ConversaId") DO UPDATE SET "LidaEm" = EXCLUDED."LidaEm"
+            """);
     }
 }

@@ -35,10 +35,15 @@ public class AmizadeRepositorio : IAmizadeRepositorio
             .ToListAsync();
     }
 
-    public async Task<List<Amizade>> ObterPedidosRecebidos(string usuarioId)
+    public async Task<List<Amizade>> ObterPedidosPendentes(string usuarioId)
     {
         return await _db.Amizades
-            .Where(a => a.DestinatarioId == usuarioId && a.Status == NexusChat.Enums.AmizadeStatus.Pendente)
+            .AsNoTracking()
+            .Include(a => a.Solicitante)
+            .Include(a => a.Destinatario)
+            .Where(a => (a.SolicitanteId == usuarioId || a.DestinatarioId == usuarioId) &&
+                        a.Status == NexusChat.Enums.AmizadeStatus.Pendente)
+            .OrderByDescending(a => a.CriadoEm)
             .ToListAsync();
     }
 

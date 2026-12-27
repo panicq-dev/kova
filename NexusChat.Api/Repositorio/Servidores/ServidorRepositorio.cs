@@ -54,6 +54,16 @@ public class ServidorRepositorio : IServidorRepositorio
             .ToListAsync();
     }
 
+    public Task MarcarChatsComoLidos(string usuarioId, string servidorId)
+    {
+        var agora = DateTime.UtcNow;
+        return _db.Database.ExecuteSqlAsync($"""
+            INSERT INTO "Leituras" ("UsuarioId", "ConversaId", "LidaEm")
+            SELECT {usuarioId}, "Id", {agora} FROM "Chats" WHERE "ServidorId" = {servidorId}
+            ON CONFLICT ("UsuarioId", "ConversaId") DO UPDATE SET "LidaEm" = EXCLUDED."LidaEm"
+            """);
+    }
+
     public async Task<bool> RemoverMembro(string servidorId, string membroId)
     {
         var usuario = await _db.Users
