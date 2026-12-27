@@ -34,7 +34,7 @@ builder.Services.AddIdentity<Usuario, IdentityRole>(options =>
 
 
 var jwtKey = builder.Configuration["JWTKey:Key"]
-    ?? throw new InvalidOperationException("Chave JWT (JWTKey:Key) não configurada no appsettings.json.");
+    ?? throw new InvalidOperationException("Chave JWT (JWTKey:Key) não configurada: use dotnet user-secrets ou a variável JWTKey__Key.");
 
 builder.Services.AddAuthentication(options =>
     {
