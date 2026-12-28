@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using NexusChat.DTOs.Request;
 using NexusChat.Services;
 
@@ -51,6 +52,7 @@ public class ServidorController : ControllerBase
     }
     
     [HttpPost("entrar/{codigo}")]
+    [EnableRateLimiting("convite")]
     public async Task<IActionResult> Entrar(string codigo)
     {
         var meuId = MeuId;
@@ -123,6 +125,46 @@ public class ServidorController : ControllerBase
         if (meuId is null) return Unauthorized();
 
         return await _servidorService.ExpulsarMembro(meuId, id, membroId) ? NoContent() : Forbid();
+    }
+
+    [HttpGet("{id}/banidos")]
+    public async Task<IActionResult> ListarBanidos(string id)
+    {
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
+
+        var banidos = await _servidorService.ListarBanidos(meuId, id);
+        if (banidos is null) return Forbid();
+
+        return Ok(banidos);
+    }
+
+    [HttpPut("{id}/banidos/{membroId}")]
+    public async Task<IActionResult> Banir(string id, string membroId)
+    {
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
+
+        return await _servidorService.Banir(meuId, id, membroId) ? NoContent() : Forbid();
+    }
+
+    [HttpDelete("{id}/banidos/{membroId}")]
+    public async Task<IActionResult> Desbanir(string id, string membroId)
+    {
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
+
+        return await _servidorService.Desbanir(meuId, id, membroId) ? NoContent() : Forbid();
+    }
+
+    [HttpPut("{id}/silenciados/{membroId}")]
+    [HttpDelete("{id}/silenciados/{membroId}")]
+    public async Task<IActionResult> Silenciar(string id, string membroId)
+    {
+        var meuId = MeuId;
+        if (meuId is null) return Unauthorized();
+
+        return await _servidorService.Silenciar(meuId, id, membroId, HttpMethods.IsPut(Request.Method)) ? NoContent() : Forbid();
     }
 
     [HttpGet("{id}/cargos")]

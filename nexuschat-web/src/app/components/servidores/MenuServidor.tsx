@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Check, CirclePlus, FolderPlus, LogOut, MoreHorizontal, Settings, UserPlus } from "lucide-react";
-import { linkConvite, Membro, Permissao, pode, sairDoServidor, Servidor } from "@/services/servidorService";
+import { CirclePlus, FolderPlus, LogOut, MoreHorizontal, Settings, UserPlus } from "lucide-react";
+import { Membro, Permissao, pode, sairDoServidor, Servidor } from "@/services/servidorService";
 import ConfigServidor, { abasDe } from "./ConfigServidor";
 
 const item = "flex h-9 w-full items-center gap-3 rounded-md px-2 text-left text-sm font-medium text-texto-2 transition-colors hover:bg-destaque hover:text-white";
@@ -10,7 +10,7 @@ const item = "flex h-9 w-full items-center gap-3 rounded-md px-2 text-left text-
 export default function MenuServidor({
     servidor,
     membros,
-    codigoConvite,
+    onConvidar,
     configurando,
     onConfigurar,
     onEditar,
@@ -21,7 +21,7 @@ export default function MenuServidor({
 }: {
     servidor: Servidor;
     membros: Membro[];
-    codigoConvite: string;
+    onConvidar: () => void;
     configurando: boolean;
     onConfigurar: (aberto: boolean) => void;
     onEditar: (servidor: Servidor) => void;
@@ -31,8 +31,6 @@ export default function MenuServidor({
     onCriar: (tipo: "chat" | "categoria") => void;
 }) {
     const [aberto, setAberto] = useState(false);
-    const [resultado, setResultado] = useState<"copiado" | "erro" | null>(null);
-
     const [saindo, setSaindo] = useState(false);
     const [erroAoSair, setErroAoSair] = useState("");
 
@@ -50,17 +48,7 @@ export default function MenuServidor({
     function alternar() {
         setSaindo(false);
         setErroAoSair("");
-        setResultado(null);
         setAberto(!aberto);
-    }
-
-    async function copiar() {
-        try {
-            await navigator.clipboard.writeText(linkConvite(codigoConvite));
-            setResultado("copiado");
-        } catch {
-            setResultado("erro");
-        }
     }
 
     return (
@@ -82,15 +70,10 @@ export default function MenuServidor({
 
             {aberto && (
                 <div className="absolute right-0 top-9 z-10 w-56 rounded-lg border border-linha bg-elevado p-1.5">
-                    <button type="button" onClick={copiar} className={item}>
-                        {resultado === "copiado" ? <Check size={18} strokeWidth={1.5} /> : <UserPlus size={18} strokeWidth={1.5} />}
-                        <span role="status">{resultado === "copiado" ? "Link copiado" : "Convidar para o servidor"}</span>
+                    <button type="button" onClick={() => { setAberto(false); onConvidar(); }} className={item}>
+                        <UserPlus size={18} strokeWidth={1.5} />
+                        Convidar amigos
                     </button>
-                    {resultado === "erro" && (
-                        <p role="alert" className="break-all px-2 py-1 text-xs text-texto-2">
-                            Não foi possível copiar. O link é {linkConvite(codigoConvite)}
-                        </p>
-                    )}
                     {abasDe(servidor).length > 0 && (
                         <button type="button" onClick={() => { setAberto(false); onConfigurar(true); }} className={item}>
                             <Settings size={18} strokeWidth={1.5} />

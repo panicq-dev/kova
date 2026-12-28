@@ -17,10 +17,11 @@ import { Aviso } from "./components/chat/ListaMensagens";
 import Configuracoes from "./components/Configuracoes";
 import ChatServidor from "./components/chat/ChatServidor";
 import BoasVindas from "./components/servidores/BoasVindas";
-import PainelChats from "./components/servidores/PainelChats";
+import DialogoConvidar from "./components/servidores/DialogoConvidar";
+import PainelChats, { Dialogo } from "./components/servidores/PainelChats";
 import PainelMembros from "./components/servidores/PainelMembros";
 import { encerrarChamada, ligarPara } from "@/services/chamadaService";
-import { Chat, entrarNaVoz, listarMembros, listarServidores, Membro, Permissao, pode, Servidor } from "@/services/servidorService";
+import { Chat, entrarNaVoz, listarMembros, listarServidores, Membro, Permissao, pode, podeModerar, Servidor } from "@/services/servidorService";
 import Avatar, { Visuais } from "./components/Avatar";
 import Contador, { somar } from "./components/Contador";
 import PerfilUsuario, { AbrirPerfil } from "./components/PerfilUsuario";
@@ -110,7 +111,7 @@ export default function Home() {
     const chat = servidor ? chatEscolhido : null;
     const [membrosPorServidor, setMembrosPorServidor] = useState<Record<string, Membro[] | "erro">>({});
     const [conexoes, setConexoes] = useState(0);
-    const [dialogo, setDialogo] = useState<"configurar" | "criar-chat" | null>(null);
+    const [dialogo, setDialogo] = useState<Dialogo>(null);
     const [chamada, setChamada] = useState<(Destino & { url?: string; token?: string; chamando?: boolean }) | null>(null);
     const [avisos, setAvisos] = useState<Aviso[]>([]);
     const [configurando, setConfigurando] = useState(false);
@@ -420,6 +421,7 @@ export default function Home() {
                         onEditar={servidorEditado}
                         onExcluir={(id) => { setServidores((atuais) => atuais.filter((s) => s.id !== id)); setNaoLidas((atuais) => atuais.filter((n) => n.servidorId !== id)); }}
                         onMudarMembros={recarregarMembros}
+                        onAbrirPerfil={abrirPerfil}
                     />
                 ) : (
                     <>
@@ -514,12 +516,17 @@ export default function Home() {
                         onSemResposta={() => { semResposta(voz); encerrarChamada(voz.id).catch(console.error); }}
                         palco={palco}
                         onSair={() => mudarVoz(null)}
+                        onAbrirPerfil={abrirPerfil}
                     />
                 )}
                 <BarraUsuario {...eu} onAbrirPerfil={abrirPerfil} onConfigurar={() => setConfigurando(true)} />
             </aside>
 
             {configurando && <Configuracoes onFechar={() => setConfigurando(false)} />}
+
+            {servidor?.codigoConvite && dialogo === "convidar" && (
+                <DialogoConvidar servidor={servidor} membros={Array.isArray(membros) ? membros : []} amigos={amigos} onFechar={() => setDialogo(null)} />
+            )}
 
             {recebendo && (
                 <ChamadaRecebida
@@ -543,7 +550,7 @@ export default function Home() {
                             podeModerar={pode(servidor, Permissao.GerenciarChats)}
                             onVoltar={() => setVerLista(true)}
                             boasVindas={Array.isArray(membros) && membros.length === 1 && (
-                                <BoasVindas servidor={servidor} onPersonalizar={() => setDialogo("configurar")} onCriarChat={() => setDialogo("criar-chat")} />
+                                <BoasVindas servidor={servidor} onConvidar={() => setDialogo("convidar")} onPersonalizar={() => setDialogo("configurar")} onCriarChat={() => setDialogo("criar-chat")} />
                             )}
                             onAbrirPerfil={abrirPerfil}
                         />
@@ -577,7 +584,10 @@ export default function Home() {
                     status={perfil.souEu ? eu.status : (membroDoPerfil ?? amigoDoPerfil)?.status}
                     recado={(perfil.souEu ? eu : (membroDoPerfil ?? amigoDoPerfil))?.recado ?? ""}
                     onMudarStatus={mudarMeuStatus}
-                    cargos={membroDoPerfil?.cargos}
+                    membro={membroDoPerfil}
+                    moderar={servidor && membroDoPerfil && podeModerar(servidor, membroDoPerfil, chatPrivado.getTokenInfo().userId) ? servidor : undefined}
+                    emChamada={!!voz}
+                    onEditar={() => { setPerfil(null); setConfigurando(true); }}
                     amigo={!!amigoDoPerfil}
                     pedido={pedidos.find((p) => p.usuarioId === perfil.usuario.id)}
                     onConversar={amigoDoPerfil && selecionado?.id !== amigoDoPerfil.id ? () => abrirConversa(amigoDoPerfil) : undefined}

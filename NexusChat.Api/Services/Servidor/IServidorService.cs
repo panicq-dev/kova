@@ -17,6 +17,11 @@ public interface IServidorService
     public Task<bool> Excluir(string usuarioId, string servidorId);
     public Task<bool> Sair(string usuarioId, string servidorId);
     public Task<bool> ExpulsarMembro(string usuarioId, string servidorId, string membroId);
+    public Task<List<BanidoResponse>?> ListarBanidos(string usuarioId, string servidorId);
+    public Task<bool> Banir(string usuarioId, string servidorId, string membroId);
+    public Task<bool> Desbanir(string usuarioId, string servidorId, string banidoId);
+    public Task<bool> EstaSilenciado(string usuarioId, string servidorId);
+    public Task<bool> Silenciar(string usuarioId, string servidorId, string membroId, bool silenciar);
     public Task<List<CargoResponse>?> ListarCargos(string usuarioId, string servidorId);
     public Task<CargoResponse?> CriarCargo(string usuarioId, string servidorId, SalvarCargoRequest request);
     public Task<CargoResponse?> EditarCargo(string usuarioId, string servidorId, string cargoId, SalvarCargoRequest request);

@@ -12,11 +12,11 @@ Um lugar para jogar, conversar e ligar para os amigos, direto do navegador. Insp
 
 ### Criar um servidor para a turma
 
-Organize canais de texto e de voz em categorias, convide pelo link, crie cargos com permissões e escolha as cores do servidor. Nas conversas dá para mencionar, responder, reagir, editar, apagar e enviar arquivos de até 10 MB.
+Organize canais de texto e de voz em categorias, convide os amigos com um clique ou pelo link, crie cargos com permissões e escolha as cores do servidor. Quem modera pode silenciar na voz, expulsar e banir. Nas conversas dá para mencionar, responder, reagir, editar, apagar e enviar arquivos de até 10 MB.
 
 ### Ligar para os amigos
 
-Chamadas de voz com câmera e compartilhamento de tela, tanto na conversa privada quanto nos canais de voz.
+Chamadas de voz com câmera e compartilhamento de tela, tanto na conversa privada quanto nos canais de voz. Cada um ajusta o volume das outras pessoas só para si e, no Chrome e no Edge, a chamada vira uma janelinha flutuante enquanto você compartilha a tela.
 
 ![Chamada entre duas pessoas dentro da conversa privada](docs/prints/chamada.png)
 

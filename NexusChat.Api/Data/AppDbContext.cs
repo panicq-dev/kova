@@ -20,6 +20,7 @@ public class AppDbContext :  IdentityDbContext<Usuario>
     public DbSet<Categoria> Categorias { get; set; }
     public DbSet<Mencao> Mencoes { get; set; }
     public DbSet<Leitura> Leituras { get; set; }
+    public DbSet<Restricao> Restricoes { get; set; }
     public DbSet<Reacao> Reacoes { get; set; }
     public DbSet<Anexo> Anexos { get; set; }
 
@@ -79,6 +80,8 @@ public class AppDbContext :  IdentityDbContext<Usuario>
         builder.Entity<Mencao>().HasKey(m => new { m.UsuarioId, m.MensagemId });
 
         builder.Entity<Leitura>().HasKey(l => new { l.UsuarioId, l.ConversaId });
+
+        builder.Entity<Restricao>().HasKey(r => new { r.ServidorId, r.UsuarioId });
 
         builder.Entity<Reacao>().HasKey(r => new { r.MensagemId, r.UsuarioId, r.Emoji });
 

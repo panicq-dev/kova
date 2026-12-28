@@ -83,6 +83,32 @@ public class ServidorRepositorio : IServidorRepositorio
         return true;
     }
 
+    public Task<Restricao?> BuscarRestricao(string servidorId, string usuarioId)
+    {
+        return _db.Restricoes.AsNoTracking().FirstOrDefaultAsync(r => r.ServidorId == servidorId && r.UsuarioId == usuarioId);
+    }
+
+    public Task<List<Restricao>> ListarRestricoes(string servidorId)
+    {
+        return _db.Restricoes.AsNoTracking().Include(r => r.Usuario).Where(r => r.ServidorId == servidorId).OrderBy(r => r.Usuario.UserName).ToListAsync();
+    }
+
+    public Task Restringir(string servidorId, string usuarioId, bool banido)
+    {
+        // o banimento substitui o silêncio, e silenciar nunca desfaz um banimento
+        return _db.Database.ExecuteSqlAsync($"""
+            INSERT INTO "Restricoes" ("ServidorId", "UsuarioId", "Banido") VALUES ({servidorId}, {usuarioId}, {banido})
+            ON CONFLICT ("ServidorId", "UsuarioId") DO UPDATE SET "Banido" = "Restricoes"."Banido" OR EXCLUDED."Banido"
+            """);
+    }
+
+    public async Task<bool> TirarRestricao(string servidorId, string usuarioId, bool banido)
+    {
+        return await _db.Restricoes
+            .Where(r => r.ServidorId == servidorId && r.UsuarioId == usuarioId && r.Banido == banido)
+            .ExecuteDeleteAsync() > 0;
+    }
+
     public async Task Excluir(Servidor servidor)
     {
         _db.Servidores.Remove(servidor);

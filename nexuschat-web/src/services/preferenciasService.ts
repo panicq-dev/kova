@@ -9,6 +9,8 @@ export interface Preferencias {
     mudo: boolean;
     surdo: boolean;
     teclas: Record<Acao, string>;
+    // de 0 a 100, por id de usuário: vale só para mim
+    volumes: Record<string, number>;
 }
 
 const CHAVE = "kova_preferencias";
@@ -18,6 +20,7 @@ const PADRAO: Preferencias = {
     mudo: false,
     surdo: false,
     teclas: { microfone: "Alt+KeyM", audio: "Alt+KeyS", desligar: "" },
+    volumes: {},
 };
 
 let atuais: Preferencias | undefined;

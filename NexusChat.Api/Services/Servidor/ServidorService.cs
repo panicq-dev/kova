@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Livekit.Server.Sdk.Dotnet;
 using Microsoft.AspNetCore.SignalR;
 using NexusChat.DTOs.Request;
 using NexusChat.DTOs.Response;
@@ -17,19 +18,25 @@ public class ServidorService : IServidorService
     private readonly IChatRepositorio _chatRepositorio;
     private readonly Presenca _presenca;
     private readonly IHubContext<ChatHub> _hub;
+    private readonly RoomServiceClient _salas;
+    private readonly ILogger<ServidorService> _logger;
 
     public ServidorService(
         IServidorRepositorio servidorRepositorio,
         IUsuarioRepositorio usuarioRepositorio,
         IChatRepositorio chatRepositorio,
         Presenca presenca,
-        IHubContext<ChatHub> hub)
+        IHubContext<ChatHub> hub,
+        RoomServiceClient salas,
+        ILogger<ServidorService> logger)
     {
         _servidorRepositorio = servidorRepositorio;
         _usuarioRepositorio = usuarioRepositorio;
         _chatRepositorio = chatRepositorio;
         _presenca = presenca;
         _hub = hub;
+        _salas = salas;
+        _logger = logger;
     }
 
     public async Task<List<ServidorResponse>> Listar(string usuarioId)
@@ -67,7 +74,7 @@ public class ServidorService : IServidorService
         if (usuario is null) return null;
 
         var servidor = await _servidorRepositorio.BuscarPorCodigo(codigo);
-        if (servidor is null) return null;
+        if (servidor is null || (await _servidorRepositorio.BuscarRestricao(servidor.Id, usuarioId))?.Banido == true) return null;
 
         if (!await _chatRepositorio.EhMembroDoServidor(usuarioId, servidor.Id))
         {
@@ -87,6 +94,7 @@ public class ServidorService : IServidorService
             return null;
 
         var membros = await _servidorRepositorio.BuscarMembros(servidor.Id);
+        var silenciados = (await _servidorRepositorio.ListarRestricoes(servidor.Id)).Select(r => r.UsuarioId).ToHashSet();
         return membros.Select(m => new MembroResponse
         {
             Id = m.Id,
@@ -96,6 +104,7 @@ public class ServidorService : IServidorService
             Cor = m.Cor,
             CorSecundaria = m.CorSecundaria,
             Dono = m.Id == servidor.DonoId,
+            Silenciado = silenciados.Contains(m.Id),
             Cargos = m.Cargos.Select(ParaResponse).ToList()
         }).ToList();
     }
@@ -137,7 +146,51 @@ public class ServidorService : IServidorService
         return true;
     }
 
-    public async Task<bool> ExpulsarMembro(string usuarioId, string servidorId, string membroId)
+    public async Task<bool> ExpulsarMembro(string usuarioId, string servidorId, string membroId) =>
+        await PodeModerar(usuarioId, servidorId, membroId) && await Remover(servidorId, membroId);
+
+    public async Task<bool> Banir(string usuarioId, string servidorId, string membroId)
+    {
+        if (!await PodeModerar(usuarioId, servidorId, membroId) || !await _chatRepositorio.EhMembroDoServidor(membroId, servidorId)) return false;
+
+        // antes de remover, para a pessoa não conseguir voltar no meio do caminho
+        await _servidorRepositorio.Restringir(servidorId, membroId, banido: true);
+        await Remover(servidorId, membroId);
+        return true;
+    }
+
+    public async Task<bool> Desbanir(string usuarioId, string servidorId, string banidoId) =>
+        await PodeModerar(usuarioId, servidorId, banidoId) && await _servidorRepositorio.TirarRestricao(servidorId, banidoId, banido: true);
+
+    public async Task<List<BanidoResponse>?> ListarBanidos(string usuarioId, string servidorId)
+    {
+        if (!(await ObterPermissoes(usuarioId, servidorId)).HasFlag(Permissao.ExpulsarMembros)) return null;
+
+        return (await _servidorRepositorio.ListarRestricoes(servidorId))
+            .Where(r => r.Banido)
+            .Select(r => new BanidoResponse { Id = r.UsuarioId, Nome = r.Usuario.UserName! })
+            .ToList();
+    }
+
+    public async Task<bool> Silenciar(string usuarioId, string servidorId, string membroId, bool silenciar)
+    {
+        if (!await PodeModerar(usuarioId, servidorId, membroId) || !await _chatRepositorio.EhMembroDoServidor(membroId, servidorId)) return false;
+
+        if (silenciar) await _servidorRepositorio.Restringir(servidorId, membroId, banido: false);
+        else await _servidorRepositorio.TirarRestricao(servidorId, membroId, banido: false);
+
+        var permissao = new ParticipantPermission { CanSubscribe = true, CanPublish = true, CanPublishData = true };
+        if (silenciar) permissao.CanPublishSources.AddRange([TrackSource.Camera, TrackSource.ScreenShare, TrackSource.ScreenShareAudio]);
+        await NasSalasDeVoz(servidorId, sala => _salas.UpdateParticipant(new UpdateParticipantRequest { Room = sala, Identity = membroId, Permission = permissao }));
+
+        await AvisarMudanca(await IdsDosMembros(servidorId));
+        return true;
+    }
+
+    public async Task<bool> EstaSilenciado(string usuarioId, string servidorId) =>
+        await _servidorRepositorio.BuscarRestricao(servidorId, usuarioId) is not null;
+
+    private async Task<bool> PodeModerar(string usuarioId, string servidorId, string membroId)
     {
         var servidor = await _servidorRepositorio.BuscarPorId(servidorId);
         if (servidor is null || membroId == servidor.DonoId || membroId == usuarioId) return false;
@@ -151,7 +204,28 @@ public class ServidorService : IServidorService
                 || !minhas.HasFlag(doMembro)) return false;
         }
 
-        return await Remover(servidorId, membroId);
+        return true;
+    }
+
+    private async Task NasSalasDeVoz(string servidorId, Func<string, Task> acao)
+    {
+        var salas = (await _chatRepositorio.ListarPorServidor(servidorId)).Where(c => c.EhDeVoz);
+        await Task.WhenAll(salas.Select(async sala =>
+        {
+            try
+            {
+                await acao(sala.Id);
+            }
+            catch (TwirpException erro) when (erro.Status == 404)
+            {
+                // a pessoa não está nesta sala
+            }
+            catch (Exception erro)
+            {
+                // a mudança já está salva e vale na próxima entrada: a voz fora do ar não pode desfazê-la
+                _logger.LogWarning(erro, "Não foi possível atualizar a sala de voz {Sala}.", sala.Id);
+            }
+        }));
     }
 
     public async Task<bool> Sair(string usuarioId, string servidorId)
@@ -169,11 +243,13 @@ public class ServidorService : IServidorService
             foreach (var conexao in _presenca.Conexoes(membroId))
                 await _hub.Groups.RemoveFromGroupAsync(conexao, chat.Id);
 
+        await NasSalasDeVoz(servidorId, sala => _salas.RemoveParticipant(new RoomParticipantIdentity { Room = sala, Identity = membroId }));
         await AvisarMudanca(membros);
         return true;
     }
 
-    private static string NovoCodigo() => RandomNumberGenerator.GetHexString(10);
+    // 128 bits: não dá para adivinhar testando
+    private static string NovoCodigo() => RandomNumberGenerator.GetHexString(32, lowercase: true);
 
     private async Task<Servidor?> BuscarSePuderGerenciar(string usuarioId, string servidorId)
     {

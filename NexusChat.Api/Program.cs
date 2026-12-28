@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
 using Livekit.Server.Sdk.Dotnet;
@@ -122,6 +123,9 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("conta", contexto => RateLimitPartition.GetFixedWindowLimiter(
         contexto.Connection.RemoteIpAddress?.ToString() ?? "",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
+    options.AddPolicy("convite", contexto => RateLimitPartition.GetFixedWindowLimiter(
+        contexto.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? contexto.User.FindFirst("sub")?.Value ?? "",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
 });
 
 var app = builder.Build();
@@ -135,8 +139,9 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseCors("NextJsPolicy");
-app.UseRateLimiter();
 app.UseAuthentication();
+// depois do login, porque o limite de convites é por pessoa
+app.UseRateLimiter();
 app.UseAuthorization();
 
 

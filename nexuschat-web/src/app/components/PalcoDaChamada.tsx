@@ -6,18 +6,19 @@ import { Participant, Track } from "livekit-client";
 import { salvarPreferencias, usePreferencias } from "@/services/preferenciasService";
 import Avatar from "./Avatar";
 import { BotaoTela, Microfone, useTelas } from "./ChamadaDeVoz";
+import { AbrirPerfil } from "./PerfilUsuario";
 
 const grupo = "flex h-12 items-center rounded-xl border border-linha bg-fundo px-1";
 const botao = "flex h-10 w-11 items-center justify-center rounded-lg transition-colors hover:bg-elevado";
 
-export default function PalcoDaChamada({ amigo, chamando, onSair }: { amigo: string; chamando: boolean; onSair: () => void }) {
+export default function PalcoDaChamada({ amigo, chamando, onSair, onAbrirPerfil }: { amigo: string; chamando: boolean; onSair: () => void; onAbrirPerfil: AbrirPerfil }) {
     const participantes = useParticipants().filter((p) => p.name || p.isLocal);
     const { telaDe, dialogo } = useTelas();
 
     return (
         <section aria-label={`Chamada com ${amigo}`} className="flex flex-col items-center gap-3 bg-black px-4 pb-4 pt-6">
             <ul aria-label="Na chamada" className="flex flex-wrap items-center justify-center gap-4">
-                {participantes.map((p) => <Participante key={p.isLocal ? "eu" : p.identity} participante={p} onVerTela={telaDe(p)} />)}
+                {participantes.map((p) => <Participante key={p.isLocal ? "eu" : p.identity} participante={p} onVerTela={telaDe(p)} onAbrirPerfil={onAbrirPerfil} />)}
                 {chamando && (
                     <li aria-hidden className="relative">
                         {[0, 1].map((onda) => (
@@ -61,7 +62,12 @@ export default function PalcoDaChamada({ amigo, chamando, onSair }: { amigo: str
     );
 }
 
-function Participante({ participante, onVerTela }: { participante: Participant; onVerTela?: () => void }) {
+export function Participante({ participante, compacto = false, onVerTela, onAbrirPerfil }: {
+    participante: Participant;
+    compacto?: boolean;
+    onVerTela?: () => void;
+    onAbrirPerfil?: AbrirPerfil;
+}) {
     const falando = useIsSpeaking(participante);
     const camera = useTracks([Track.Source.Camera]).find((c) => c.participant.identity === participante.identity && !c.publication.isMuted);
     // antes de conectar a sala ainda não sabe o meu nome
@@ -70,13 +76,19 @@ function Participante({ participante, onVerTela }: { participante: Participant; 
 
     return (
         <li title={nome} className="relative">
-            <div className={`ring-2 ring-offset-2 ring-offset-black transition-shadow ${camera ? "rounded-xl" : "rounded-full"} ${falando ? "ring-online" : "ring-transparent"}`}>
+            <button
+                type="button"
+                disabled={!onAbrirPerfil || !participante.name}
+                aria-label={participante.isLocal ? "Meu perfil" : `Volume e perfil de ${nome}`}
+                onClick={(e) => onAbrirPerfil?.({ id: participante.identity, nome }, e.currentTarget)}
+                className={`block ring-2 ring-offset-2 ring-offset-black transition-shadow ${camera ? "rounded-xl" : "rounded-full"} ${falando ? "ring-online" : "ring-transparent"}`}
+            >
                 {camera ? (
-                    <VideoTrack trackRef={camera} className={`aspect-video w-80 max-w-full rounded-xl object-cover ${participante.isLocal ? "-scale-x-100" : ""}`} />
+                    <VideoTrack trackRef={camera} className={`aspect-video ${compacto ? "w-36" : "w-80"} max-w-full rounded-xl object-cover ${participante.isLocal ? "-scale-x-100" : ""}`} />
                 ) : (
-                    <Avatar nome={nome} tamanho={80} />
+                    <Avatar nome={nome} tamanho={compacto ? 56 : 80} />
                 )}
-            </div>
+            </button>
             <span className="sr-only">{nome}{falando && ", falando"}</span>
             {mudo && (
                 <span role="img" aria-label="Sem microfone" className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-4 border-black bg-ocupado text-white">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PanelRightClose, Tag, Users } from "lucide-react";
+import { MicOff, PanelRightClose, Tag, Users } from "lucide-react";
 import Avatar from "../Avatar";
 import { AbrirPerfil } from "../PerfilUsuario";
 import DialogoCargosDoMembro from "./DialogoCargosDoMembro";
@@ -81,6 +81,7 @@ function ListaMembros({ servidor, membros, onMudar, onAbrirPerfil }: Props) {
                                 <button
                                     type="button"
                                     onClick={(e) => onAbrirPerfil(membro, e.currentTarget)}
+                                    onContextMenu={(e) => { e.preventDefault(); onAbrirPerfil(membro, e.currentTarget); }}
                                     title={membro.cargos.map((c) => c.nome).join(", ") || undefined}
                                     className={`flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left transition-opacity ${offline ? "opacity-50 hover:opacity-100 focus-visible:opacity-100" : ""}`}
                                 >
@@ -91,6 +92,7 @@ function ListaMembros({ servidor, membros, onMudar, onAbrirPerfil }: Props) {
                                         </span>
                                         {membro.recado && <span title={membro.recado} className="block truncate text-xs font-normal text-texto-3">{membro.recado}</span>}
                                     </span>
+                                    {membro.silenciado && <MicOff size={14} strokeWidth={1.5} aria-label="Silenciado no servidor" className="shrink-0 text-erro" />}
                                 </button>
                                 {pode(servidor, Permissao.GerenciarCargos) && (
                                     <button

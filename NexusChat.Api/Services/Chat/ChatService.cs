@@ -138,7 +138,7 @@ public class ChatService : IChatService
                          || !await _chatRepositorio.EhMembroDoServidor(usuarioId, chat.ServidorId))
             return null;
 
-        return TokenDeVoz.Criar(_config, usuarioId, nome, chat.Id);
+        return TokenDeVoz.Criar(_config, usuarioId, nome, chat.Id, await _servidorService.EstaSilenciado(usuarioId, chat.ServidorId));
     }
 
     private static CategoriaResponse ParaResponse(Categoria categoria) => new() { Id = categoria.Id, Nome = categoria.Nome };

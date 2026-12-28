@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Maximize, Mic, MicOff, MonitorPlay, MonitorUp, PhoneOff, X } from "lucide-react";
+import { Maximize, Mic, MicOff, MonitorPlay, MonitorUp, PhoneOff, PictureInPicture2, X } from "lucide-react";
 import {
     type TrackReference,
     LiveKitRoom,
@@ -11,6 +11,7 @@ import {
     useConnectionState,
     useIsSpeaking,
     useLocalParticipant,
+    useLocalParticipantPermissions,
     useParticipants,
     useRemoteParticipants,
     useRoomContext,
@@ -21,11 +22,13 @@ import { ConnectionError, ConnectionState, Participant, RemoteTrackPublication, 
 import { alternarMicrofone, usePreferencias } from "@/services/preferenciasService";
 import { tocarEfeito, tocarToque } from "@/services/somService";
 import Avatar from "./Avatar";
+import JanelaFlutuante, { useJanelaFlutuante } from "./JanelaFlutuante";
 import PalcoDaChamada from "./PalcoDaChamada";
+import { AbrirPerfil } from "./PerfilUsuario";
 
 const botao = "flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-elevado";
 
-export default function ChamadaDeVoz({ url, token, nome, chamando, palco, onAtendida, onSemResposta, onSair }: {
+export default function ChamadaDeVoz({ url, token, nome, chamando, palco, onAtendida, onSemResposta, onSair, onAbrirPerfil }: {
     url?: string;
     token?: string;
     nome: string;
@@ -34,6 +37,7 @@ export default function ChamadaDeVoz({ url, token, nome, chamando, palco, onAten
     onAtendida: () => void;
     onSemResposta: () => void;
     onSair: () => void;
+    onAbrirPerfil: AbrirPerfil;
 }) {
     const [erro, setErro] = useState("");
     const { mudo, surdo } = usePreferencias();
@@ -55,12 +59,12 @@ export default function ChamadaDeVoz({ url, token, nome, chamando, palco, onAten
             className="shrink-0 border-t border-linha p-2"
         >
             <RoomAudioRenderer muted={surdo} />
-            <Conteudo nome={nome} chamando={chamando} palco={palco} erro={erro} onAtendida={onAtendida} onSemResposta={onSemResposta} onSair={onSair} />
+            <Conteudo nome={nome} chamando={chamando} palco={palco} erro={erro} onAtendida={onAtendida} onSemResposta={onSemResposta} onSair={onSair} onAbrirPerfil={onAbrirPerfil} />
         </LiveKitRoom>
     );
 }
 
-function Conteudo({ nome, chamando, palco, erro, onAtendida, onSemResposta, onSair }: {
+function Conteudo({ nome, chamando, palco, erro, onAtendida, onSemResposta, onSair, onAbrirPerfil }: {
     nome: string;
     chamando: boolean;
     palco: HTMLElement | null;
@@ -68,10 +72,13 @@ function Conteudo({ nome, chamando, palco, erro, onAtendida, onSemResposta, onSa
     onAtendida: () => void;
     onSemResposta: () => void;
     onSair: () => void;
+    onAbrirPerfil: AbrirPerfil;
 }) {
     useToque(chamando, onAtendida, onSemResposta);
     useAparelhos();
     useSonsDaSala();
+    useVolumes();
+    const { janela, abrir } = useJanelaFlutuante();
 
     return (
         <>
@@ -82,12 +89,18 @@ function Conteudo({ nome, chamando, palco, erro, onAtendida, onSemResposta, onSa
                 </div>
                 <Microfone />
                 <BotaoTela />
+                {abrir && (
+                    <button type="button" onClick={abrir} aria-label="Abrir janela flutuante" title="Abrir janela flutuante" className={`${botao} text-texto-2`}>
+                        <PictureInPicture2 size={16} strokeWidth={1.5} />
+                    </button>
+                )}
                 <button type="button" onClick={onSair} aria-label="Sair da chamada" title="Sair da chamada" className={`${botao} text-erro`}>
                     <PhoneOff size={16} strokeWidth={1.5} />
                 </button>
             </div>
             {erro && <p role="alert" className="px-1 pt-1 text-xs text-erro">{erro}</p>}
-            {palco ? createPortal(<PalcoDaChamada amigo={nome} chamando={chamando} onSair={onSair} />, palco) : <Participantes />}
+            {palco ? createPortal(<PalcoDaChamada amigo={nome} chamando={chamando} onSair={onSair} onAbrirPerfil={onAbrirPerfil} />, palco) : <Participantes onAbrirPerfil={onAbrirPerfil} />}
+            {janela && createPortal(<JanelaFlutuante onSair={onSair} />, janela.document.body)}
         </>
     );
 }
@@ -111,12 +124,32 @@ function useAparelhos() {
     const sala = useRoomContext();
     const conectado = useConnectionState() === ConnectionState.Connected;
     const { mudo, surdo, microfoneId, saidaId } = usePreferencias();
+    const silenciado = useSilenciado();
 
     useEffect(() => { sala.switchActiveDevice("audioinput", microfoneId, false).catch(console.error); }, [sala, microfoneId]);
     useEffect(() => { sala.switchActiveDevice("audiooutput", saidaId).catch(console.error); }, [sala, saidaId]);
     useEffect(() => {
-        if (conectado) sala.localParticipant.setMicrophoneEnabled(!mudo && !surdo).catch(console.error);
-    }, [sala, conectado, mudo, surdo]);
+        if (conectado) sala.localParticipant.setMicrophoneEnabled(!mudo && !surdo && !silenciado).catch(console.error);
+    }, [sala, conectado, mudo, surdo, silenciado]);
+}
+
+// um moderador me tirou a permissão do microfone (a origem 2 do LiveKit)
+function useSilenciado() {
+    const origens = useLocalParticipantPermissions()?.canPublishSources ?? [];
+    return origens.length > 0 && !origens.includes(2);
+}
+
+function useVolumes() {
+    const outros = useRemoteParticipants();
+    const { volumes } = usePreferencias();
+
+    useEffect(() => {
+        for (const p of outros) {
+            const volume = (volumes[p.identity] ?? 100) / 100;
+            p.setVolume(volume);
+            p.setVolume(volume, Track.Source.ScreenShareAudio);
+        }
+    }, [outros, volumes]);
 }
 
 function useSonsDaSala() {
@@ -151,14 +184,16 @@ function Estado({ chamando }: { chamando: boolean }) {
 export function Microfone({ className = botao, tamanho = 16 }: { className?: string; tamanho?: number }) {
     const { isMicrophoneEnabled, localParticipant } = useLocalParticipant();
     const { mudo, surdo } = usePreferencias();
+    const silenciado = useSilenciado();
     // o microfone falhou ao ligar: o clique tenta de novo em vez de silenciar
     const conectado = useConnectionState() === ConnectionState.Connected;
     const falhou = conectado && !isMicrophoneEnabled && !mudo && !surdo;
     const ligado = conectado ? isMicrophoneEnabled : !mudo && !surdo;
-    const rotulo = ligado ? "Silenciar microfone" : "Ligar microfone";
+    const rotulo = silenciado ? "Um moderador silenciou você neste servidor" : ligado ? "Silenciar microfone" : "Ligar microfone";
     return (
         <button
             type="button"
+            disabled={silenciado}
             onClick={() => { if (falhou) localParticipant.setMicrophoneEnabled(true).catch(console.error); else alternarMicrofone(); }}
             aria-label={rotulo}
             title={rotulo}
@@ -209,14 +244,14 @@ export function useTelas() {
     };
 }
 
-function Participantes() {
+function Participantes({ onAbrirPerfil }: { onAbrirPerfil: AbrirPerfil }) {
     const participantes = useParticipants();
     const { telaDe, dialogo } = useTelas();
 
     return (
         <>
             <ul aria-label="Na chamada" className="mt-1 flex max-h-40 flex-col overflow-y-auto">
-                {participantes.filter((p) => p.name).map((p) => <Participante key={p.identity} participante={p} onVerTela={telaDe(p)} />)}
+                {participantes.filter((p) => p.name).map((p) => <Participante key={p.identity} participante={p} onVerTela={telaDe(p)} onAbrirPerfil={onAbrirPerfil} />)}
             </ul>
             {dialogo}
         </>
@@ -251,13 +286,20 @@ function TelaDe({ tela, onFechar }: { tela: TrackReference; onFechar: () => void
     );
 }
 
-function Participante({ participante, onVerTela }: { participante: Participant; onVerTela?: () => void }) {
+function Participante({ participante, onVerTela, onAbrirPerfil }: { participante: Participant; onVerTela?: () => void; onAbrirPerfil: AbrirPerfil }) {
     const falando = useIsSpeaking(participante);
     const nome = participante.name!;
     return (
         <li className="flex h-8 items-center gap-2 px-1 text-sm text-texto-2">
-            <span className={`rounded-full ring-2 ${falando ? "ring-online" : "ring-transparent"}`}><Avatar nome={nome} tamanho={22} /></span>
-            <span className={`min-w-0 flex-1 truncate ${falando ? "text-texto" : ""}`}>{nome}</span>
+            <button
+                type="button"
+                title={participante.isLocal ? "Meu perfil" : "Volume e perfil"}
+                onClick={(e) => onAbrirPerfil({ id: participante.identity, nome }, e.currentTarget)}
+                className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-md text-left transition-colors hover:bg-superficie hover:text-texto"
+            >
+                <span className={`rounded-full ring-2 ${falando ? "ring-online" : "ring-transparent"}`}><Avatar nome={nome} tamanho={22} /></span>
+                <span className={`min-w-0 flex-1 truncate ${falando ? "text-texto" : ""}`}>{nome}</span>
+            </button>
             {falando && <span className="sr-only">falando</span>}
             {onVerTela && (
                 <button type="button" onClick={onVerTela} aria-label={`Ver a tela de ${nome}`} title="Ver a tela" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-online transition-colors hover:bg-elevado">

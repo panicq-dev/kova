@@ -527,6 +527,24 @@ namespace NexusChat.Migrations
                     b.ToTable("Reacoes");
                 });
 
+            modelBuilder.Entity("NexusChat.Models.Restricao", b =>
+                {
+                    b.Property<string>("ServidorId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("UsuarioId")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("Banido")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("ServidorId", "UsuarioId");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("Restricoes");
+                });
+
             modelBuilder.Entity("NexusChat.Models.Servidor", b =>
                 {
                     b.Property<string>("Id")
@@ -802,6 +820,25 @@ namespace NexusChat.Migrations
                         .IsRequired();
 
                     b.Navigation("Mensagem");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("NexusChat.Models.Restricao", b =>
+                {
+                    b.HasOne("NexusChat.Models.Servidor", "Servidor")
+                        .WithMany()
+                        .HasForeignKey("ServidorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NexusChat.Api.Models.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Servidor");
 
                     b.Navigation("Usuario");
                 });

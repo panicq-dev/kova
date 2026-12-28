@@ -20,7 +20,7 @@ export const PERMISSOES = [
     { valor: Permissao.GerenciarServidor, nome: "Gerenciar servidor", descricao: "Mudar nome, descrição, cores, estampa e link de convite." },
     { valor: Permissao.GerenciarCargos, nome: "Gerenciar cargos", descricao: "Criar, editar e atribuir cargos, até o limite das próprias permissões." },
     { valor: Permissao.GerenciarChats, nome: "Gerenciar chats", descricao: "Criar, editar e excluir chats e categorias." },
-    { valor: Permissao.ExpulsarMembros, nome: "Expulsar membros", descricao: "Tirar do servidor quem não tem mais permissões que você." },
+    { valor: Permissao.ExpulsarMembros, nome: "Moderar membros", descricao: "Silenciar na voz, expulsar e banir quem não tem mais permissões que você." },
 ];
 
 export function pode(servidor: Servidor, permissao: number): boolean {
@@ -49,7 +49,14 @@ export interface Membro extends Visual {
     status: Status;
     recado: string | null;
     dono: boolean;
+    silenciado: boolean;
     cargos: Cargo[];
+}
+
+// Mesma regra da API.
+export function podeModerar(servidor: Servidor, membro: Membro, meuId: string): boolean {
+    return pode(servidor, Permissao.ExpulsarMembros) && !membro.dono && membro.id !== meuId
+        && podeMexer(servidor, membro.cargos.reduce((soma, c) => soma | c.permissoes, 0));
 }
 
 export const linkConvite = (codigo: string) => `${window.location.origin}/convite/${codigo}`;
@@ -94,6 +101,7 @@ export async function entrarNoServidor(codigo: string): Promise<Servidor> {
         method: "POST",
     });
     if (response.status === 404) throw new Error("Este convite não é válido.");
+    if (response.status === 429) throw new Error("Muitas tentativas. Espere um minuto e tente de novo.");
     if (!response.ok) throw new Error("Não foi possível entrar no servidor.");
     return response.json();
 }
@@ -136,6 +144,30 @@ export async function expulsarMembro(servidorId: string, membroId: string): Prom
     );
     if (!response.ok) throw new Error("Não foi possível expulsar o membro.");
 }
+
+export async function banirMembro(servidorId: string, membroId: string): Promise<void> {
+    const response = await fetchAutenticado(urlRestricao(servidorId, "banidos", membroId), { method: "PUT" });
+    if (!response.ok) throw new Error("Não foi possível banir o membro.");
+}
+
+export async function desbanir(servidorId: string, usuarioId: string): Promise<void> {
+    const response = await fetchAutenticado(urlRestricao(servidorId, "banidos", usuarioId), { method: "DELETE" });
+    if (!response.ok) throw new Error("Não foi possível tirar o banimento.");
+}
+
+export async function listarBanidos(servidorId: string): Promise<{ id: string; nome: string }[]> {
+    const response = await fetchAutenticado(`/api/servidor/${encodeURIComponent(servidorId)}/banidos`);
+    if (!response.ok) throw new Error("Não foi possível carregar os banidos.");
+    return response.json();
+}
+
+export async function silenciarMembro(servidorId: string, membroId: string, silenciar: boolean): Promise<void> {
+    const response = await fetchAutenticado(urlRestricao(servidorId, "silenciados", membroId), { method: silenciar ? "PUT" : "DELETE" });
+    if (!response.ok) throw new Error("Não foi possível mudar a voz do membro.");
+}
+
+const urlRestricao = (servidorId: string, tipo: "banidos" | "silenciados", usuarioId: string) =>
+    `/api/servidor/${encodeURIComponent(servidorId)}/${tipo}/${encodeURIComponent(usuarioId)}`;
 
 export async function listarCargos(servidorId: string): Promise<Cargo[]> {
     const response = await fetchAutenticado(`/api/servidor/${encodeURIComponent(servidorId)}/cargos`);

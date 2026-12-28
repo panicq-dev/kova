@@ -1,15 +1,17 @@
 "use client";
 
-import { FormEvent, Fragment, useEffect, useRef, useState } from "react";
-import { Check, Copy, Tag, UserX, X } from "lucide-react";
+import { FormEvent, useEffect, useState } from "react";
+import { Check, Copy, Tag } from "lucide-react";
 import Avatar from "../Avatar";
 import { CampoCor, CampoEstampa } from "../CamposVisuais";
 import Capa from "../Capa";
+import TelaConfig, { AbaConfig } from "../TelaConfig";
 import AbaCargos from "./AbaCargos";
+import BotoesModeracao from "./BotoesModeracao";
 import DialogoCargosDoMembro from "./DialogoCargosDoMembro";
 import IconeServidor, { corDoServidor } from "./IconeServidor";
 import {
-    editarServidor, excluirServidor, expulsarMembro, linkConvite, Membro, Permissao, pode, podeMexer, Servidor, trocarConvite,
+    desbanir, editarServidor, excluirServidor, linkConvite, listarBanidos, Membro, Permissao, pode, podeModerar, Servidor, trocarConvite,
 } from "@/services/servidorService";
 import { chatPrivado } from "@/services/chatPrivadoService";
 import { Status } from "@/types/usuario";
@@ -34,76 +36,33 @@ interface Props {
 
 const mensagemDe = (err: unknown) => (err instanceof Error ? err.message : "Não foi possível salvar.");
 
-export function abasDe(servidor: Servidor): { id: Aba; nome: string }[] {
+export function abasDe(servidor: Servidor): AbaConfig<Aba>[] {
     const gerencia = pode(servidor, Permissao.GerenciarServidor);
     const cargos = pode(servidor, Permissao.GerenciarCargos);
-    const abas: { id: Aba; nome: string; mostra: boolean }[] = [
+    const abas: (AbaConfig<Aba> & { mostra: boolean })[] = [
         { id: "perfil", nome: "Perfil do servidor", mostra: gerencia },
         { id: "cargos", nome: "Cargos", mostra: cargos },
         { id: "membros", nome: "Membros", mostra: cargos || pode(servidor, Permissao.ExpulsarMembros) },
         { id: "convite", nome: "Convite", mostra: gerencia },
-        { id: "excluir", nome: "Excluir servidor", mostra: servidor.souDono },
+        { id: "excluir", nome: "Excluir servidor", perigo: true, mostra: servidor.souDono },
     ];
     return abas.filter((a) => a.mostra);
 }
 
 export default function ConfigServidor(props: Props) {
     const { servidor, membros, onExcluir, onMudarMembros, onFechar } = props;
-    const dialogo = useRef<HTMLDialogElement>(null);
     const abas = abasDe(servidor);
     const [escolhida, setEscolhida] = useState<Aba>();
     const aba = abas.find((a) => a.id === escolhida)?.id ?? abas[0]?.id;
 
-    useEffect(() => {
-        if (!dialogo.current?.open) dialogo.current?.showModal();
-    }, []);
-
     return (
-        <dialog
-            ref={dialogo}
-            onClose={onFechar}
-            aria-label={`Configurações de ${servidor.nome}`}
-            className="m-0 h-dvh max-h-none w-screen max-w-none bg-fundo text-texto"
-        >
-            <div className="flex h-full flex-col sm:flex-row">
-                <nav aria-label="Configurações" className="flex shrink-0 gap-0.5 overflow-x-auto border-linha bg-painel p-3 pr-14 sm:w-60 sm:flex-col sm:border-r sm:px-3 sm:py-10">
-                    <p className="hidden truncate px-2 pb-2 text-xs font-medium text-texto-3 sm:block">{servidor.nome}</p>
-                    {abas.map((a) => (
-                        <button
-                            key={a.id}
-                            type="button"
-                            aria-current={aba === a.id}
-                            onClick={() => setEscolhida(a.id)}
-                            className={`h-9 shrink-0 whitespace-nowrap rounded-md px-2 text-left text-sm font-medium transition-colors hover:bg-superficie aria-[current=true]:bg-elevado ${
-                                a.id === "excluir" ? "text-erro" : "text-texto-2 hover:text-texto aria-[current=true]:text-texto"
-                            }`}
-                        >
-                            {a.nome}
-                        </button>
-                    ))}
-                </nav>
-
-                <div className="min-w-0 flex-1 overflow-y-auto p-6 sm:p-10">
-                    <div className="max-w-3xl">
-                        {abas.some((a) => a.id === "perfil") && <div hidden={aba !== "perfil"}><AbaPerfil {...props} /></div>}
-                        {aba === "cargos" && <AbaCargos servidor={servidor} onMudar={onMudarMembros} />}
-                        {aba === "membros" && <AbaMembros servidor={servidor} membros={membros} onMudar={onMudarMembros} />}
-                        {aba === "convite" && <AbaConvite {...props} />}
-                        {aba === "excluir" && <AbaExcluir servidor={servidor} onExcluir={onExcluir} />}
-                    </div>
-                </div>
-            </div>
-
-            <button
-                type="button"
-                aria-label="Fechar configurações"
-                title="Fechar (Esc)"
-                onClick={() => dialogo.current?.close()}
-                className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-linha bg-painel text-texto-2 transition-colors hover:bg-elevado hover:text-texto sm:right-6 sm:top-6"
-            >
-                <X size={18} strokeWidth={1.5} />
-            </button>
-        </dialog>
+        <TelaConfig rotulo={`Configurações de ${servidor.nome}`} titulo={servidor.nome} abas={abas} aba={aba} onAba={setEscolhida} onFechar={onFechar}>
+            {abas.some((a) => a.id === "perfil") && <div hidden={aba !== "perfil"}><AbaPerfil {...props} /></div>}
+            {aba === "cargos" && <AbaCargos servidor={servidor} onMudar={onMudarMembros} />}
+            {aba === "membros" && <AbaMembros servidor={servidor} membros={membros} onMudar={onMudarMembros} />}
+            {aba === "convite" && <AbaConvite {...props} />}
+            {aba === "excluir" && <AbaExcluir servidor={servidor} onExcluir={onExcluir} />}
+        </TelaConfig>
     );
 }
 
@@ -202,31 +161,9 @@ function AbaPerfil({ servidor, membros, onEditar }: Props) {
 function AbaMembros({ servidor, membros, onMudar }: { servidor: Servidor; membros: Membro[]; onMudar: () => Promise<void> }) {
     const [busca, setBusca] = useState("");
     const [editandoId, setEditandoId] = useState<string | null>(null);
-    const [confirmandoId, setConfirmandoId] = useState<string | null>(null);
-    const [salvando, setSalvando] = useState(false);
-    const [erro, setErro] = useState("");
     const meuId = chatPrivado.getTokenInfo().userId;
     const editando = membros.find((m) => m.id === editandoId);
     const achados = membros.filter((m) => m.nome.toLowerCase().includes(busca.trim().toLowerCase()));
-
-    // Mesma regra da API.
-    const podeExpulsar = (m: Membro) =>
-        pode(servidor, Permissao.ExpulsarMembros) && !m.dono && m.id !== meuId
-        && podeMexer(servidor, m.cargos.reduce((soma, c) => soma | c.permissoes, 0));
-
-    async function expulsar(membroId: string) {
-        setSalvando(true);
-        setErro("");
-        try {
-            await expulsarMembro(servidor.id, membroId);
-            await onMudar();
-        } catch (err) {
-            setErro(mensagemDe(err));
-        } finally {
-            setConfirmandoId(null);
-            setSalvando(false);
-        }
-    }
 
     return (
         <div className="flex flex-col gap-4">
@@ -239,7 +176,6 @@ function AbaMembros({ servidor, membros, onMudar }: { servidor: Servidor; membro
                 onChange={(e) => setBusca(e.target.value)}
                 className={`${campo} h-10`}
             />
-            {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}
             {achados.length === 0 && <p className="text-sm text-texto-3">Nenhum membro encontrado</p>}
 
             <ul className="flex flex-col divide-y divide-linha">
@@ -250,31 +186,61 @@ function AbaMembros({ servidor, membros, onMudar }: { servidor: Servidor; membro
                             <p className="truncate text-sm font-medium">{m.nome}{m.dono && <span className="ml-2 text-xs text-texto-3">Dono</span>}</p>
                             <p className="truncate text-xs text-texto-3">{m.cargos.map((c) => c.nome).join(", ") || "Sem cargo"}</p>
                         </div>
-                        {confirmandoId === m.id ? (
-                            <Fragment key="confirmar">
-                                <button type="button" autoFocus disabled={salvando} onClick={() => setConfirmandoId(null)} className={secundario}>Cancelar</button>
-                                <button type="button" disabled={salvando} onClick={() => expulsar(m.id)} className={perigo}>Expulsar</button>
-                            </Fragment>
-                        ) : (
-                            <Fragment key="acoes">
-                                {pode(servidor, Permissao.GerenciarCargos) && (
-                                    <button type="button" aria-label={`Cargos de ${m.nome}`} title="Cargos" onClick={() => setEditandoId(m.id)} className={icone}>
-                                        <Tag size={16} strokeWidth={1.5} />
-                                    </button>
-                                )}
-                                {podeExpulsar(m) && (
-                                    <button type="button" aria-label={`Expulsar ${m.nome}`} title="Expulsar" disabled={salvando} onClick={() => setConfirmandoId(m.id)} className={`${icone} hover:text-erro`}>
-                                        <UserX size={16} strokeWidth={1.5} />
-                                    </button>
-                                )}
-                            </Fragment>
+                        {pode(servidor, Permissao.GerenciarCargos) && (
+                            <button type="button" aria-label={`Cargos de ${m.nome}`} title="Cargos" onClick={() => setEditandoId(m.id)} className={icone}>
+                                <Tag size={16} strokeWidth={1.5} />
+                            </button>
                         )}
+                        {podeModerar(servidor, m, meuId) && <BotoesModeracao servidor={servidor} membro={m} onMudar={() => { onMudar().catch(console.error); }} />}
                     </li>
                 ))}
             </ul>
 
+            {pode(servidor, Permissao.ExpulsarMembros) && <Banidos servidor={servidor} membros={membros} />}
+
             {editando && <DialogoCargosDoMembro servidor={servidor} membro={editando} onMudar={onMudar} onFechar={() => setEditandoId(null)} />}
         </div>
+    );
+}
+
+function Banidos({ servidor, membros }: { servidor: Servidor; membros: Membro[] }) {
+    const [banidos, setBanidos] = useState<{ id: string; nome: string }[]>([]);
+    const [salvando, setSalvando] = useState(false);
+    const [erro, setErro] = useState("");
+
+    // quem é banido some dos membros: a lista se refaz junto
+    useEffect(() => {
+        listarBanidos(servidor.id).then(setBanidos).catch((err) => setErro(mensagemDe(err)));
+    }, [servidor.id, membros]);
+
+    async function tirar(id: string) {
+        setSalvando(true);
+        setErro("");
+        try {
+            await desbanir(servidor.id, id);
+            setBanidos((atuais) => atuais.filter((b) => b.id !== id));
+        } catch (err) {
+            setErro(mensagemDe(err));
+        } finally {
+            setSalvando(false);
+        }
+    }
+
+    if (banidos.length === 0 && !erro) return null;
+    return (
+        <section aria-label="Banidos" className="mt-4 border-t border-linha pt-6">
+            <h3 className="text-sm font-medium">Banidos <span className="tabular-nums text-texto-3">{banidos.length}</span></h3>
+            {erro && <p role="alert" className="mt-2 text-sm text-erro">{erro}</p>}
+            <ul className="mt-2 flex flex-col divide-y divide-linha">
+                {banidos.map((b) => (
+                    <li key={b.id} className="flex min-h-14 items-center gap-3 py-2">
+                        <Avatar nome={b.nome} />
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium">{b.nome}</span>
+                        <button type="button" aria-label={`Tirar banimento de ${b.nome}`} disabled={salvando} onClick={() => tirar(b.id)} className={secundario}>Tirar banimento</button>
+                    </li>
+                ))}
+            </ul>
+        </section>
     );
 }
 

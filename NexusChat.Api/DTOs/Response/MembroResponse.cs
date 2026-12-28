@@ -11,5 +11,6 @@ public class MembroResponse
     public string? Cor { get; set; }
     public string? CorSecundaria { get; set; }
     public bool Dono { get; set; }
+    public bool Silenciado { get; set; }
     public List<CargoResponse> Cargos { get; set; } = new();
 }

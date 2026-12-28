@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronDown, FolderPlus, Hash, Pencil, Plus, Volume2 } from "lucide-react";
+import { ChevronDown, FolderPlus, Hash, MicOff, Pencil, Plus, Volume2 } from "lucide-react";
 import DialogoChat, { Editado } from "./DialogoChat";
 import MenuServidor from "./MenuServidor";
 import { corDoServidor } from "./IconeServidor";
 import Avatar from "../Avatar";
 import Capa from "../Capa";
 import Contador from "../Contador";
+import { AbrirPerfil } from "../PerfilUsuario";
 import { NaoLidas } from "@/services/naoLidasService";
 import { Status } from "@/types/usuario";
 import {
@@ -16,6 +17,8 @@ import {
 
 const botao = "flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-texto-3 transition-colors hover:bg-elevado hover:text-texto";
 const lapis = `${botao} focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100`;
+
+export type Dialogo = "configurar" | "criar-chat" | "convidar" | null;
 
 export default function PainelChats({
     servidor,
@@ -31,20 +34,22 @@ export default function PainelChats({
     onEditar,
     onExcluir,
     onMudarMembros,
+    onAbrirPerfil,
 }: {
     servidor: Servidor;
     membros: Membro[];
     naoLidas: NaoLidas[];
     chatAtivo: Chat | null;
     vozId?: string;
-    dialogo: "configurar" | "criar-chat" | null;
-    onDialogo: (dialogo: "configurar" | "criar-chat" | null) => void;
+    dialogo: Dialogo;
+    onDialogo: (dialogo: Dialogo) => void;
     onSelecionar: (chat: Chat | null) => void;
     onAbrir: (chat: Chat) => void;
     onVoz: (chat: Chat | null) => Promise<void>;
     onEditar: (servidor: Servidor) => void;
     onExcluir: (servidorId: string) => void;
     onMudarMembros: () => Promise<void>;
+    onAbrirPerfil: AbrirPerfil;
 }) {
     const [chats, setChats] = useState<Chat[]>([]);
     const [categorias, setCategorias] = useState<Categoria[]>([]);
@@ -148,12 +153,23 @@ export default function PainelChats({
         </div>
         {chat.ehDeVoz && chat.id !== vozId && naVoz[chat.id]?.length > 0 && (
             <ul aria-label={`Na chamada ${chat.nome}`} className="pb-1 pl-8 pr-2">
-                {naVoz[chat.id].map((nome) => (
-                    <li key={nome} className="flex h-7 items-center gap-2 text-sm text-texto-2">
-                        <Avatar nome={nome} tamanho={20} />
-                        <span className="truncate">{nome}</span>
-                    </li>
-                ))}
+                {naVoz[chat.id].map((nome) => {
+                    const membro = membros.find((m) => m.nome === nome);
+                    return (
+                        <li key={nome}>
+                            <button
+                                type="button"
+                                disabled={!membro}
+                                onClick={(e) => membro && onAbrirPerfil(membro, e.currentTarget)}
+                                className="flex h-7 w-full items-center gap-2 rounded-md px-1 text-left text-sm text-texto-2 transition-colors enabled:hover:bg-superficie enabled:hover:text-texto"
+                            >
+                                <Avatar nome={nome} tamanho={20} />
+                                <span className="min-w-0 flex-1 truncate">{nome}</span>
+                                {membro?.silenciado && <MicOff size={14} strokeWidth={1.5} aria-label="Silenciado no servidor" className="shrink-0 text-erro" />}
+                            </button>
+                        </li>
+                    );
+                })}
             </ul>
         )}
         </div>
@@ -189,7 +205,7 @@ export default function PainelChats({
                     <MenuServidor
                         servidor={servidor}
                         membros={membros}
-                        codigoConvite={servidor.codigoConvite}
+                        onConvidar={() => onDialogo("convidar")}
                         configurando={dialogo === "configurar"}
                         onConfigurar={(aberto) => onDialogo(aberto ? "configurar" : null)}
                         onEditar={onEditar}

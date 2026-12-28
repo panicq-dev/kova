@@ -13,6 +13,10 @@ public interface IServidorRepositorio
     Task<List<Usuario>> BuscarMembros(string servidorId);
     Task MarcarChatsComoLidos(string usuarioId, string servidorId);
     Task<bool> RemoverMembro(string servidorId, string membroId);
+    Task<Restricao?> BuscarRestricao(string servidorId, string usuarioId);
+    Task<List<Restricao>> ListarRestricoes(string servidorId);
+    Task Restringir(string servidorId, string usuarioId, bool banido);
+    Task<bool> TirarRestricao(string servidorId, string usuarioId, bool banido);
     Task Excluir(Servidor servidor);
     Task<List<Cargo>> ListarCargos(string servidorId);
     Task<List<Cargo>> ListarCargosDoUsuario(string usuarioId);
