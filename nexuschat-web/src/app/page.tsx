@@ -120,6 +120,7 @@ export default function Home() {
     const { teclas } = usePreferencias();
     const ligando = useRef<Destino | null>(null);
     const [palco, setPalco] = useState<HTMLElement | null>(null);
+    const [lugarNaVoz, setLugarNaVoz] = useState<HTMLElement | null>(null);
     const [tocando, setTocando] = useState<Destino | null>(null);
     const voz = chamada && (!chamada.servidorId || servidores.some((s) => s.id === chamada.servidorId)) ? chamada : null;
     const recebendo = tocando && tocando.id !== voz?.id ? tocando : null;
@@ -413,6 +414,7 @@ export default function Home() {
                         naoLidas={naoLidas}
                         chatAtivo={chat}
                         vozId={voz?.id}
+                        lugarNaVoz={setLugarNaVoz}
                         dialogo={dialogo}
                         onDialogo={setDialogo}
                         onSelecionar={setChat}
@@ -515,6 +517,7 @@ export default function Home() {
                         onAtendida={() => setChamada((atual) => atual && { ...atual, chamando: false })}
                         onSemResposta={() => { semResposta(voz); encerrarChamada(voz.id).catch(console.error); }}
                         palco={palco}
+                        lugarNaLista={lugarNaVoz}
                         onSair={() => mudarVoz(null)}
                         onAbrirPerfil={abrirPerfil}
                     />

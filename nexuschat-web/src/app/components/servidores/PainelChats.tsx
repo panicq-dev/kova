@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Ref, useEffect, useState } from "react";
 import { ChevronDown, FolderPlus, Hash, MicOff, Pencil, Plus, Volume2 } from "lucide-react";
 import DialogoChat, { Editado } from "./DialogoChat";
 import MenuServidor from "./MenuServidor";
@@ -26,6 +26,7 @@ export default function PainelChats({
     naoLidas,
     chatAtivo,
     vozId,
+    lugarNaVoz,
     dialogo,
     onDialogo,
     onSelecionar,
@@ -41,6 +42,7 @@ export default function PainelChats({
     naoLidas: NaoLidas[];
     chatAtivo: Chat | null;
     vozId?: string;
+    lugarNaVoz: Ref<HTMLDivElement>;
     dialogo: Dialogo;
     onDialogo: (dialogo: Dialogo) => void;
     onSelecionar: (chat: Chat | null) => void;
@@ -151,6 +153,8 @@ export default function PainelChats({
                 </button>
             )}
         </div>
+        {/* na minha chamada, quem está nela vem ao vivo de ChamadaDeVoz */}
+        {chat.id === vozId && <div ref={lugarNaVoz} className="pb-1 pl-7 pr-1" />}
         {chat.ehDeVoz && chat.id !== vozId && naVoz[chat.id]?.length > 0 && (
             <ul aria-label={`Na chamada ${chat.nome}`} className="pb-1 pl-8 pr-2">
                 {naVoz[chat.id].map((nome) => {

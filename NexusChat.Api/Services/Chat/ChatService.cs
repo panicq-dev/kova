@@ -125,8 +125,15 @@ public class ChatService : IChatService
         var abertas = await salas.ListRooms(new ListRoomsRequest { Names = { canais } });
         foreach (var sala in abertas.Rooms)
         {
-            var resposta = await salas.ListParticipants(new ListParticipantsRequest { Room = sala.Name });
-            naVoz[sala.Name] = resposta.Participants.Select(p => p.Name).Order().ToList();
+            try
+            {
+                var resposta = await salas.ListParticipants(new ListParticipantsRequest { Room = sala.Name });
+                naVoz[sala.Name] = resposta.Participants.Select(p => p.Name).Order().ToList();
+            }
+            catch (TwirpException erro) when (erro.Status == 404)
+            {
+                // a sala acabou de fechar e o LiveKit ainda a listava
+            }
         }
         return naVoz;
     }

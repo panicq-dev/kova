@@ -7,7 +7,6 @@ import {
     type TrackReference,
     LiveKitRoom,
     RoomAudioRenderer,
-    TrackToggle,
     useConnectionState,
     useIsSpeaking,
     useLocalParticipant,
@@ -28,12 +27,13 @@ import { AbrirPerfil } from "./PerfilUsuario";
 
 const botao = "flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-elevado";
 
-export default function ChamadaDeVoz({ url, token, nome, chamando, palco, onAtendida, onSemResposta, onSair, onAbrirPerfil }: {
+export default function ChamadaDeVoz({ url, token, nome, chamando, palco, lugarNaLista, onAtendida, onSemResposta, onSair, onAbrirPerfil }: {
     url?: string;
     token?: string;
     nome: string;
     chamando: boolean;
     palco: HTMLElement | null;
+    lugarNaLista: HTMLElement | null;
     onAtendida: () => void;
     onSemResposta: () => void;
     onSair: () => void;
@@ -59,15 +59,16 @@ export default function ChamadaDeVoz({ url, token, nome, chamando, palco, onAten
             className="shrink-0 border-t border-linha p-2"
         >
             <RoomAudioRenderer muted={surdo} />
-            <Conteudo nome={nome} chamando={chamando} palco={palco} erro={erro} onAtendida={onAtendida} onSemResposta={onSemResposta} onSair={onSair} onAbrirPerfil={onAbrirPerfil} />
+            <Conteudo nome={nome} chamando={chamando} palco={palco} lugarNaLista={lugarNaLista} erro={erro} onAtendida={onAtendida} onSemResposta={onSemResposta} onSair={onSair} onAbrirPerfil={onAbrirPerfil} />
         </LiveKitRoom>
     );
 }
 
-function Conteudo({ nome, chamando, palco, erro, onAtendida, onSemResposta, onSair, onAbrirPerfil }: {
+function Conteudo({ nome, chamando, palco, lugarNaLista, erro, onAtendida, onSemResposta, onSair, onAbrirPerfil }: {
     nome: string;
     chamando: boolean;
     palco: HTMLElement | null;
+    lugarNaLista: HTMLElement | null;
     erro: string;
     onAtendida: () => void;
     onSemResposta: () => void;
@@ -78,7 +79,8 @@ function Conteudo({ nome, chamando, palco, erro, onAtendida, onSemResposta, onSa
     useAparelhos();
     useSonsDaSala();
     useVolumes();
-    const { janela, abrir } = useJanelaFlutuante();
+    const { janela, abrir, alternarTela, escolhendo } = useJanelaFlutuante();
+    const participantes = <Participantes onAbrirPerfil={onAbrirPerfil} />;
 
     return (
         <>
@@ -88,7 +90,7 @@ function Conteudo({ nome, chamando, palco, erro, onAtendida, onSemResposta, onSa
                     <p title={nome} className="truncate text-xs text-texto-3">{nome}</p>
                 </div>
                 <Microfone />
-                <BotaoTela />
+                <BotaoTela onAlternar={alternarTela} disabled={escolhendo} />
                 {abrir && (
                     <button type="button" onClick={abrir} aria-label="Abrir janela flutuante" title="Abrir janela flutuante" className={`${botao} text-texto-2`}>
                         <PictureInPicture2 size={16} strokeWidth={1.5} />
@@ -99,7 +101,9 @@ function Conteudo({ nome, chamando, palco, erro, onAtendida, onSemResposta, onSa
                 </button>
             </div>
             {erro && <p role="alert" className="px-1 pt-1 text-xs text-erro">{erro}</p>}
-            {palco ? createPortal(<PalcoDaChamada amigo={nome} chamando={chamando} onSair={onSair} onAbrirPerfil={onAbrirPerfil} />, palco) : <Participantes onAbrirPerfil={onAbrirPerfil} />}
+            {palco
+                ? createPortal(<PalcoDaChamada amigo={nome} chamando={chamando} botaoTela={{ onAlternar: alternarTela, disabled: escolhendo }} onSair={onSair} onAbrirPerfil={onAbrirPerfil} />, palco)
+                : lugarNaLista ? createPortal(participantes, lugarNaLista) : participantes}
             {janela && createPortal(<JanelaFlutuante onSair={onSair} />, janela.document.body)}
         </>
     );
@@ -204,20 +208,22 @@ export function Microfone({ className = botao, tamanho = 16 }: { className?: str
     );
 }
 
-export function BotaoTela({ className = botao, tamanho = 16 }: { className?: string; tamanho?: number }) {
+export type AcaoTela = { onAlternar: () => void; disabled: boolean };
+
+export function BotaoTela({ onAlternar, disabled, className = botao, tamanho = 16 }: AcaoTela & { className?: string; tamanho?: number }) {
     const { isScreenShareEnabled } = useLocalParticipant();
     const rotulo = isScreenShareEnabled ? "Parar de compartilhar" : "Compartilhar tela";
     return (
-        <TrackToggle
-            source={Track.Source.ScreenShare}
-            captureOptions={{ audio: true }}
-            showIcon={false}
+        <button
+            type="button"
+            disabled={disabled}
+            onClick={onAlternar}
             aria-label={rotulo}
             title={rotulo}
             className={`${className} ${isScreenShareEnabled ? "text-online" : "text-texto-2"}`}
         >
             <MonitorUp size={tamanho} strokeWidth={1.5} />
-        </TrackToggle>
+        </button>
     );
 }
 

@@ -29,6 +29,8 @@ export default function DialogoChat({
     const [erro, setErro] = useState("");
     const dialogo = useRef<HTMLDialogElement>(null);
     const ehChat = inicial.tipo === "chat";
+    // criado pelo + de uma categoria: ela já está escolhida
+    const naCategoria = inicial.id ? undefined : categorias.find((c) => c.id === inicial.categoriaId);
 
     useEffect(() => { dialogo.current?.showModal(); }, []);
 
@@ -58,8 +60,8 @@ export default function DialogoChat({
             className="m-auto w-[min(380px,calc(100vw-32px))] rounded-2xl border border-linha bg-painel p-6 text-texto backdrop:bg-black/60"
         >
             <form onSubmit={enviar} className="flex flex-col gap-4">
-                <h2 id="titulo-chat" className="font-titulo text-xl font-medium">
-                    {inicial.id ? "Editar" : "Criar"} {inicial.tipo}
+                <h2 id="titulo-chat" className="wrap-anywhere font-titulo text-xl font-medium">
+                    {inicial.id ? "Editar" : "Criar"} {inicial.tipo}{naCategoria && ` em ${naCategoria.nome}`}
                 </h2>
 
                 {ehChat && !inicial.id && (
@@ -86,7 +88,7 @@ export default function DialogoChat({
                     className={campo}
                 />
 
-                {ehChat && categorias.length > 0 && (
+                {ehChat && !naCategoria && categorias.length > 0 && (
                     <label className="flex flex-col gap-1.5 text-xs font-medium text-texto-3">
                         Categoria
                         <select

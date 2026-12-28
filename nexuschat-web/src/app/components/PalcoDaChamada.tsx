@@ -5,13 +5,13 @@ import { TrackToggle, useIsSpeaking, useLocalParticipant, useMediaDeviceSelect, 
 import { Participant, Track } from "livekit-client";
 import { salvarPreferencias, usePreferencias } from "@/services/preferenciasService";
 import Avatar from "./Avatar";
-import { BotaoTela, Microfone, useTelas } from "./ChamadaDeVoz";
+import { type AcaoTela, BotaoTela, Microfone, useTelas } from "./ChamadaDeVoz";
 import { AbrirPerfil } from "./PerfilUsuario";
 
 const grupo = "flex h-12 items-center rounded-xl border border-linha bg-fundo px-1";
 const botao = "flex h-10 w-11 items-center justify-center rounded-lg transition-colors hover:bg-elevado";
 
-export default function PalcoDaChamada({ amigo, chamando, onSair, onAbrirPerfil }: { amigo: string; chamando: boolean; onSair: () => void; onAbrirPerfil: AbrirPerfil }) {
+export default function PalcoDaChamada({ amigo, chamando, botaoTela, onSair, onAbrirPerfil }: { amigo: string; chamando: boolean; botaoTela: AcaoTela; onSair: () => void; onAbrirPerfil: AbrirPerfil }) {
     const participantes = useParticipants().filter((p) => p.name || p.isLocal);
     const { telaDe, dialogo } = useTelas();
 
@@ -45,7 +45,7 @@ export default function PalcoDaChamada({ amigo, chamando, onSair, onAbrirPerfil 
                     <Camera />
                 </div>
                 <div className={grupo}>
-                    <BotaoTela className={`${botao} [&:not(.text-online)]:text-texto`} tamanho={20} />
+                    <BotaoTela {...botaoTela} className={`${botao} [&:not(.text-online)]:text-texto`} tamanho={20} />
                 </div>
                 <button
                     type="button"

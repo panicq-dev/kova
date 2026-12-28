@@ -20,7 +20,8 @@ function trocarDeAba(acao: (() => void) | null) {
 
 // Janela sempre por cima das outras (Chrome e Edge). Nos demais navegadores, `abrir` fica indefinido.
 export function useJanelaFlutuante() {
-    const { isScreenShareEnabled: compartilhando } = useLocalParticipant();
+    const { isScreenShareEnabled: compartilhando, localParticipant } = useLocalParticipant();
+    const [escolhendo, setEscolhendo] = useState(false);
     const [janela, setJanela] = useState<Window | null>(null);
     const atual = useRef<Window | null>(null);
     const ativo = useRef(false);
@@ -39,43 +40,64 @@ export function useJanelaFlutuante() {
             atual.current = nova;
             setJanela(nova);
         } catch {
-            // sem um clique recente o navegador recusa: sobram o botão e a troca de aba
+            // o navegador recusou: sobram o botão e a troca de aba
         }
     }, []);
 
+    const fechar = useCallback(() => {
+        ativo.current = false;
+        atual.current?.close();
+    }, []);
+
+    async function alternarTela() {
+        const pedido = localParticipant.setScreenShareEnabled(!compartilhando, { audio: true });
+        if (!compartilhando) {
+            // logo após o pedido, no mesmo clique: abrir gasta o clique, que venceria enquanto a pessoa escolhe a tela
+            ativo.current = true;
+            abrir();
+        }
+        setEscolhendo(true);
+        try {
+            await pedido;
+        } catch (erro) {
+            console.error(erro);
+            if (!compartilhando) fechar();
+        } finally {
+            setEscolhendo(false);
+        }
+    }
+
+    useEffect(() => fechar, [fechar]);
+
     useEffect(() => {
         if (!compartilhando) return;
-        ativo.current = true;
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- só muda o estado depois do await
-        abrir();
         trocarDeAba(abrir);
         return () => {
-            ativo.current = false;
             trocarDeAba(null);
-            atual.current?.close();
+            fechar();
         };
-    }, [compartilhando, abrir]);
+    }, [compartilhando, abrir, fechar]);
 
     const podeAbrir = compartilhando && !janela && "documentPictureInPicture" in window;
-    return { janela, abrir: podeAbrir ? abrir : undefined };
+    return { janela, abrir: podeAbrir ? abrir : undefined, alternarTela, escolhendo };
 }
 
 export default function JanelaFlutuante({ onSair }: { onSair: () => void }) {
-    const { localParticipant } = useLocalParticipant();
+    const { isScreenShareEnabled: compartilhando, localParticipant } = useLocalParticipant();
     const participantes = useParticipants().filter((p) => p.name);
 
     return (
         <section aria-label="Chamada" className="flex h-dvh flex-col bg-fundo p-3 text-texto">
             <p className="flex items-center gap-2 text-sm font-medium">
                 <span className="h-2 w-2 shrink-0 rounded-full bg-ocupado" />
-                Você está compartilhando a tela
+                {compartilhando ? "Você está compartilhando a tela" : "Escolha o que compartilhar"}
             </p>
             <ul aria-label="Na chamada" className="flex min-h-0 flex-1 flex-wrap content-center items-center justify-center gap-3 overflow-y-auto p-2">
                 {participantes.map((p) => <Participante key={p.identity} participante={p} compacto />)}
             </ul>
             <div className="flex items-center justify-center gap-2">
                 <Microfone className="flex h-9 w-10 items-center justify-center rounded-lg bg-superficie transition-colors hover:bg-elevado" />
-                <button type="button" onClick={() => localParticipant.setScreenShareEnabled(false).catch(console.error)} className={`${botao} bg-superficie hover:bg-elevado`}>
+                <button type="button" disabled={!compartilhando} onClick={() => localParticipant.setScreenShareEnabled(false).catch(console.error)} className={`${botao} bg-superficie hover:bg-elevado disabled:opacity-50`}>
                     <MonitorX size={16} strokeWidth={1.5} />
                     Parar de compartilhar
                 </button>
