@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useContext, useState } from "react";
+import { Fragment, MouseEvent, TouchEvent, useContext, useRef, useState } from "react";
 import { PhoneMissed, Pencil, Pin, PinOff, Reply, SmilePlus, Trash2 } from "lucide-react";
 import { resumo } from "@/services/anexoService";
 import { MensagemSalva } from "@/services/chatPrivadoService";
@@ -16,6 +16,10 @@ const EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🎉"];
 const acao = "flex h-7 w-7 items-center justify-center rounded-md text-texto-3 transition-colors hover:bg-white/10 hover:text-texto";
 
 export type Aviso = { id: string; amigoId: string; texto: string; quando: string };
+
+const ARRASTO = 56;
+// dois cliques nestes já têm outro sentido
+const emControle = (e: MouseEvent) => !!(e.target as Element).closest("button, a, input, textarea, video, audio, dialog");
 
 const horaDe = (quando: string) => new Date(quando).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const diaDe = (quando: string) => new Date(quando).toDateString();
@@ -50,6 +54,22 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
     const visuais = useContext(Visuais);
     const cargos = new Map(membros?.map((m) => [m.id, m.cargos[0]]));
     const nomes = membros?.map((m) => m.nome) ?? [];
+
+    const toque = useRef<{ x: number; y: number } | null>(null);
+
+    // deslocamento para a direita, ou zero se o dedo foi mais para cima ou para baixo
+    function arrasto(e: TouchEvent) {
+        const dedo = e.changedTouches[0];
+        if (!toque.current) return 0;
+        const dx = dedo.clientX - toque.current.x;
+        return dx > Math.abs(dedo.clientY - toque.current.y) * 1.5 ? dx : 0;
+    }
+
+    function soltar(e: TouchEvent<HTMLElement>, msg?: MensagemSalva) {
+        if (msg && arrasto(e) >= ARRASTO) onResponder(msg);
+        toque.current = null;
+        e.currentTarget.style.translate = "";
+    }
 
     async function tentar(id: string, acao: Promise<void>, falha: string) {
         setReagindoId(null);
@@ -108,7 +128,14 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
                     <div
                         id={`mensagem-${msg.id}`}
                         onClick={() => setTocadaId(msg.id)}
-                        className={`group relative flex gap-4 px-4 py-0.5 transition-colors ${paraMim ? "bg-mencao/10 shadow-[inset_2px_0_0_var(--color-mencao)] hover:bg-mencao/15" : "hover:bg-painel"} ${grupo ? "mt-4" : ""}`}
+                        // sem isto, o segundo clique também seleciona a palavra
+                        onMouseDown={(e) => { if (e.detail === 2 && !emControle(e)) e.preventDefault(); }}
+                        onDoubleClick={(e) => { if (edicao?.id !== msg.id && !emControle(e)) onResponder(msg); }}
+                        onTouchStart={(e) => { toque.current = edicao?.id !== msg.id && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }}
+                        onTouchMove={(e) => { e.currentTarget.style.translate = `${Math.min(arrasto(e), ARRASTO + 16)}px`; }}
+                        onTouchEnd={(e) => soltar(e, msg)}
+                        onTouchCancel={(e) => soltar(e)}
+                        className={`group relative flex touch-pan-y touch-pinch-zoom gap-4 px-4 py-0.5 transition-colors ${paraMim ? "bg-mencao/10 shadow-[inset_2px_0_0_var(--color-mencao)] hover:bg-mencao/15" : "hover:bg-painel"} ${grupo ? "mt-4" : ""}`}
                     >
                         <div className="w-10 shrink-0">
                             {grupo ? (
@@ -221,7 +248,7 @@ export default function ListaMensagens({ mensagens, membros, meuNome = "", meuId
                                 <button type="button" aria-label="Reagir" title="Reagir" aria-expanded={reagindoId === msg.id} onClick={() => setReagindoId(reagindoId === msg.id ? null : msg.id)} className={acao}>
                                     <SmilePlus size={16} strokeWidth={1.5} />
                                 </button>
-                                <button type="button" aria-label="Responder" title="Responder" onClick={() => onResponder(msg)} className={acao}>
+                                <button type="button" aria-label="Responder" title="Responder (ou dois cliques na mensagem)" onClick={() => onResponder(msg)} className={acao}>
                                     <Reply size={16} strokeWidth={1.5} />
                                 </button>
                                 {onFixar && (

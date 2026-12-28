@@ -50,7 +50,7 @@ export default function ChatPrivado({ amigo, status, onAbrirPerfil, onLigar, emC
 
     function responder(mensagem: MensagemSalva) {
         setRespondendo(mensagem);
-        formulario.current?.querySelector("input")?.focus();
+        formulario.current?.querySelector<HTMLInputElement>("input[type=text]")?.focus();
     }
 
     const aoReceber = useEffectEvent((m: MensagemSalva) => {

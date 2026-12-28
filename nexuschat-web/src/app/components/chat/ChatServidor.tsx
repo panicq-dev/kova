@@ -40,7 +40,7 @@ export default function ChatServidor({ chat, membros, podeModerar, boasVindas, o
 
     function responder(mensagem: MensagemSalva) {
         setRespondendo(mensagem);
-        formulario.current?.querySelector("input")?.focus();
+        formulario.current?.querySelector<HTMLInputElement>("input[type=text]")?.focus();
     }
 
     const aoReceber = useEffectEvent(historico.aoReceber);
